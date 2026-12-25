@@ -20,7 +20,25 @@ export function mount(source, filename, base) {
     sourceCodeLocationInfo: true,
     scriptingEnabled: true,
   })
-  const edits = []
+  // Mount the runtime ahead of user scripts, leaving doctype and source offsets intact.
+  const html = tree.childNodes.find((n) => n.tagName === 'html')
+  const head = html?.childNodes.find((n) => n.tagName === 'head')
+  const start =
+    head?.sourceCodeLocation?.startTag?.endOffset ??
+    html?.sourceCodeLocation?.startTag?.endOffset ??
+    tree.childNodes.find((n) => n.nodeName === '#documentType')
+      ?.sourceCodeLocation?.endOffset ??
+    0
+  const imports = { '/': base, [base]: base }
+  const init =
+    '<script type="importmap">' +
+    JSON.stringify({ imports }) +
+    '</script><script>(' +
+    siteRuntime.toString() +
+    ')(' +
+    JSON.stringify(base) +
+    ');</script>'
+  const edits = [[start, start, init]]
   const todo = [tree]
   while (todo.length) {
     const node = todo.pop()
@@ -57,4 +75,50 @@ export function mount(source, filename, base) {
     cursor = end
   }
   return result + source.slice(cursor)
+}
+
+// This function runs inside the opaque iframe. Keep all dependencies local.
+function siteRuntime(base) {
+  const resolve = (value) =>
+    typeof value === 'string' &&
+    /^\/(?![\/\\])/.test(value) &&
+    !value.startsWith(base)
+      ? base + value.slice(1)
+      : value
+  const fetch = window.fetch
+  window.fetch = function (resource, ...rest) {
+    return fetch.call(window, resolve(resource), ...rest)
+  }
+  const open = XMLHttpRequest.prototype.open
+  XMLHttpRequest.prototype.open = function (method, url, ...args) {
+    return open.call(this, method, resolve(url), ...args)
+  }
+  const setAttribute = Element.prototype.setAttribute
+  Element.prototype.setAttribute = function (name, value) {
+    return setAttribute.call(
+      this,
+      name,
+      /^(src|href|poster)$/i.test(name) ? resolve(value) : value,
+    )
+  }
+  for (const [ctor, name] of [
+    [HTMLImageElement, 'src'],
+    [HTMLScriptElement, 'src'],
+    [HTMLLinkElement, 'href'],
+    [HTMLMediaElement, 'src'],
+    [HTMLVideoElement, 'poster'],
+    [HTMLSourceElement, 'src'],
+    [HTMLAnchorElement, 'href'],
+    [HTMLIFrameElement, 'src'],
+  ]) {
+    const descriptor = Object.getOwnPropertyDescriptor(ctor.prototype, name)
+    if (!descriptor?.set || !descriptor.configurable) continue
+    Object.defineProperty(ctor.prototype, name, {
+      ...descriptor,
+      set(value) {
+        descriptor.set.call(this, resolve(value))
+      },
+    })
+  }
+  document.currentScript?.remove()
 }

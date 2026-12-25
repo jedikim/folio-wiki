@@ -106,3 +106,75 @@ test('mobile HTML folder, nested styles/scripts and editing a child file', async
   await p.click('[title=저장]')
   await expect(view.locator('h1')).toHaveText('edited')
 })
+test('root URLs, nested modules, dynamic images and browser event handling', async ({
+  page: p,
+}) => {
+  await signIn(p)
+  const root = mkdtempSync(tmpdir() + '/folio-structure-')
+  for (const sub of ['js/lib', 'data', 'assets/icons', 'pages', 'styles'])
+    mkdirSync(root + '/' + sub, { recursive: true })
+  const files = {
+    'index.html':
+      '<!DOCTYPE html><meta charset="utf-8"><link href="/styles/theme.css" rel="stylesheet"><button>Check</button><b></b><script type="module" src="/js/a.js"></script><a href="pages/next.html">Next</a>',
+    'pages/next.html': '<h1>Page 2</h1><img src="../assets/icons/지도.png">',
+    'styles/theme.css':
+      'button{color:rgb(14, 115, 35);background-image:url(/assets/icons/지도.png)}',
+    'data/t.json': '{"name":"Jedi"}',
+    'js/a.js': `import {name} from '/js/lib/b.js'
+ const {next}=await import('./lib/c.js')
+ const d=await (await fetch('/data/t.json')).json()
+ const img=new Image()
+ img.src='/assets/icons/지도.png'
+ document.body.append(img)
+ const req=new XMLHttpRequest()
+ req.open('GET','/data/t.json')
+ req.onload=()=>document.querySelector('b').textContent=[name,next,d.name,req.status].join(' ')
+ req.send()
+ document.querySelector('button').onclick=()=>document.querySelector('button').textContent='clicked'`,
+    'js/lib/b.js': "export const name='module'",
+    'js/lib/c.js': "export const next='relative'",
+    'assets/icons/지도.png': png,
+  }
+  for (const [name, content] of Object.entries(files))
+    writeFileSync(root + '/' + name, content)
+  await p.click('#library .import')
+  const choose = p.waitForEvent('filechooser')
+  await p.click('[title="폴더 선택"]')
+  await (await choose).setFiles(root)
+  await p.click('dialog button[title=가져오기]')
+  const frame = p.frameLocator('#preview')
+  await expect(frame.locator('b')).toHaveText('module relative Jedi 200')
+  await expect(frame.locator('button')).toHaveCSS('color', 'rgb(14, 115, 35)')
+  await expect
+    .poll(() => frame.locator('img').evaluate((i) => i.naturalWidth))
+    .toBe(1)
+  await frame.locator('button').click()
+  await expect(frame.locator('button')).toHaveText('clicked')
+  await frame.locator('a').click()
+  await expect(frame.locator('h1')).toHaveText('Page 2')
+  await expect
+    .poll(() => frame.locator('img').evaluate((i) => i.naturalWidth))
+    .toBe(1)
+  await p.click('#actions [title="파일 및 내보내기"]')
+  const download = p.waitForEvent('download')
+  await p.click('[title="전체 ZIP 내보내기"]')
+  const zip = unzipSync(readFileSync(await (await download).path()))
+  for (const [name, content] of Object.entries(files))
+    expect(Buffer.from(zip[name])).toEqual(Buffer.from(content))
+})
+test('new drafts are private until saved and cancel leaves no documents', async ({
+  page: p,
+}) => {
+  await signIn(p)
+  for (const kind of ['Markdown', 'HTML 사이트']) {
+    await p.click('#library .create')
+    await p.fill('dialog input', 'cancel-only')
+    await p.click('dialog button[title="' + kind + '"]')
+    await expect(p.locator('#actions [title=저장]')).toBeVisible()
+    await p.click('#actions [title=취소]')
+    await expect(p.locator('#library')).toBeVisible()
+    await p.reload()
+    await p.waitForSelector('#library')
+    await expect(p.locator('#list')).not.toContainText('cancel-only')
+  }
+})

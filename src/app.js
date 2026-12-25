@@ -281,7 +281,15 @@ function choose() {
       kind === 'md'
         ? ''
         : '<!doctype html>\n<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Folio</title></head><body><h1>새 페이지</h1><p>내용을 입력하세요.</p></body></html>'
-    await publish(name, entry, new Map([[entry, new Blob([text])]]), true)
+    close()
+    ++seq
+    clear()
+    pending.set(entry, new Blob([text]))
+    if (location.pathname !== '/') history.pushState({}, '', '/')
+    await display(
+      { title: name, entry, kind, owner: me.name, files: [], base: '/' },
+      true,
+    )
   }
   b.append(
     btn('Markdown', 'file-text', () => create('md')),
@@ -385,7 +393,7 @@ function importFiles(files) {
     btn(
       '가져오기',
       'upload',
-      () => publish(name.value, select.value, map, false),
+      () => publish(name.value, select.value, map),
       'primary',
     ),
   )
@@ -407,9 +415,10 @@ async function pack(map) {
   }
   return files
 }
-async function publish(name, entry, map, edit) {
+async function publish(name, entry, map) {
   if (busy) return
   busy = true
+  $('#desk').inert = true
   let result
   try {
     result = await api('docs', 'POST', {
@@ -420,11 +429,12 @@ async function publish(name, entry, map, edit) {
     })
   } finally {
     busy = false
+    $('#desk').inert = false
   }
   close()
   changed = false
   await reloadList()
-  await open(result.id, true, edit)
+  await open(result.id)
 }
 function paths() {
   return [
@@ -486,7 +496,9 @@ function actions() {
         'mode',
       ),
     )
-    a.append(btn('취소', 'x', () => open(doc.id, false), '', true))
+    a.append(
+      btn('취소', 'x', () => (doc.id ? open(doc.id, false) : home()), '', true),
+    )
   } else if (mine)
     a.append(btn(doc.share ? '공개 중' : '공유', 'share-2', sharing, 'share'))
   a.append(btn('파일 및 내보내기', 'ellipsis', manage, '', true))
@@ -498,15 +510,18 @@ function actions() {
     )
   refresh()
 }
-async function open(id, push = true, edit = false) {
+async function open(id, push = true) {
   if (!leave()) return
   const key = ++seq
   const data = await api((publicView ? 'public/' : 'docs/') + id)
   if (key !== seq) return
   clear()
+  if (push && !publicView) history.pushState({}, '', '/d/' + id)
+  await display(data, false)
+}
+async function display(data, edit) {
   doc = data
   selected = doc.entry
-  if (push && !publicView) history.pushState({}, '', '/d/' + id)
   document.title = doc.title + ' · Folio'
   $('#library').hidden = true
   $('#document').hidden = false
@@ -514,11 +529,25 @@ async function open(id, push = true, edit = false) {
     ? 'Folio   /   공유 문서'
     : '/   ' + (doc.kind === 'html' ? 'HTML' : 'Markdown')
   title.value = doc.title
-  markClean()
+  if (doc.id) markClean()
+  else $('#meta').textContent = '새 문서 · 저장하면 팀에 표시됩니다.'
   await render(edit ? 'visual' : 'view')
   window.scrollTo(0, 0)
 }
 let initial, visualLoaded
+function cleanVisual(d) {
+  const node = d.documentElement.cloneNode(true)
+  node.querySelector('base[data-folio]')?.remove()
+  if (doc.id)
+    for (const attr of ['src', 'href', 'poster']) {
+      for (const asset of node.querySelectorAll('[' + attr + ']')) {
+        const value = asset.getAttribute(attr)
+        if (value.startsWith(doc.base))
+          asset.setAttribute(attr, '/' + value.slice(doc.base.length))
+      }
+    }
+  return node
+}
 function capture() {
   let text
   if (mode === 'view' || !selected || (mode === 'source' && source.hidden))
@@ -526,8 +555,7 @@ function capture() {
   if (mode === 'source') text = source.value
   else if (editor) text = editor.getMarkdown()
   else if (visualLoaded) {
-    const node = visual.contentDocument.documentElement.cloneNode(true)
-    node.querySelector('base[data-folio]')?.remove()
+    const node = cleanVisual(visual.contentDocument)
     text =
       (visual.contentDocument.doctype
         ? new XMLSerializer().serializeToString(
@@ -578,14 +606,21 @@ async function render(next) {
       ref.dataset.folio = ''
       ref.href = base
       if (!parsed.querySelector('base')) parsed.head.prepend(ref)
+      if (doc.id)
+        for (const attr of ['src', 'href', 'poster']) {
+          for (const asset of parsed.querySelectorAll('[' + attr + ']')) {
+            const value = asset.getAttribute(attr)
+            if (/^\/(?!\/)/.test(value))
+              asset.setAttribute(attr, doc.base + value.slice(1))
+          }
+        }
       visual.onload = () => {
         const d = visual.contentDocument
         if (!d || !d.body || d.URL !== 'about:srcdoc') return
         d.designMode = 'on'
         d.addEventListener('input', dirty)
         visualLoaded = true
-        const node = d.documentElement.cloneNode(true)
-        node.querySelector('base[data-folio]')?.remove()
+        const node = cleanVisual(d)
         initial =
           (d.doctype
             ? new XMLSerializer().serializeToString(d.doctype) + '\n'
@@ -640,6 +675,11 @@ title.oninput = source.oninput = dirty
 async function save() {
   if (busy || mode === 'view' || (mode === 'source' && source.hidden)) return
   capture()
+  if (!doc.id) {
+    await publish(title.value, doc.entry, pending)
+    toast('저장했습니다.')
+    return
+  }
   const id = doc.id
   busy = true
   $('#desk').inert = true
@@ -820,7 +860,7 @@ window.addEventListener('beforeunload', (e) => {
 })
 window.onpopstate = guard(async () => {
   if (changed && !leave()) {
-    history.pushState({}, '', '/d/' + doc.id)
+    history.pushState({}, '', doc.id ? '/d/' + doc.id : '/')
     return
   }
   changed = false
