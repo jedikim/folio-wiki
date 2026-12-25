@@ -5,13 +5,15 @@
 <script>
 mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:'neutral',suppressErrorRendering:true})
 let count=0
+const lang = ['en','ja'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'ko'
+document.documentElement.lang=lang
 window.onmessage=async({source,data})=>{
  if(source!==parent||typeof data!=='string')return
  const id=++count, box=document.querySelector('div')
  try{
   const {svg}=await mermaid.render('graph'+id,data)
   if(id===count)box.innerHTML=svg
- }catch{box.textContent='Mermaid 문법을 확인하세요.'}
+ }catch{box.textContent=({ko:'Mermaid 문법을 확인하세요.',en:'Check your Mermaid syntax.',ja:'Mermaid の構文を確認してください。'})[lang]}
 }
 new ResizeObserver(()=>parent.postMessage({height:document.body.offsetHeight},'*')).observe(document.body)
 parent.postMessage('ready','*')

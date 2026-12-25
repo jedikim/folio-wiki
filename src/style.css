@@ -642,3 +642,204 @@ main,
   opacity: 0.5;
   cursor: wait;
 }
+#app #side {
+  overflow-y: auto;
+  gap: 16px;
+}
+#app #side > .row:first-child {
+  justify-content: space-between;
+}
+#app .language select {
+  font-size: 13px;
+  padding: 5px 6px;
+  max-width: 98px;
+  background: transparent;
+}
+#app .splash .language {
+  margin-left: auto;
+}
+#app #top .guest-lang {
+  display: none;
+}
+#app .shared #top .guest-lang {
+  display: block;
+}
+#app #dropArea {
+  width: 100%;
+  border: 1px dashed #a2beb2;
+  color: #467469;
+  white-space: normal;
+  margin: 0 0 18px;
+  min-height: 53px;
+  padding: 10px;
+}
+#app #dropArea:hover {
+  background: var(--mint);
+}
+#app #dropCover {
+  position: fixed;
+  inset: 14px;
+  display: grid;
+  place-items: center;
+  z-index: 100;
+  background: #e3f6edeb;
+  backdrop-filter: blur(3px);
+  font-size: 22px;
+  font-weight: 650;
+  border: 3px dashed var(--green);
+  border-radius: 16px;
+  color: var(--green);
+  pointer-events: none;
+}
+body.drag-files iframe {
+  pointer-events: none;
+}
+#app .page-row {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  position: relative;
+}
+#app #list .page-row .fold {
+  position: absolute;
+  left: 0;
+  padding: 4px;
+  width: 26px;
+  color: #537a6c;
+}
+#app #list .page-row .fold[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+#app #list:has(.fold) button.columns {
+  padding-inline-start: 28px;
+}
+#app #list .page-row .columns {
+  flex: 1;
+  border-bottom: none;
+}
+#app .page-row [draggable='true']:active {
+  cursor: grabbing;
+}
+#app #list div.columns {
+  padding-right: 58px;
+}
+#app .page-row[data-place='inside'] button {
+  background: #d5eee3;
+}
+#app .page-row[data-place='before'] {
+  box-shadow: inset 0 3px var(--green);
+}
+#app .page-row[data-place='after'] {
+  box-shadow: inset 0 -3px var(--green);
+}
+#app .page-row button:last-child {
+  color: #91a49d;
+}
+#app .starred svg {
+  color: #ce8b00;
+  fill: #f9c553;
+}
+#app #relations:not(:empty) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  margin: -14px 0 16px;
+}
+#app #document.site #relations:not(:empty) {
+  margin: 0 20px 6px;
+}
+#app #relations button {
+  height: 34px;
+  min-height: 34px;
+  min-width: max-content;
+  padding: 5px 9px;
+  font-size: 13px;
+  color: #577166;
+  background: #f5f8f6;
+}
+#app #relations button:hover {
+  background: #e1eee8;
+}
+#app .site #relations:not(:empty) ~ #preview {
+  height: calc(100dvh - 188px);
+}
+#app .choices button {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  overflow: hidden;
+  margin: 4px 0;
+}
+#app .drag-block {
+  font-size: 21px;
+  cursor: grab;
+  line-height: 28px;
+  user-select: none;
+  padding-right: 5px;
+  color: #708c81;
+}
+#app #surface {
+  position: relative;
+}
+#app .tiptap ul[data-type='taskList'] {
+  list-style: none;
+  padding-left: 0;
+}
+#app .tiptap ul[data-type='taskList'] li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+#app .tiptap ul[data-type='taskList'] li > div {
+  flex: 1;
+  min-width: 0;
+}
+#app .tiptap ul[data-type='taskList'] li > label {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+}
+#app .tiptap input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  accent-color: var(--green);
+}
+#app .tiptap li[data-checked='true'] > div > p {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+@media (max-width: 560px) {
+  #app #library .row {
+    gap: 5px;
+  }
+  #app #library h1 {
+    font-size: 20px;
+  }
+  #app #library .create {
+    font-size: 13px;
+    padding: 5px 8px;
+  }
+  #app #list .page-row button:last-child {
+    padding: 5px;
+  }
+  #app #list div.columns {
+    padding-right: 32px;
+  }
+  #app #list .columns {
+    grid-template-columns: minmax(0, 1fr) 50px;
+  }
+  #app #actions .mode span {
+    display: none;
+  }
+  #app #actions .mode {
+    font-size: 0;
+  }
+  #app #titlebar {
+    padding-inline: 5px;
+  }
+  #app .tiptap {
+    padding-left: 5px;
+  }
+}

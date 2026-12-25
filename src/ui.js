@@ -1,5 +1,11 @@
 import {
   createIcons,
+  Star,
+  CornerDownRight,
+  FolderTree,
+  ListChecks,
+  FilePlus,
+  GripVertical,
   ArrowRight,
   Plus,
   Upload,
@@ -37,6 +43,12 @@ import {
   ExternalLink,
 } from 'lucide'
 const icons = {
+  Star,
+  CornerDownRight,
+  FolderTree,
+  ListChecks,
+  FilePlus,
+  GripVertical,
   ArrowRight,
   Plus,
   Upload,
@@ -117,8 +129,9 @@ export function btn(text, name, fn, cls = '', hide = false) {
   return b
 }
 export const close = () => $('#modal').close()
-export function modal(label) {
+export function modal(label, drop = '') {
   const d = $('#modal')
+  d.dataset.drop = drop
   d.className = ''
   d.querySelector('h2').textContent = label
   const body = $('#body')

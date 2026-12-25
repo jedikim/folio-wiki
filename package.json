@@ -1,6 +1,6 @@
 {
   "name": "folio-wiki",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -26,7 +26,9 @@
     "@playwright/test": "^1.66.1",
     "@tiptap/core": "^3.35.3",
     "@tiptap/extension-code-block": "^3.35.3",
+    "@tiptap/extension-drag-handle": "^3.35.3",
     "@tiptap/extension-image": "^3.35.3",
+    "@tiptap/extension-list": "^3.35.3",
     "@tiptap/extension-paragraph": "^3.35.3",
     "@tiptap/extension-table": "^3.35.3",
     "@tiptap/markdown": "^3.35.3",

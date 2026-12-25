@@ -1,3 +1,6 @@
+import { t, lang } from './i18n'
+import { outline } from './outline'
+import { enableDrop } from './drop'
 import {
   $,
   el,
@@ -34,7 +37,7 @@ const title = $('#title'),
   surface = $('#surface')
 const session = () => localStorage.folio || ''
 const fmt = (ms) =>
-  new Date(ms).toLocaleString('ko-KR', {
+  new Date(ms).toLocaleString(lang, {
     dateStyle: 'medium',
     timeStyle: 'short',
   })
@@ -59,7 +62,7 @@ async function api(path, method = 'GET', data) {
       delete localStorage.folio
       if (!changed) location.reload()
     }
-    throw Error(msg || '서버 응답 오류 ' + res.status)
+    throw Error(t(msg) || t('서버 응답 오류 ') + res.status)
   }
   return res.json()
 }
@@ -73,14 +76,14 @@ function field(label, value = '', type = 'text') {
   return input
 }
 function settings() {
-  const b = modal('계정 · ' + me.name)
+  const b = modal(t('계정 · ') + me.name)
   function account(add) {
-    const box = modal(add ? '팀원 추가' : '비밀번호 변경')
-    const name = add ? field('아이디 · 영문, 숫자, 하이픈, 밑줄') : null
-    const pass = field('새 비밀번호 · 10자 이상', '', 'password')
+    const box = modal(add ? t('팀원 추가') : t('비밀번호 변경'))
+    const name = add ? field(t('아이디 · 영문, 숫자, 하이픈, 밑줄')) : null
+    const pass = field(t('새 비밀번호 · 10자 이상'), '', 'password')
     box.append(
       btn(
-        '저장',
+        t('저장'),
         'check',
         async () => {
           const r = await api(add ? 'users' : 'password', 'POST', {
@@ -91,8 +94,8 @@ function settings() {
           close()
           toast(
             add
-              ? '팀원을 추가했습니다.'
-              : '변경되었습니다. 기존 MCP 키도 해제했습니다.',
+              ? t('팀원을 추가했습니다.')
+              : t('변경되었습니다. 기존 MCP 키도 해제했습니다.'),
           )
         },
         'primary',
@@ -100,17 +103,19 @@ function settings() {
     )
     refresh()
   }
-  if (me.admin) b.append(btn('팀원 추가', 'user-round', () => account(true)))
+  if (me.admin) b.append(btn(t('팀원 추가'), 'user-round', () => account(true)))
   b.append(
-    btn('비밀번호 변경', 'pencil', () => account(false)),
-    btn('MCP 키 발급', 'link', async () => {
-      if (!confirm('기존 MCP 키가 있다면 폐기합니다. 새 키를 발급할까요?'))
+    btn(t('비밀번호 변경'), 'pencil', () => account(false)),
+    btn(t('MCP 키 발급'), 'link', async () => {
+      if (!confirm(t('기존 MCP 키가 있다면 폐기합니다. 새 키를 발급할까요?')))
         return
       const { token } = await api('token', 'POST')
-      modal('MCP 연결').append(
+      modal(t('MCP 연결')).append(
         el(
           'p',
-          '이 창을 닫기 전에 키를 안전한 곳에 보관하세요. 유효 기간은 1년입니다.',
+          t(
+            '이 창을 닫기 전에 키를 안전한 곳에 보관하세요. 유효 기간은 1년입니다.',
+          ),
         ),
       )
       field('FOLIO_URL', location.origin).readOnly = true
@@ -118,14 +123,14 @@ function settings() {
       t.readOnly = true
       t.select()
     }),
-    btn('MCP 키 폐기', 'trash-2', async () => {
-      if (confirm('MCP 접근을 해제할까요?')) {
+    btn(t('MCP 키 폐기'), 'trash-2', async () => {
+      if (confirm(t('MCP 접근을 해제할까요?'))) {
         await api('revoke', 'POST')
         close()
-        toast('폐기했습니다.')
+        toast(t('폐기했습니다.'))
       }
     }),
-    btn('로그아웃', 'log-out', async () => {
+    btn(t('로그아웃'), 'log-out', async () => {
       if (!leave()) return
       await api('logout', 'POST')
       delete localStorage.folio
@@ -161,11 +166,13 @@ function sidebar(show = false) {
 $('#menu').onclick = () => sidebar(true)
 $('#shade').onclick = () => sidebar()
 function leave() {
-  return !busy && (!changed || confirm('저장하지 않은 변경 사항을 버릴까요?'))
+  return (
+    !busy && (!changed || confirm(t('저장하지 않은 변경 사항을 버릴까요?')))
+  )
 }
 function dirty() {
   changed = true
-  $('#meta').textContent = '저장되지 않음'
+  $('#meta').textContent = t('저장되지 않음')
 }
 function markClean() {
   changed = false
@@ -175,7 +182,7 @@ function markClean() {
     fmt(doc.modified) +
     '   ·   v' +
     doc.revision +
-    (doc.share ? '   ·   링크 공개 중' : '')
+    (doc.share ? t('   ·   링크 공개 중') : '')
 }
 function reset() {
   editor?.destroy()
@@ -206,38 +213,73 @@ async function reloadList() {
   )
   refresh()
 }
+function organizer() {
+  return outline({
+    docs,
+    me,
+    open,
+    api,
+    create: (parent) => {
+      if (leave()) choose(parent)
+    },
+    reload: async () => {
+      await reloadList()
+      if (doc) await open(doc.id, false)
+      else library()
+    },
+  })
+}
+let matches = new Set(),
+  timer,
+  queryId = 0
+function searchBody() {
+  const query = $('#finder input').value.trim(),
+    key = ++queryId
+  clearTimeout(timer)
+  matches.clear()
+  library()
+  if (query)
+    timer = setTimeout(
+      guard(async () => {
+        const ids = await api('find', 'POST', { query })
+        if (key === queryId) {
+          matches = new Set(ids)
+          library()
+        }
+      }),
+      160,
+    )
+}
 function library() {
   const search = $('#finder input').value.toLowerCase()
   const list = $('#list')
   const subset = docs.filter(
     (d) =>
       (filter === 'all' ||
-        (filter === 'mine' ? d.owner === me.name : d.kind === filter)) &&
-      (d.title + ' ' + d.owner).toLowerCase().includes(search),
+        (filter === 'mine'
+          ? d.owner === me.name
+          : filter === 'stars'
+            ? d.starred
+            : d.kind === filter)) &&
+      ((d.title + ' ' + d.owner).toLowerCase().includes(search) ||
+        matches.has(d.id)),
   )
   const head = el('div', null, 'columns')
   head.append(
-    el('span', '문서  ' + subset.length),
-    el('span', '작성자'),
-    el('span', '수정 일시'),
+    el('span', t('문서  ') + subset.length),
+    el('span', t('작성자')),
+    el('span', t('수정 일시')),
   )
   list.replaceChildren(head)
-  for (const d of subset) {
-    const row = btn(d.title, null, () => open(d.id), 'columns plain')
-    const type = el('span', null, 'badge ' + d.kind)
-    type.append(icon(kindIcon(d)))
-    row.firstChild.prepend(type)
-    row.append(el('small', d.owner), el('small', fmt(d.modified)))
-    list.append(row)
-  }
+  organizer().rows(list, subset, filter === 'all' && !search)
   if (!subset.length) {
     const empty = el('div', null, 'empty')
     empty.append(
       icon('files'),
-      el('h2', search ? '검색 결과가 없습니다' : '아직 문서가 없습니다'),
+      el('h2', search ? t('검색 결과가 없습니다') : t('아직 문서가 없습니다')),
     )
     if (!search)
-      empty.append(el('p', '새 문서를 작성하거나 기존 파일을 가져오세요.'))
+      empty.append(el('p', t('새 문서를 작성하거나 기존 파일을 가져오세요.')))
     list.append(empty)
   }
   refresh()
@@ -257,43 +299,52 @@ async function home(next = 'all', push = true) {
   $('#trail').textContent = ''
   $('#library').hidden = false
   $('#document').hidden = true
-  document.title = 'Folio · 팀 문서함'
+  document.title = t('Folio · 팀 문서함')
   $('#finder input').value = ''
   await reloadList()
   library()
 }
-$('#finder input').oninput = library
+$('#finder input').oninput = searchBody
+$('#dropArea').onclick = () => $('.import').click()
 document
   .querySelectorAll('[data-filter]')
   .forEach((b) => (b.onclick = guard(() => home(b.dataset.filter))))
 document
   .querySelectorAll('.home')
   .forEach((b) => (b.onclick = guard(() => home())))
-function choose() {
-  const b = modal('새 문서')
-  const input = field('제목')
-  input.placeholder = '문서 제목'
+function choose(parent = null) {
+  const b = modal(t('새 문서'))
+  const input = field(t('제목'))
+  input.placeholder = t('문서 제목')
   input.focus()
   const create = async (kind) => {
-    const name = input.value.trim() || '제목 없음'
+    const name = input.value.trim() || t('제목 없음')
     const entry = kind === 'md' ? 'index.md' : 'index.html'
     const text =
       kind === 'md'
         ? ''
-        : '<!doctype html>\n<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Folio</title></head><body><h1>새 페이지</h1><p>내용을 입력하세요.</p></body></html>'
+        : `<!doctype html>\n<html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Folio</title></head><body><h1>${t('새 페이지')}</h1><p>${t('내용을 입력하세요.')}</p></body></html>`
     close()
     ++seq
     clear()
     pending.set(entry, new Blob([text]))
     if (location.pathname !== '/') history.pushState({}, '', '/')
     await display(
-      { title: name, entry, kind, owner: me.name, files: [], base: '/' },
+      {
+        title: name,
+        entry,
+        kind,
+        owner: me.name,
+        parent,
+        files: [],
+        base: '/',
+      },
       true,
     )
   }
   b.append(
     btn('Markdown', 'file-text', () => create('md')),
-    btn('HTML 사이트', 'panels-top-left', () => create('html')),
+    btn(t('HTML 사이트'), 'panels-top-left', () => create('html')),
   )
   input.onkeydown = guard((e) => {
     if (e.key === 'Enter' && !e.isComposing) return create('md')
@@ -310,36 +361,39 @@ document.querySelectorAll('.import').forEach(
   (b) =>
     (b.onclick = () => {
       if (!leave()) return
-      const body = modal('가져오기')
+      const body = modal(t('가져오기'), 'import')
       body.append(
         el(
           'p',
-          'Markdown 또는 HTML과 연결된 파일을 함께 선택하세요. 폴더 내부의 상대 경로가 유지됩니다.',
+          t(
+            'Markdown 또는 HTML과 연결된 파일을 함께 선택하세요. 폴더 내부의 상대 경로가 유지됩니다.',
+          ),
         ),
-        btn('파일 선택', 'files', () => pick({ multiple: true }, importFiles)),
-        btn('폴더 선택', 'folder-open', () =>
+        btn(t('파일 선택'), 'files', () =>
+          pick({ multiple: true }, importFiles),
+        ),
+        btn(t('폴더 선택'), 'folder-open', () =>
           pick({ folder: true, multiple: true }, importFiles),
         ),
-        btn('ZIP 열기', 'upload', () =>
-          pick({ accept: '.zip' }, async ([file]) => {
-            let total = 0,
-              count = 0
-            const data = unzipSync(new Uint8Array(await file.arrayBuffer()), {
-              filter: (f) => {
-                if ((total += f.originalSize) > 134217728 || ++count > 4000)
-                  throw Error('압축 해제 한도를 초과했습니다.')
-                return !f.name.endsWith('/')
-              },
-            })
-            importFiles(
-              Object.entries(data).map(([p, bytes]) => new File([bytes], p)),
-            )
-          }),
+        btn(t('ZIP 열기'), 'upload', () =>
+          pick({ accept: '.zip' }, ([file]) => importZip(file)),
         ),
       )
       refresh()
     }),
 )
+async function importZip(file) {
+  let total = 0,
+    count = 0
+  const data = unzipSync(new Uint8Array(await file.arrayBuffer()), {
+    filter: (f) => {
+      if ((total += f.originalSize) > 134217728 || ++count > 4000)
+        throw Error(t('압축 해제 한도를 초과했습니다.'))
+      return !f.name.endsWith('/')
+    },
+  })
+  importFiles(Object.entries(data).map(([p, bytes]) => new File([bytes], p)))
+}
 function collect(files) {
   const result = new Map()
   for (const f of files) {
@@ -366,11 +420,11 @@ function importFiles(files) {
   const entries = [...map.keys()].filter(
     (p) => html(p) || /\.(md|markdown)$/i.test(p),
   )
-  if (!entries.length) throw Error('HTML 또는 MD 파일을 포함하세요.')
-  const b = modal('가져오기 확인')
+  if (!entries.length) throw Error(t('HTML 또는 MD 파일을 포함하세요.'))
+  const b = modal(t('가져오기 확인'))
   const first = entries.find((p) => /^index\.html?$/i.test(p)) || entries[0]
   const name = field(
-    '문서 제목',
+    t('문서 제목'),
     files[0]?.webkitRelativePath?.split('/')[0] ||
       first
         .split('/')
@@ -381,17 +435,19 @@ function importFiles(files) {
   for (const p of entries) select.add(new Option(p, p, false, p === first))
   const summary = el('details'),
     names = el('pre', [...map.keys()].join('\n'))
-  summary.append(el('summary', map.size + '개 파일 · 목록 확인'), names)
+  summary.append(el('summary', map.size + t('개 파일 · 목록 확인')), names)
   b.append(
-    el('label', '시작 파일'),
+    el('label', t('시작 파일')),
     select,
     summary,
     el(
       'p',
-      '모든 팀원이 첨부 파일을 볼 수 있습니다. 비밀 키와 개인정보는 제외하세요.',
+      t(
+        '모든 팀원이 첨부 파일을 볼 수 있습니다. 비밀 키와 개인정보는 제외하세요.',
+      ),
     ),
     btn(
-      '가져오기',
+      t('가져오기'),
       'upload',
       () => publish(name.value, select.value, map),
       'primary',
@@ -404,7 +460,7 @@ async function pack(map) {
   const files = []
   for (const [path, f] of map) {
     if ((bytes += f.size) > 134217728)
-      throw Error('128 MiB 한도를 초과했습니다.')
+      throw Error(t('128 MiB 한도를 초과했습니다.'))
     const base64 = await new Promise((resolve, reject) => {
       const r = new FileReader()
       r.onload = () => resolve(r.result.split(',')[1])
@@ -415,7 +471,7 @@ async function pack(map) {
   }
   return files
 }
-async function publish(name, entry, map) {
+async function publish(name, entry, map, parent) {
   if (busy) return
   busy = true
   $('#desk').inert = true
@@ -423,6 +479,7 @@ async function publish(name, entry, map) {
   try {
     result = await api('docs', 'POST', {
       title: name,
+      parent: parent ?? undefined,
       kind: html(entry) ? 'html' : 'md',
       entry,
       files: await pack(map),
@@ -449,7 +506,8 @@ function put(path, blob) {
 async function get(path) {
   if (pending.has(path)) return pending.get(path)
   const r = await fetch(doc.base + encode(path) + '?raw')
-  if (!r.ok) throw Error('파일을 열 수 없습니다. 새로고침 후 다시 시도하세요.')
+  if (!r.ok)
+    throw Error(t('파일을 열 수 없습니다. 새로고침 후 다시 시도하세요.'))
   return r.blob()
 }
 function path(src) {
@@ -490,23 +548,31 @@ function actions() {
   if (!reading) {
     a.append(
       btn(
-        mode === 'source' ? '화면 편집' : '원문',
+        mode === 'source' ? t('화면 편집') : t('원문'),
         mode === 'source' ? 'type' : 'code-xml',
         () => switchMode(mode === 'source' ? 'visual' : 'source'),
         'mode',
       ),
     )
     a.append(
-      btn('취소', 'x', () => (doc.id ? open(doc.id, false) : home()), '', true),
+      btn(
+        t('취소'),
+        'x',
+        () => (doc.id ? open(doc.id, false) : home()),
+        '',
+        true,
+      ),
     )
   } else if (mine)
-    a.append(btn(doc.share ? '공개 중' : '공유', 'share-2', sharing, 'share'))
-  a.append(btn('파일 및 내보내기', 'ellipsis', manage, '', true))
+    a.append(
+      btn(doc.share ? t('공개 중') : t('공유'), 'share-2', sharing, 'share'),
+    )
+  a.append(btn(t('파일 및 내보내기'), 'ellipsis', manage, '', true))
   if (mine)
     a.append(
       reading
-        ? btn('편집', 'pencil', () => switchMode('visual'), 'primary')
-        : btn('저장', 'save', save, 'primary'),
+        ? btn(t('편집'), 'pencil', () => switchMode('visual'), 'primary')
+        : btn(t('저장'), 'save', save, 'primary'),
     )
   refresh()
 }
@@ -526,11 +592,11 @@ async function display(data, edit) {
   $('#library').hidden = true
   $('#document').hidden = false
   $('#trail').textContent = publicView
-    ? 'Folio   /   공유 문서'
+    ? t('Folio   /   공유 문서')
     : '/   ' + (doc.kind === 'html' ? 'HTML' : 'Markdown')
   title.value = doc.title
   if (doc.id) markClean()
-  else $('#meta').textContent = '새 문서 · 저장하면 팀에 표시됩니다.'
+  else $('#meta').textContent = t('새 문서 · 저장하면 팀에 표시됩니다.')
   await render(edit ? 'visual' : 'view')
   window.scrollTo(0, 0)
 }
@@ -588,6 +654,7 @@ async function render(next) {
   preview.hidden = !read || !website
   $('#document').classList.toggle('site', website || mode === 'source')
   const tools = $('#tools')
+  if (!publicView) organizer().relations(read ? doc : null)
   if (read && website) {
     preview.src = doc.base + encode(doc.entry)
   } else {
@@ -631,8 +698,8 @@ async function render(next) {
           ? new XMLSerializer().serializeToString(parsed.doctype)
           : '') + parsed.documentElement.outerHTML
       for (const [cmd, label] of [
-        ['bold', '굵게'],
-        ['italic', '기울임'],
+        ['bold', t('굵게')],
+        ['italic', t('기울임')],
       ])
         tools.append(
           btn(
@@ -646,7 +713,7 @@ async function render(next) {
             true,
           ),
         )
-      tools.append(el('small', '편집 중에는 스크립트가 멈춥니다.'))
+      tools.append(el('small', t('편집 중에는 스크립트가 멈춥니다.')))
     } else {
       editor = markdown(
         {
@@ -656,6 +723,7 @@ async function render(next) {
           url,
           unique,
           dirty,
+          link: (ed) => organizer().link(ed),
           relative: (p) => encode(p.slice(directory(doc.entry).length)),
           redraw: () => switchMode('visual'),
         },
@@ -664,8 +732,11 @@ async function render(next) {
       )
       initial = editor.getMarkdown()
       if (!read) {
-        tools.append(el('small', '/ 블록 추가'))
-        editor.commands.focus('end')
+        tools.append(el('small', t('/ 블록 추가')))
+        // WebKit can synchronously insert the trailing paragraph while focusing.
+        // Finish that transaction before setting the selection.
+        editor.view.focus()
+        editor.commands.setTextSelection(editor.state.doc.content.size)
       }
     }
   }
@@ -676,8 +747,8 @@ async function save() {
   if (busy || mode === 'view' || (mode === 'source' && source.hidden)) return
   capture()
   if (!doc.id) {
-    await publish(title.value, doc.entry, pending)
-    toast('저장했습니다.')
+    await publish(title.value, doc.entry, pending, doc.parent)
+    toast(t('저장했습니다.'))
     return
   }
   const id = doc.id
@@ -697,33 +768,37 @@ async function save() {
   }
   await open(id, false)
   await reloadList()
-  toast('저장했습니다.')
+  toast(t('저장했습니다.'))
 }
 function sharing() {
-  const b = modal('링크 공유')
+  const b = modal(t('링크 공유'))
   b.append(
     el(
       'p',
       doc.share
-        ? '이 링크를 가진 누구나 문서와 첨부 파일, 이후 수정 내용까지 볼 수 있습니다.'
-        : '현재 팀원만 볼 수 있습니다. 링크를 공개하면 모든 첨부 파일과 이후 수정 내용도 공개됩니다.',
+        ? t(
+            '이 링크를 가진 누구나 문서와 첨부 파일, 이후 수정 내용까지 볼 수 있습니다.',
+          )
+        : t(
+            '현재 팀원만 볼 수 있습니다. 링크를 공개하면 모든 첨부 파일과 이후 수정 내용도 공개됩니다.',
+          ),
     ),
   )
   if (doc.share) {
-    const link = field('공개 링크', location.origin + '/s/' + doc.share)
+    const link = field(t('공개 링크'), location.origin + '/s/' + doc.share)
     link.readOnly = true
     b.append(
-      btn('링크 복사', 'link', async () => {
+      btn(t('링크 복사'), 'link', async () => {
         link.select()
         if (navigator.clipboard) await navigator.clipboard.writeText(link.value)
         else document.execCommand('copy')
-        toast('복사했습니다.')
+        toast(t('복사했습니다.'))
       }),
     )
   }
   b.append(
     btn(
-      doc.share ? '공유 해제' : '공개 링크 만들기',
+      doc.share ? t('공유 해제') : t('공개 링크 만들기'),
       'share-2',
       async () => {
         const enabled = !doc.share
@@ -760,26 +835,61 @@ async function exportAll() {
     new Blob([zipSync(data, { level: 0 })], { type: 'application/zip' }),
   )
 }
+async function attachFiles(files) {
+  capture()
+  const map = collect(files)
+  if (
+    [...map.keys()].some((p) => paths().includes(p)) &&
+    !confirm(t('같은 경로의 파일을 덮어쓸까요?'))
+  )
+    return
+  map.forEach((f, p) => put(p, f))
+  await render(mode)
+  manage()
+}
+enableDrop({
+  context: () =>
+    [seq, mode, selected, $('#modal').open, $('#modal').dataset.drop].join('/'),
+  active: () =>
+    !!me &&
+    !busy &&
+    !publicView &&
+    (!$('#modal').open || !!$('#modal').dataset.drop),
+  editing: () =>
+    doc &&
+    mode !== 'view' &&
+    !($('#modal').open && $('#modal').dataset.drop === 'import'),
+  receive: async (files, coords) => {
+    if (
+      !doc ||
+      mode === 'view' ||
+      ($('#modal').open && $('#modal').dataset.drop === 'import')
+    ) {
+      if (files.length === 1 && /\.zip$/i.test(files[0].name))
+        return importZip(files[0])
+      return importFiles(files)
+    }
+    if (
+      editor &&
+      !$('#modal').open &&
+      files.every((f) => /^(image|video)\//.test(f.type))
+    ) {
+      const point = editor.view.posAtCoords(coords)
+      if (point) editor.commands.setTextSelection(point.pos)
+      for (const f of files) editor.attachMedia(f)
+    } else await attachFiles(files)
+  },
+})
 function manage() {
   capture()
   const edit = mode !== 'view'
-  const b = modal('문서 파일')
-  b.append(btn('전체 ZIP 내보내기', 'download', exportAll, 'primary'))
+  const b = modal(t('문서 파일'), edit ? 'attach' : '')
+  b.append(btn(t('전체 ZIP 내보내기'), 'download', exportAll, 'primary'))
   if (edit) {
-    const add = (files) => {
-      const map = collect(files)
-      if (
-        [...map.keys()].some((p) => paths().includes(p)) &&
-        !confirm('같은 경로의 파일을 덮어쓸까요?')
-      )
-        return
-      map.forEach((f, p) => put(p, f))
-      render(mode).catch((e) => toast(e.message))
-      manage()
-    }
+    const add = attachFiles
     b.append(
-      btn('파일 추가', 'plus', () => pick({ multiple: true }, add)),
-      btn('폴더 추가', 'folder-open', () =>
+      btn(t('파일 추가'), 'plus', () => pick({ multiple: true }, add)),
+      btn(t('폴더 추가'), 'folder-open', () =>
         pick({ folder: true, multiple: true }, add),
       ),
     )
@@ -790,7 +900,7 @@ function manage() {
     row.append(
       el('span', p),
       btn(
-        '다운로드',
+        t('다운로드'),
         'download',
         async () => download(p.split('/').pop(), await get(p)),
         'plain',
@@ -803,7 +913,7 @@ function manage() {
     )
       row.append(
         btn(
-          '원문 수정',
+          t('원문 수정'),
           'pencil',
           async () => {
             close()
@@ -816,10 +926,10 @@ function manage() {
     if (edit && p !== doc.entry)
       row.append(
         btn(
-          '파일 삭제',
+          t('파일 삭제'),
           'trash-2',
           async () => {
-            if (!confirm(p + ' 삭제할까요?')) return
+            if (!confirm(p + t(' 삭제할까요?'))) return
             removed.add(p)
             pending.delete(p)
             dirty()
@@ -839,10 +949,10 @@ function manage() {
   if (!edit && me.name === doc.owner)
     b.append(
       btn(
-        '문서 삭제',
+        t('문서 삭제'),
         'trash-2',
         async () => {
-          if (!confirm('문서와 모든 첨부 파일을 영구 삭제할까요?')) return
+          if (!confirm(t('문서와 모든 첨부 파일을 영구 삭제할까요?'))) return
           await api('docs/' + doc.id, 'DELETE', { revision: doc.revision })
           close()
           await home()

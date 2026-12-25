@@ -1,0 +1,269 @@
+{
+  "하위 문서 펼치기": ["Expand subpages", "子ページを展開"],
+  "하위 문서 접기": ["Collapse subpages", "子ページを折りたたむ"],
+  "가운데에 놓으면 하위 문서로, 위아래에 놓으면 같은 단계로 이동합니다.": [
+    "Drop on the middle to nest a page or on an edge to reorder it.",
+    "中央にドロップすると子ページに、上下の端にドロップすると同じ階層に移動します。"
+  ],
+  "제목": ["Title", "タイトル"],
+  "굵게": ["Bold", "太字"],
+  "기울임": ["Italic", "斜体"],
+  "목록": ["List", "リスト"],
+  "체크리스트": ["Checklist", "チェックリスト"],
+  "문서 연결": ["Link to page", "ページリンク"],
+  "이미지": ["Image", "画像"],
+  "동영상": ["Video", "動画"],
+  "flowchart LR\n  A[시작] --> B[완료]": [
+    "flowchart LR\n  A[Start] --> B[Done]",
+    "flowchart LR\n  A[開始] --> B[完了]"
+  ],
+  "표": ["Table", "表"],
+  "인용문": ["Quote", "引用"],
+  "코드 블록": ["Code block", "コードブロック"],
+  "구분선": ["Divider", "区切り線"],
+  "링크": ["Link", "リンク"],
+  "링크 주소": ["Link URL", "リンク先"],
+  "다이어그램 저장": ["Save diagram", "図を保存"],
+  "다이어그램을 저장할 수 없습니다.": [
+    "Could not save this diagram.",
+    "図を保存できません。"
+  ],
+  "두 번 눌러 draw.io 편집": [
+    "Double-click to edit in draw.io",
+    "ダブルクリックで図を編集"
+  ],
+  "블록 이동": ["Move block", "ブロックを移動"],
+  "블록 추가": ["Add block", "ブロックを追加"],
+  "문서당 최대 128 MiB, 3,000개 파일까지 가능합니다.": [
+    "Up to 128 MiB and 3,000 files per page.",
+    "1ページにつき最大128 MiB、3,000ファイルです。"
+  ],
+  "놓아서 첨부": ["Drop to attach", "ドロップして添付"],
+  "놓아서 가져오기": ["Drop to import", "ドロップしてインポート"],
+  "파일을 열 수 없습니다. 새로고침 후 다시 시도하세요.": [
+    "Cannot open file. Reload and try again.",
+    "ファイルを開けません。再読み込みしてお試しください。"
+  ],
+  "즐겨찾기 해제": ["Remove from favorites", "お気に入りから削除"],
+  "즐겨찾기에 추가": ["Add to favorites", "お気に入りに追加"],
+  "문서 검색": ["Find a page", "ページ検索"],
+  "최상위로 이동": ["Move to top level", "最上位へ移動"],
+  "문서 이동": ["Move page", "ページを移動"],
+  "상위 문서 선택": ["Select a parent page", "親ページを選択"],
+  "하위 문서 추가": ["Add subpage", "子ページを追加"],
+  "서버 응답 오류 ": ["Server response error ", "サーバー応答エラー "],
+  "계정 · ": ["Account · ", "アカウント · "],
+  "팀원 추가": ["Add member", "メンバーを追加"],
+  "비밀번호 변경": ["Change password", "パスワード変更"],
+  "아이디 · 영문, 숫자, 하이픈, 밑줄": [
+    "Username · letters, digits, hyphens, underscores",
+    "ユーザー名 · 英数字、ハイフン、下線"
+  ],
+  "새 비밀번호 · 10자 이상": [
+    "New password · at least 10 characters",
+    "新しいパスワード · 10文字以上"
+  ],
+  "저장": ["Save", "保存"],
+  "팀원을 추가했습니다.": ["Member added.", "メンバーを追加しました。"],
+  "변경되었습니다. 기존 MCP 키도 해제했습니다.": [
+    "Password changed. Previous MCP keys are revoked.",
+    "変更しました。既存のMCPキーは無効になりました。"
+  ],
+  "MCP 키 발급": ["Create MCP key", "MCPキーを発行"],
+  "기존 MCP 키가 있다면 폐기합니다. 새 키를 발급할까요?": [
+    "Replace any existing key with a new MCP key?",
+    "既存のキーを無効にして新しいMCPキーを発行しますか？"
+  ],
+  "MCP 연결": ["Connect MCP", "MCP接続"],
+  "이 창을 닫기 전에 키를 안전한 곳에 보관하세요. 유효 기간은 1년입니다.": [
+    "Save this key securely before closing. Valid for one year.",
+    "閉じる前にキーを安全な場所に保存してください。有効期限は1年です。"
+  ],
+  "MCP 키 폐기": ["Revoke MCP key", "MCPキーを無効化"],
+  "MCP 접근을 해제할까요?": [
+    "Revoke MCP access?",
+    "MCPアクセスを解除しますか？"
+  ],
+  "폐기했습니다.": ["Access revoked.", "解除しました。"],
+  "로그아웃": ["Sign out", "ログアウト"],
+  "저장하지 않은 변경 사항을 버릴까요?": [
+    "Discard unsaved changes?",
+    "未保存の変更を破棄しますか？"
+  ],
+  "저장되지 않음": ["Unsaved changes", "未保存"],
+  "   ·   링크 공개 중": ["   ·   Shared by link", "   ·   リンク公開中"],
+  "문서  ": ["Pages  ", "ページ  "],
+  "작성자": ["Author", "作成者"],
+  "수정 일시": ["Last edited", "更新日時"],
+  "검색 결과가 없습니다": ["No results", "検索結果はありません"],
+  "아직 문서가 없습니다": ["No pages yet", "まだページがありません"],
+  "새 문서를 작성하거나 기존 파일을 가져오세요.": [
+    "Start a page or import your files.",
+    "ページを作成するか、ファイルをインポートしてください。"
+  ],
+  "Folio · 팀 문서함": ["Folio · Team library", "Folio · チームライブラリ"],
+  "새 문서": ["New page", "新規ページ"],
+  "문서 제목": ["Page title", "ページのタイトル"],
+  "제목 없음": ["Untitled", "無題"],
+  "HTML 사이트": ["HTML site", "HTMLサイト"],
+  "가져오기": ["Import", "インポート"],
+  "Markdown 또는 HTML과 연결된 파일을 함께 선택하세요. 폴더 내부의 상대 경로가 유지됩니다.": [
+    "Select Markdown or HTML along with its assets. Folder paths are preserved.",
+    "MarkdownまたはHTMLと関連ファイルを選択してください。フォルダ構成は保持されます。"
+  ],
+  "파일 선택": ["Choose files", "ファイルを選択"],
+  "폴더 선택": ["Choose folder", "フォルダを選択"],
+  "ZIP 열기": ["Open ZIP", "ZIPを開く"],
+  "압축 해제 한도를 초과했습니다.": [
+    "Archive exceeds extraction limits.",
+    "展開サイズの上限を超えました。"
+  ],
+  "HTML 또는 MD 파일을 포함하세요.": [
+    "Include an HTML or Markdown file.",
+    "HTMLまたはMarkdownを含めてください。"
+  ],
+  "가져오기 확인": ["Confirm import", "インポートの確認"],
+  "개 파일 · 목록 확인": [" files · Review", "件のファイル · 一覧"],
+  "시작 파일": ["Entry file", "開始ファイル"],
+  "모든 팀원이 첨부 파일을 볼 수 있습니다. 비밀 키와 개인정보는 제외하세요.": [
+    "All members can view attachments. Exclude secrets and personal data.",
+    "全メンバーが添付ファイルを閲覧できます。秘密鍵や個人情報は除外してください。"
+  ],
+  "128 MiB 한도를 초과했습니다.": [
+    "128 MiB limit exceeded.",
+    "128 MiBの上限を超えました。"
+  ],
+  "화면 편집": ["Visual editor", "ビジュアル編集"],
+  "원문": ["Source", "ソース"],
+  "취소": ["Cancel", "キャンセル"],
+  "공개 중": ["Shared", "公開中"],
+  "공유": ["Share", "共有"],
+  "파일 및 내보내기": ["Files and export", "ファイルとエクスポート"],
+  "편집": ["Edit", "編集"],
+  "Folio   /   공유 문서": [
+    "Folio   /   Shared page",
+    "Folio   /   共有ページ"
+  ],
+  "새 문서 · 저장하면 팀에 표시됩니다.": [
+    "New page · Visible to the team after saving.",
+    "新規ページ · 保存するとチームに表示されます。"
+  ],
+  "편집 중에는 스크립트가 멈춥니다.": [
+    "Scripts are paused while editing.",
+    "編集中はスクリプトを停止します。"
+  ],
+  "/ 블록 추가": ["/ Add block", "/ ブロックを追加"],
+  "저장했습니다.": ["Saved.", "保存しました。"],
+  "링크 공유": ["Share by link", "リンクで共有"],
+  "이 링크를 가진 누구나 문서와 첨부 파일, 이후 수정 내용까지 볼 수 있습니다.": [
+    "Anyone with this link can see the page, all files and future changes.",
+    "リンクを知る人はページ、添付ファイル、今後の変更を閲覧できます。"
+  ],
+  "현재 팀원만 볼 수 있습니다. 링크를 공개하면 모든 첨부 파일과 이후 수정 내용도 공개됩니다.": [
+    "Team only. Sharing includes all files and future changes.",
+    "現在はチーム限定です。共有するとすべての添付ファイルと今後の変更も公開されます。"
+  ],
+  "공개 링크": ["Public link", "公開リンク"],
+  "링크 복사": ["Copy link", "リンクをコピー"],
+  "복사했습니다.": ["Copied.", "コピーしました。"],
+  "공유 해제": ["Stop sharing", "共有を停止"],
+  "공개 링크 만들기": ["Create public link", "公開リンクを作成"],
+  "같은 경로의 파일을 덮어쓸까요?": [
+    "Overwrite files with matching paths?",
+    "同じパスのファイルを上書きしますか？"
+  ],
+  "문서 파일": ["Page files", "ページのファイル"],
+  "전체 ZIP 내보내기": ["Export ZIP", "ZIPでエクスポート"],
+  "파일 추가": ["Add files", "ファイルを追加"],
+  "폴더 추가": ["Add folder", "フォルダを追加"],
+  "다운로드": ["Download", "ダウンロード"],
+  "원문 수정": ["Edit source", "ソースを編集"],
+  "파일 삭제": ["Delete file", "ファイルを削除"],
+  " 삭제할까요?": [" · Delete this file?", " を削除しますか？"],
+  "문서 삭제": ["Delete page", "ページを削除"],
+  "문서와 모든 첨부 파일을 영구 삭제할까요?": [
+    "Permanently delete the page and all its files?",
+    "ページと添付ファイルを完全に削除しますか？"
+  ],
+  "입력값을 확인해 주세요.": [
+    "Check your input.",
+    "入力内容を確認してください。"
+  ],
+  "잠시 후 다시 시도하세요.": [
+    "Try again shortly.",
+    "しばらくしてから再度お試しください。"
+  ],
+  "아이디 또는 비밀번호를 확인하세요.": [
+    "Check your username and password.",
+    "ユーザー名またはパスワードを確認してください。"
+  ],
+  "문서를 찾을 수 없습니다.": ["Page not found.", "ページが見つかりません。"],
+  "시작 파일의 확장자를 확인하세요.": [
+    "Check the entry file extension.",
+    "開始ファイルの拡張子を確認してください。"
+  ],
+  "시작 파일이 필요합니다.": [
+    "An entry file is required.",
+    "開始ファイルが必要です。"
+  ],
+  "하위 문서 안으로 이동할 수 없습니다.": [
+    "A page cannot move into itself or its descendants.",
+    "自身またはその子ページには移動できません。"
+  ],
+  "문서 목록을 새로고침하세요.": [
+    "Reload the page list.",
+    "ページ一覧を更新してください。"
+  ],
+  "공유 링크가 유효하지 않습니다.": [
+    "This share link is invalid.",
+    "共有リンクは無効です。"
+  ],
+  "로그인이 필요합니다.": ["Sign in to continue.", "ログインしてください。"],
+  "이미 있는 아이디입니다.": [
+    "Username is taken.",
+    "ユーザー名はすでに使用されています。"
+  ],
+  "작성자만 변경할 수 있습니다.": [
+    "Only the author can make changes.",
+    "作成者のみ変更できます。"
+  ],
+  "최신 버전이 변경됐습니다. 내보내기로 초안을 보관한 뒤 다시 여세요.": [
+    "A newer version exists. Export your draft before reopening.",
+    "新しい版があります。下書きをエクスポートしてから開き直してください。"
+  ],
+  "파일을 찾을 수 없습니다.": ["File not found.", "ファイルが見つかりません。"],
+  "요청이 너무 큽니다.": [
+    "Request is too large.",
+    "リクエストが大きすぎます。"
+  ],
+  "아이디, 비밀번호 또는 파일 형식을 확인하세요.": [
+    "Check username, password or file format.",
+    "ユーザー名、パスワードまたはファイル形式を確認してください。"
+  ],
+  "서버 오류": ["Server error", "サーバーエラー"],
+  "팀 문서함 로그인": ["Sign in to your library", "チームライブラリにログイン"],
+  "아이디": ["Username", "ユーザー名"],
+  "비밀번호": ["Password", "パスワード"],
+  "로그인": ["Sign in", "ログイン"],
+  "홈": ["Home", "ホーム"],
+  "전체 문서": ["All pages", "すべてのページ"],
+  "즐겨찾기": ["Favorites", "お気に入り"],
+  "내 문서": ["My pages", "自分のページ"],
+  "최근 수정": ["Recently edited", "最近の更新"],
+  "메뉴": ["Menu", "メニュー"],
+  "문서함": ["Library", "ライブラリ"],
+  "제목, 본문, 작성자 검색": [
+    "Search title, contents or author",
+    "タイトル、本文、作成者で検索"
+  ],
+  "폴더, 파일 또는 ZIP을 여기에 놓거나 선택하세요.": [
+    "Drop a folder, files or a ZIP here, or click to choose.",
+    "フォルダ、ファイル、ZIPをドロップするか、クリックして選択"
+  ],
+  "사이트 보기": ["View site", "サイト表示"],
+  "HTML 편집": ["Edit HTML", "HTML編集"],
+  "닫기": ["Close", "閉じる"],
+  "새 페이지": ["New page", "新規ページ"],
+  "내용을 입력하세요.": ["Start writing.", "内容を入力してください。"],
+  "팀 문서함": ["Team library", "チームライブラリ"]
+}

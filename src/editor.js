@@ -1,3 +1,6 @@
+import { t, lang } from './i18n'
+import { DragHandle } from '@tiptap/extension-drag-handle'
+import { TaskList, TaskItem } from '@tiptap/extension-list'
 import { Editor } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import { Markdown } from '@tiptap/markdown'
@@ -46,7 +49,7 @@ const Fences = CodeBlock.extend({
         frame.setAttribute('sandbox', 'allow-scripts')
         frame.contentEditable = 'false'
         frame.title = 'Mermaid'
-        frame.src = '/diagram.html'
+        frame.src = '/diagram.html#' + lang
         dom.append(frame)
         pre.hidden = !editor.isEditable
         queueMicrotask(() => {
@@ -82,12 +85,24 @@ const Fences = CodeBlock.extend({
 })
 // Each row is also a slash command. Add one here to extend both keyboard and touch menus.
 export const commands = [
-  ['제목', 'heading-2', (c) => c.toggleHeading({ level: 2 }).run(), 'heading'],
-  ['굵게', 'bold', (c) => c.toggleBold().run(), 'bold'],
-  ['기울임', 'italic', (c) => c.toggleItalic().run(), 'italic'],
-  ['목록', 'list', (c) => c.toggleBulletList().run(), 'list'],
-  ['이미지', 'image', (_, ctx) => ctx.media('image/*'), 'image'],
-  ['동영상', 'film', (_, ctx) => ctx.media('video/*'), 'video'],
+  [
+    t('제목'),
+    'heading-2',
+    (c) => c.toggleHeading({ level: 2 }).run(),
+    'heading',
+  ],
+  [t('굵게'), 'bold', (c) => c.toggleBold().run(), 'bold'],
+  [t('기울임'), 'italic', (c) => c.toggleItalic().run(), 'italic'],
+  [t('목록'), 'list', (c) => c.toggleBulletList().run(), 'list'],
+  [
+    t('체크리스트'),
+    'list-checks',
+    (c) => c.toggleTaskList().run(),
+    'task checklist',
+  ],
+  [t('문서 연결'), 'file-plus', (_, ctx) => ctx.link(ctx.editor), 'page wiki'],
+  [t('이미지'), 'image', (_, ctx) => ctx.media('image/*'), 'image'],
+  [t('동영상'), 'film', (_, ctx) => ctx.media('video/*'), 'video'],
   [
     'Mermaid',
     'workflow',
@@ -98,7 +113,7 @@ export const commands = [
             type: 'codeBlock',
             attrs: { language: 'mermaid' },
             content: [
-              { type: 'text', text: 'flowchart LR\n  A[시작] --> B[완료]' },
+              { type: 'text', text: t('flowchart LR\n  A[시작] --> B[완료]') },
             ],
           },
           { type: 'paragraph' },
@@ -108,19 +123,19 @@ export const commands = [
   ],
   ['draw.io', null, (_, ctx) => draw(ctx), 'drawio'],
   [
-    '표',
+    t('표'),
     null,
     (c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
     'table',
   ],
-  ['인용문', null, (c) => c.toggleBlockquote().run(), 'quote'],
-  ['코드 블록', null, (c) => c.toggleCodeBlock().run(), 'code'],
-  ['구분선', null, (c) => c.setHorizontalRule().run(), 'divider'],
+  [t('인용문'), null, (c) => c.toggleBlockquote().run(), 'quote'],
+  [t('코드 블록'), null, (c) => c.toggleCodeBlock().run(), 'code'],
+  [t('구분선'), null, (c) => c.setHorizontalRule().run(), 'divider'],
   [
-    '링크',
+    t('링크'),
     'link',
     (c) => {
-      const href = prompt('링크 주소')
+      const href = prompt(t('링크 주소'))
       if (href) c.extendMarkRange('link').setLink({ href }).run()
     },
     'link',
@@ -133,13 +148,14 @@ function draw(ctx, existing) {
   $('#modal').className = 'wide'
   frame.title = 'draw.io'
   frame.src =
-    '/draw/?offline=1&pwa=0&embed=1&proto=json&spin=1&noSaveBtn=1&saveAndExit=1&lang=ko'
+    '/draw/?offline=1&pwa=0&embed=1&proto=json&spin=1&noSaveBtn=1&saveAndExit=1&lang=' +
+    lang
   body.append(frame)
   let savedXML
   const post = (msg) =>
     frame.contentWindow.postMessage(JSON.stringify(msg), '*')
   const insert = btn(
-    '다이어그램 저장',
+    t('다이어그램 저장'),
     'save',
     () => post({ action: 'export', format: 'png', spin: 'PNG' }),
     'primary',
@@ -169,7 +185,7 @@ function draw(ctx, existing) {
       const path = existing || ctx.unique('drawing.drawio')
       const image = path + '.png'
       if (!/^data:image\/png;base64,/.test(msg.data) || !(savedXML || msg.xml))
-        throw Error('다이어그램을 저장할 수 없습니다.')
+        throw Error(t('다이어그램을 저장할 수 없습니다.'))
       const blob = await (await fetch(msg.data)).blob()
       ctx.put(path, new Blob([savedXML || msg.xml]))
       ctx.put(image, blob)
@@ -247,7 +263,7 @@ export function markdown(ctx, content, editable) {
         dom.controls = true
         dom.src = ctx.url(src)
         if (editable && src.endsWith('.drawio.png')) {
-          dom.title = '두 번 눌러 draw.io 편집'
+          dom.title = t('두 번 눌러 draw.io 편집')
           dom.ondblclick = () => draw(ctx, ctx.path(src).slice(0, -4))
         }
         return { dom }
@@ -260,6 +276,19 @@ export function markdown(ctx, content, editable) {
     content,
     contentType: 'markdown',
     extensions: [
+      ...(editable
+        ? [
+            DragHandle.configure({
+              render: () => {
+                const handle = el('div', '⠿', 'drag-block')
+                handle.title = t('블록 이동')
+                return handle
+              },
+            }),
+          ]
+        : []),
+      TaskList,
+      TaskItem.configure({ nested: true }),
       MediaParagraph,
       StarterKit.configure({
         paragraph: false,
@@ -319,11 +348,13 @@ export function markdown(ctx, content, editable) {
     ctx.put(path, file)
     ctx.insert(path, file.type.startsWith('video/') ? 'video' : 'image')
   }
+  ctx.editor = editor
+  editor.attachMedia = ctx.attach
   ctx.media = (accept) => pick({ accept }, (files) => files.forEach(ctx.attach))
   if (editable) {
     $('#tools').append(
       btn(
-        '블록 추가',
+        t('블록 추가'),
         'plus',
         () => show(editor.state.selection.from, editor.state.selection.to),
         'plain',

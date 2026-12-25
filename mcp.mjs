@@ -25,7 +25,7 @@ const root =
   process.env.FOLIO_INBOX ||
   env.FOLIO_INBOX ||
   fileURLToPath(new URL('inbox/', import.meta.url))
-const server = new McpServer({ name: 'folio', version: '0.2.1' })
+const server = new McpServer({ name: 'folio', version: '0.3.0' })
 const id = z.string().uuid()
 const revision = z.number().int().positive()
 const path = z.string().min(1)
@@ -194,6 +194,12 @@ tool(
   },
 )
 const payload = {
+  parent: id
+    .nullable()
+    .optional()
+    .describe(
+      'Optional parent document ID. Use null to move to library root. This does not change sharing.',
+    ),
   files: z
     .array(file)
     .default([])

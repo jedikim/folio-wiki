@@ -23,6 +23,9 @@ CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY, password TEXT NOT NULL, 
 CREATE TABLE IF NOT EXISTS tokens(hash TEXT PRIMARY KEY, name TEXT REFERENCES users, kind TEXT, expiry INTEGER);
 CREATE TABLE IF NOT EXISTS docs(id TEXT PRIMARY KEY, owner TEXT REFERENCES users, title TEXT, kind TEXT, entry TEXT, revision INTEGER, modified INTEGER, share TEXT UNIQUE);
 CREATE TABLE IF NOT EXISTS files(doc TEXT REFERENCES docs ON DELETE CASCADE, path TEXT, content BLOB, PRIMARY KEY(doc,path));
+CREATE TABLE IF NOT EXISTS stars(name TEXT REFERENCES users, doc TEXT REFERENCES docs ON DELETE CASCADE, PRIMARY KEY(name,doc));
+CREATE TABLE IF NOT EXISTS outline(doc TEXT PRIMARY KEY REFERENCES docs ON DELETE CASCADE,parent TEXT REFERENCES docs ON DELETE SET NULL, ordering INTEGER);
+CREATE INDEX IF NOT EXISTS hierarchy ON outline(parent,ordering);
 CREATE INDEX IF NOT EXISTS recent ON docs(modified DESC);
 `)
 const one = (sql, ...args) => db.prepare(sql).get(...args)
@@ -117,6 +120,7 @@ const version = z.number().int().positive()
 const changes = z
   .object({
     revision: version.optional(),
+    parent: z.string().uuid().nullable().optional(),
     title: titleSchema.optional(),
     kind: z.enum(['md', 'html']).optional(),
     entry: pathSchema.optional(),
@@ -139,6 +143,9 @@ setInterval(() => {
 }, 600000).unref()
 function describe(d, user) {
   const { share, ...info } = d
+  if (user)
+    info.parent =
+      one('SELECT parent FROM outline WHERE doc=?', d.id)?.parent ?? null
   let key = share
   if (user) {
     key = secret()
@@ -190,6 +197,7 @@ function save(d, input, user) {
         entry,
         Date.now(),
       )
+    if (patch.parent !== undefined) place(id, patch.parent)
     for (const p of patch.remove)
       run('DELETE FROM files WHERE doc=? AND path=?', id, p)
     for (const f of patch.files)
@@ -215,6 +223,31 @@ function save(d, input, user) {
     )
   })
   return describe(getDoc(id), user)
+}
+// Parents organize the library only. Sharing and ownership never propagate to children.
+function place(id, parent, before = null) {
+  if (parent !== null) getDoc(parent)
+  const ancestors = new Set([id])
+  for (
+    let cursor = parent;
+    cursor;
+    cursor = one('SELECT parent FROM outline WHERE doc=?', cursor)?.parent
+  ) {
+    check(!ancestors.has(cursor), 400, '하위 문서 안으로 이동할 수 없습니다.')
+    ancestors.add(cursor)
+  }
+  const siblings = all(
+    'SELECT id FROM docs LEFT JOIN outline ON outline.doc=docs.id WHERE parent IS ? AND id<>? ORDER BY coalesce(ordering,-modified),id',
+    parent,
+    id,
+  ).map((r) => r.id)
+  const index = before === null ? siblings.length : siblings.indexOf(before)
+  check(index >= 0, 409, '문서 목록을 새로고침하세요.')
+  siblings.splice(index, 0, id)
+  const set = db.prepare(
+    'INSERT INTO outline(doc,parent,ordering) VALUES(?,?,?) ON CONFLICT(doc) DO UPDATE SET parent=excluded.parent,ordering=excluded.ordering',
+  )
+  siblings.forEach((item, i) => set.run(item, parent, i))
 }
 function api(path, method, body, token) {
   if (path === 'login' && method === 'POST') return signIn(body)
@@ -262,9 +295,53 @@ function api(path, method, body, token) {
       return {}
     }
   }
+  if (method === 'POST' && path === 'find') {
+    const term = z.string().trim().min(1).max(240).parse(body.query)
+    return all(
+      'SELECT id FROM docs JOIN files ON files.doc=id AND files.path=entry WHERE instr(lower(CAST(content AS TEXT)),lower(?))>0',
+      term,
+    ).map((r) => r.id)
+  }
+  if (method === 'POST' && path === 'star') {
+    const x = z
+      .object({ id: z.string().uuid(), enabled: z.boolean() })
+      .parse(body)
+    getDoc(x.id)
+    run(
+      x.enabled
+        ? 'INSERT OR IGNORE INTO stars VALUES(?,?)'
+        : 'DELETE FROM stars WHERE name=? AND doc=?',
+      name,
+      x.id,
+    )
+    return {}
+  }
+  if (method === 'POST' && path === 'move') {
+    const x = z
+      .object({
+        id: z.string().uuid(),
+        parent: z.string().uuid().nullable(),
+        before: z.string().uuid().nullable(),
+        revision: version,
+      })
+      .parse(body)
+    const item = getDoc(x.id)
+    check(item.owner === name, 403, '작성자만 변경할 수 있습니다.')
+    check(item.revision === x.revision, 409, '문서 목록을 새로고침하세요.')
+    transaction(() => {
+      place(x.id, x.parent, x.before)
+      run('UPDATE docs SET revision=revision+1 WHERE id=?', x.id)
+    })
+    return {}
+  }
   if (path === 'docs') {
     if (method === 'GET')
-      return all('SELECT ' + fields + ' FROM docs ORDER BY modified DESC')
+      return all(
+        'SELECT ' +
+          fields +
+          ',parent,coalesce(ordering,-modified) AS position,exists(SELECT 1 FROM stars WHERE stars.name=? AND stars.doc=docs.id) AS starred FROM docs LEFT JOIN outline ON outline.doc=docs.id ORDER BY modified DESC,id',
+        name,
+      )
     if (method === 'POST') return save(null, body, user)
   }
   const match = /^docs\/([a-f0-9-]+)(\/share)?$/.exec(path)

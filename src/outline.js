@@ -1,0 +1,243 @@
+import { t } from './i18n'
+import { $, btn, el, icon, modal, close, guard, refresh } from './ui'
+
+const collapsed = new Set()
+// Order a filtered subset without hiding children whose parent is filtered out.
+function hierarchy(items, fold = false) {
+  const ids = new Set(items.map((d) => d.id))
+  const groups = new Map()
+  for (const d of items) {
+    const parent = ids.has(d.parent) ? d.parent : null
+    if (!groups.has(parent)) groups.set(parent, [])
+    groups.get(parent).push(d)
+  }
+  const result = []
+  const stack = (groups.get(null) || []).map((doc) => ({ doc, depth: 0 }))
+  while (stack.length) {
+    const next = stack.pop()
+    result.push(next)
+    if (fold && collapsed.has(next.doc.id)) continue
+    for (const doc of groups.get(next.doc.id) || [])
+      stack.push({ doc, depth: next.depth + 1 })
+  }
+  return result
+}
+export function outline({ docs, me, open, api, reload, create }) {
+  const sorted = [...docs].sort(
+    (a, b) => a.position - b.position || a.id.localeCompare(b.id),
+  )
+  const byId = new Map(docs.map((d) => [d.id, d]))
+  const order = hierarchy(sorted)
+  const star = (d) =>
+    btn(
+      d.starred ? t('즐겨찾기 해제') : t('즐겨찾기에 추가'),
+      'star',
+      async () => {
+        await api('star', 'POST', { id: d.id, enabled: !d.starred })
+        await reload()
+      },
+      d.starred ? 'plain starred' : 'plain',
+      true,
+    )
+  async function move(d, parent, before = null) {
+    await api('move', 'POST', {
+      id: d.id,
+      revision: d.revision,
+      parent,
+      before,
+    })
+    collapsed.delete(parent)
+    close()
+    await reload()
+  }
+  function picker(label, select, includeRoot = false) {
+    const b = modal(label)
+    const input = el('input')
+    input.placeholder = t('문서 검색')
+    const choices = el('div', null, 'filelist choices')
+    function render() {
+      choices.replaceChildren()
+      for (const { doc, depth } of order) {
+        if (!doc.title.toLowerCase().includes(input.value.toLowerCase()))
+          continue
+        const item = btn(
+          doc.title,
+          depth ? 'corner-down-right' : 'file-text',
+          () => select(doc),
+        )
+        item.style.paddingLeft = 10 + Math.min(depth, 5) * 14 + 'px'
+        choices.append(item)
+      }
+      refresh()
+    }
+    b.append(input)
+    if (includeRoot)
+      b.append(btn(t('최상위로 이동'), 'library', () => select(null)))
+    b.append(choices)
+    input.oninput = render
+    render()
+    input.focus()
+  }
+  function mover(d) {
+    return btn(
+      t('문서 이동'),
+      'folder-tree',
+      () =>
+        picker(
+          t('상위 문서 선택'),
+          (parent) => move(d, parent?.id ?? null),
+          true,
+        ),
+      'plain',
+      true,
+    )
+  }
+  function child(d) {
+    return btn(
+      t('하위 문서 추가'),
+      'file-plus',
+      () => create(d.id),
+      'plain',
+      true,
+    )
+  }
+  function rows(list, subset, tree) {
+    let dragged
+    const parents = new Set(subset.map((d) => d.parent).filter(Boolean))
+    const reset = () =>
+      list
+        .querySelectorAll('[data-place]')
+        .forEach((e) => delete e.dataset.place)
+    for (const { doc: d, depth } of tree
+      ? hierarchy(
+          subset.sort(
+            (a, b) => a.position - b.position || a.id.localeCompare(b.id),
+          ),
+          true,
+        )
+      : subset.map((doc) => ({ doc, depth: 0 }))) {
+      const line = el('div', null, 'page-row')
+      const row = btn(d.title, null, () => open(d.id), 'columns plain')
+      if (tree && parents.has(d.id)) {
+        const folded = collapsed.has(d.id)
+        const toggle = btn(
+          folded ? t('하위 문서 펼치기') : t('하위 문서 접기'),
+          'chevron-right',
+          () => {
+            if (folded) collapsed.delete(d.id)
+            else collapsed.add(d.id)
+            for (const item of list.querySelectorAll('.page-row')) item.remove()
+            rows(list, subset, tree)
+            refresh()
+            list.querySelector('[data-fold="' + d.id + '"]')?.focus()
+          },
+          'plain fold',
+          true,
+        )
+        toggle.dataset.fold = d.id
+        toggle.setAttribute('aria-expanded', String(!folded))
+        line.append(toggle)
+      }
+      const badge = el('span', null, 'badge ' + d.kind)
+      badge.append(icon(d.kind === 'md' ? 'file-text' : 'panels-top-left'))
+      row.firstChild.prepend(badge)
+      row.firstChild.style.paddingInlineStart =
+        'min(' + Math.min(depth, 7) * 18 + 'px,20vw)'
+      if (depth) row.firstChild.prepend(icon('corner-down-right'))
+      row.append(
+        el('small', d.owner),
+        el(
+          'small',
+          new Date(d.modified).toLocaleString(document.documentElement.lang, {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+          }),
+        ),
+      )
+      line.append(row, star(d))
+      if (tree) {
+        if (d.owner === me.name) {
+          row.title = t(
+            '가운데에 놓으면 하위 문서로, 위아래에 놓으면 같은 단계로 이동합니다.',
+          )
+          row.draggable = true
+          row.ondragstart = (e) => {
+            dragged = d
+            e.dataTransfer.setData('application/x-folio-page', d.id)
+            e.dataTransfer.effectAllowed = 'move'
+          }
+          row.ondragend = () => {
+            dragged = null
+            reset()
+          }
+        }
+        line.ondragover = (e) => {
+          if (!dragged || dragged === d) return
+          e.preventDefault()
+          reset()
+          const box = line.getBoundingClientRect(),
+            ratio = (e.clientY - box.top) / box.height
+          line.dataset.place =
+            ratio < 0.25 ? 'before' : ratio > 0.75 ? 'after' : 'inside'
+        }
+        line.ondrop = guard(async (e) => {
+          const pos = line.dataset.place
+          if (
+            !pos ||
+            !dragged ||
+            !e.dataTransfer.types.includes('application/x-folio-page')
+          )
+            return
+          e.preventDefault()
+          reset()
+          const source = dragged
+          const peers = sorted.filter(
+            (item) => item.parent === d.parent && item !== source,
+          )
+          const before =
+            pos === 'before' ? d.id : (peers[peers.indexOf(d) + 1]?.id ?? null)
+          await move(
+            source,
+            pos === 'inside' ? d.id : d.parent,
+            pos === 'inside' ? null : before,
+          )
+        })
+      }
+      list.append(line)
+    }
+  }
+  function relations(current) {
+    const b = $('#relations')
+    b.replaceChildren()
+    if (!current) return
+    const d = byId.get(current.id)
+    const parent = byId.get(current.parent)
+    if (parent)
+      b.append(btn(parent.title, 'folder-tree', () => open(parent.id), 'plain'))
+    if (!d) return
+    b.append(star(d), child(d))
+    if (me.name === d.owner) b.append(mover(d))
+    for (const sub of sorted.filter((item) => item.parent === d.id))
+      b.append(btn(sub.title, 'corner-down-right', () => open(sub.id), 'plain'))
+  }
+  function link(editor) {
+    picker(t('문서 연결'), (target) => {
+      close()
+      editor
+        .chain()
+        .focus()
+        .insertContent({
+          type: 'text',
+          text: target.title,
+          marks: [
+            {
+              type: 'link',
+              attrs: { href: location.origin + '/d/' + target.id },
+            },
+          ],
+        })
+        .run()
+    })
+  }
+  return { rows, relations, link }
+}
