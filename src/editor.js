@@ -35,6 +35,7 @@ import { $, el, btn, pick, refresh, menuIcon, modal, close } from './ui'
 import { draw } from './draw'
 import { fence, media, embeds } from './embeds'
 import { floatingTools } from './floating'
+import { listCommands } from './list-commands'
 import { syntax, chooseLanguage } from './code'
 import { currentCell, headerOnly, tableControls, tabCell } from './table'
 
@@ -144,7 +145,7 @@ function list(view, task) {
 export async function markdown(ctx, content, editable) {
   const host = el('div')
   $('#surface').append(host)
-  let view, update, floating
+  let view, update, floating, commands
   const crepe = new CrepeBuilder({
     root: host,
     defaultValue: content,
@@ -171,7 +172,7 @@ export async function markdown(ctx, content, editable) {
           if (tr.doc.nodeAt(end)?.type !== state.schema.nodes.paragraph)
             tr.insert(end, state.schema.nodes.paragraph.create())
           tr.setSelection(
-            TextSelection.create(tr.doc, focusInside ? pos + 1 : end + 1),
+            TextSelection.near(tr.doc.resolve(focusInside ? pos + 1 : end + 1)),
           )
         }
         return false
@@ -279,6 +280,14 @@ export async function markdown(ctx, content, editable) {
       .addFeature(toolbar)
       .addFeature(blockEdit, {
         blockHandle: { getOffset: () => 8 },
+        listGroup: {
+          bulletList: {
+            label: t('글머리 목록') + (lang === 'ko' ? ' · Bullet list' : ''),
+          },
+          orderedList: {
+            label: t('번호 목록') + (lang === 'ko' ? ' · Ordered list' : ''),
+          },
+        },
         buildMenu(builder) {
           const group = builder.addGroup('wikicrew', t('삽입'))
           for (const [label, icon, action, id] of objects) {
@@ -317,6 +326,11 @@ export async function markdown(ctx, content, editable) {
                 update(v, prev) {
                   if (!update) return
                   if (v.state.doc !== prev.doc) ctx.dirty()
+                  if (
+                    v.state.doc !== prev.doc ||
+                    !v.state.selection.eq(prev.selection)
+                  )
+                    commands?.update()
                   update()
                 },
               }),
@@ -326,7 +340,7 @@ export async function markdown(ctx, content, editable) {
       .config((c) =>
         c.update(editorViewOptionsCtx, (options) => ({
           ...options,
-          handleKeyDown: tabCell,
+          handleKeyDown: (v, e) => commands?.key(e) || tabCell(v, e),
           handleDOMEvents: {
             ...options.handleDOMEvents,
             beforeinput(v, e) {
@@ -431,6 +445,37 @@ export async function markdown(ctx, content, editable) {
     )
     const syncTable = tableControls(view)
     floating = floatingTools(view)
+    const { nodes } = view.state.schema
+    commands = listCommands(view, [
+      ...objects,
+      [
+        t('표'),
+        'table-2',
+        () => insert(crepe.editor.action((c) => createTable(c, 3, 3))),
+        'table',
+      ],
+      [
+        t('코드 블록'),
+        'code-xml',
+        () => insert(nodes.code_block.create(), true),
+        'code',
+      ],
+      [t('링크'), 'link', () => ctx.link({ insertLink }), 'link'],
+      [
+        t('인용문'),
+        'quote',
+        () =>
+          insert(nodes.blockquote.create(null, nodes.paragraph.create()), true),
+        'quote',
+      ],
+      ...Array.from({ length: 6 }, (_, i) => [
+        t('제목') + ' ' + (i + 1),
+        'heading-2',
+        () => insert(nodes.heading.create({ level: i + 1 }), true),
+        'h' + (i + 1) + ' heading',
+      ]),
+      [t('구분선'), 'minus', () => insert(nodes.hr.create()), 'divider'],
+    ])
     update = () => floating.update(syncTable())
     update()
     refresh()
@@ -449,6 +494,7 @@ export async function markdown(ctx, content, editable) {
     },
     getMarkdown: () => crepe.getMarkdown(),
     destroy() {
+      commands?.destroy()
       floating?.destroy()
       update = null
       host.remove()

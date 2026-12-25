@@ -913,8 +913,11 @@ body.drag-files iframe {
   position: relative;
 }
 #app .wikicrew-md ul:has(> li[data-checked]) {
-  list-style: none;
   padding-inline-start: 0;
+}
+#app .wikicrew-md ul:has(> li[data-checked]) > li:not([data-checked]) {
+  margin-inline-start: 1.65em;
+  list-style: disc;
 }
 #app .wikicrew-md li[data-checked] {
   display: flex;
@@ -1215,6 +1218,21 @@ body.drag-files iframe {
 }
 #app .milkdown .milkdown-slash-menu .tab-group {
   font-size: 13px;
+}
+#app .milkdown .list-commands {
+  width: min(18rem, calc(100vw - 16px));
+}
+#app .milkdown .list-commands .menu-groups {
+  scroll-behavior: auto;
+  max-height: min(390px, 48dvh);
+}
+#app .milkdown .list-commands .menu-group li {
+  min-width: 0;
+  gap: 10px;
+}
+#app .milkdown .list-commands small {
+  margin-left: auto;
+  color: var(--muted);
 }
 #app .wikicrew-md .embed-preview iframe {
   margin-inline: auto;
