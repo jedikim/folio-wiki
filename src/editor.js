@@ -7,6 +7,7 @@ import { Markdown } from '@tiptap/markdown'
 import { Paragraph } from '@tiptap/extension-paragraph'
 import { Image } from '@tiptap/extension-image'
 import { CodeBlock } from '@tiptap/extension-code-block'
+import { CurrentCell, tableControls } from './table'
 import { TableKit } from '@tiptap/extension-table'
 import { $, el, btn, refresh, pick, modal, close, toast, guard } from './ui'
 
@@ -100,6 +101,12 @@ export const commands = [
     (c) => c.toggleTaskList().run(),
     'task checklist',
   ],
+  [
+    t('표'),
+    'table-2',
+    (c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
+    'table',
+  ],
   [t('문서 연결'), 'file-plus', (_, ctx) => ctx.link(ctx.editor), 'page wiki'],
   [t('이미지'), 'image', (_, ctx) => ctx.media('image/*'), 'image'],
   [t('동영상'), 'film', (_, ctx) => ctx.media('video/*'), 'video'],
@@ -122,12 +129,6 @@ export const commands = [
     'diagram',
   ],
   ['draw.io', null, (_, ctx) => draw(ctx), 'drawio'],
-  [
-    t('표'),
-    null,
-    (c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
-    'table',
-  ],
   [t('인용문'), null, (c) => c.toggleBlockquote().run(), 'quote'],
   [t('코드 블록'), null, (c) => c.toggleCodeBlock().run(), 'code'],
   [t('구분선'), null, (c) => c.setHorizontalRule().run(), 'divider'],
@@ -215,13 +216,20 @@ export function markdown(ctx, content, editable) {
     range = null
   }
   function execute(row) {
+    if (row[3] === 'table' && editor.isActive('table')) return
     if (range) editor.commands.deleteRange(range)
     hide()
-    row[2](editor.chain().focus(), ctx)
+    // Give keyboard input a target synchronously, even on the first keystroke
+    // after the user pressed a toolbar button.
+    editor.view.focus()
+    row[2](editor.chain(), ctx)
   }
   function show(from, to, term = '') {
-    rows = commands.filter((row) =>
-      (row[0] + ' ' + row[3]).toLowerCase().includes(term.toLowerCase()),
+    const inTable = editor.isActive('table')
+    rows = commands.filter(
+      (row) =>
+        (!inTable || row[3] !== 'table') &&
+        (row[0] + ' ' + row[3]).toLowerCase().includes(term.toLowerCase()),
     )
     if (!rows.length) return hide()
     range = { from, to }
@@ -278,17 +286,27 @@ export function markdown(ctx, content, editable) {
     extensions: [
       ...(editable
         ? [
+            CurrentCell,
             DragHandle.configure({
               render: () => {
                 const handle = el('div', '⠿', 'drag-block')
                 handle.title = t('블록 이동')
+                // The plugin only positions the handle on first hover. Until
+                // then the top-left corner belongs to the first block.
+                handle.style.visibility = 'hidden'
                 return handle
               },
             }),
           ]
         : []),
       TaskList,
-      TaskItem.configure({ nested: true }),
+      TaskItem.configure({
+        nested: true,
+        a11y: {
+          checkboxLabel: (node) =>
+            node.firstChild?.textContent || t('체크리스트'),
+        },
+      }),
       MediaParagraph,
       StarterKit.configure({
         paragraph: false,
@@ -301,7 +319,7 @@ export function markdown(ctx, content, editable) {
       Fences,
       Markdown,
       Media.configure({ inline: true }),
-      TableKit,
+      TableKit.configure({ table: { cellMinWidth: 100 } }),
     ],
     onUpdate: update,
     onSelectionUpdate: ({ editor: e }) => {
@@ -365,6 +383,7 @@ export function markdown(ctx, content, editable) {
         .map((row) => btn(row[0], row[1], () => execute(row), 'plain', true)),
       btn('draw.io', null, () => draw(ctx), 'plain'),
     )
+    tableControls(editor)
     menu.onmousedown = (e) => e.preventDefault()
   }
   return editor

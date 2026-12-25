@@ -32,6 +32,101 @@ try {
   await page.click('#signin button')
   await page.waitForSelector('#library')
   console.log('HTTPS login passed')
+  const sheet = await call('create', {
+    title,
+    kind: 'md',
+    entry: 'index.md',
+    files: [
+      {
+        path: 'index.md',
+        text: '- [ ] 확인 항목\n- [x] 준비 완료\n\n| 작업 | 담당 |\n| --- | --- |\n| 설계 | 지민 |\n| 검토 | 수현 |',
+      },
+    ],
+  })
+  created.push(sheet.id)
+  await page.goto(sheet.url)
+  async function checkAlignment() {
+    const deltas = await page.locator('li[data-checked]').evaluateAll((items) =>
+      items.map((li) => {
+        const check = li.querySelector('input').getBoundingClientRect()
+        const range = document.createRange()
+        range.selectNodeContents(li.querySelector('p'))
+        const text = range.getClientRects()[0]
+        return Math.abs(
+          check.top + check.height / 2 - text.top - text.height / 2,
+        )
+      }),
+    )
+    assert.equal(deltas.length, 2)
+    assert(deltas.every((delta) => delta < 3))
+  }
+  await page.waitForSelector('#actions [title=편집]')
+  await checkAlignment()
+  await page.click('#actions [title=편집]')
+  await page.locator('li[data-checked] input').first().check()
+  await checkAlignment()
+  const table = page.locator('.tiptap table')
+  const at = (row, col) =>
+    table.locator('tr').nth(row).locator('td,th').nth(col)
+  const edit = (action) =>
+    page.click('#tableTools [data-action="' + action + '"]')
+  await at(1, 0).click()
+  await edit('addRowAfter')
+  await page.keyboard.insertText('개발')
+  await edit('addColumnAfter')
+  await page.keyboard.insertText('진행 중')
+  await at(3, 0).click()
+  await edit('deleteRow')
+  await at(1, 2).click()
+  await edit('deleteColumn')
+  await page.click('#actions [title=저장]')
+  await page.waitForSelector('#actions [title=편집]')
+  await page.reload()
+  await table.waitFor()
+  await checkAlignment()
+  assert.deepEqual(
+    await table
+      .locator('tr')
+      .evaluateAll((rows) =>
+        rows.map((r) => [...r.cells].map((c) => c.textContent)),
+      ),
+    [
+      ['작업', ''],
+      ['설계', ''],
+      ['개발', '진행 중'],
+    ],
+  )
+  const raw = (await call('read', { id: sheet.id })).text
+  assert(
+    raw.includes('[x] 확인 항목') &&
+      raw.includes('진행 중') &&
+      !raw.includes('수현') &&
+      !raw.includes('지민'),
+  )
+  console.log(
+    'Checklist layout, table row/column edits, reload and MCP read passed',
+  )
+  await page.selectOption('#side select', 'en')
+  await page.click('#actions [title=Edit]')
+  await page.locator('li[data-checked] input').first().uncheck()
+  await at(2, 0).click()
+  await page.click('#tableTools [title="Row below"]')
+  await page.keyboard.insertText('QA 점검')
+  await page.keyboard.press('Tab')
+  await page.keyboard.insertText('Ready')
+  await page.click('#actions [title=Save]')
+  await page.waitForSelector('#actions [title=Edit]')
+  await page.selectOption('#side select', 'ko')
+  await page.waitForSelector('#actions [title=편집]')
+  assert.equal(await at(3, 0).textContent(), 'QA 점검')
+  assert.equal(await at(3, 1).textContent(), 'Ready')
+  assert.equal(
+    await page.locator('li[data-checked] input').first().isChecked(),
+    false,
+  )
+  const bilingual = (await call('read', { id: sheet.id })).text
+  assert(bilingual.includes('QA 점검') && bilingual.includes('Ready'))
+  console.log('English edit, Korean reopen and bilingual MCP read passed')
   const site = await call('create', {
     title,
     kind: 'html',

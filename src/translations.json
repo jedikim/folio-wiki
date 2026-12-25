@@ -17,6 +17,20 @@
     "flowchart LR\n  A[Start] --> B[Done]",
     "flowchart LR\n  A[開始] --> B[完了]"
   ],
+  "표 편집": ["Edit table", "表の編集"],
+  "위에 행 추가": ["Row above", "上に行を追加"],
+  "아래에 행 추가": ["Row below", "下に行を追加"],
+  "왼쪽에 열 추가": ["Column left", "左に列を追加"],
+  "오른쪽에 열 추가": ["Column right", "右に列を追加"],
+  "행 삭제": ["Delete row", "行を削除"],
+  "열 삭제": ["Delete column", "列を削除"],
+  "표 삭제": ["Delete table", "表を削除"],
+  "표 전체를 삭제할까요?": [
+    "Delete the entire table?",
+    "表全体を削除しますか？"
+  ],
+  "실행 취소": ["Undo", "元に戻す"],
+  "다시 실행": ["Redo", "やり直す"],
   "표": ["Table", "表"],
   "인용문": ["Quote", "引用"],
   "코드 블록": ["Code block", "コードブロック"],

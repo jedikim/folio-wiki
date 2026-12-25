@@ -112,7 +112,12 @@ test('MCP lifecycle, nested assets, conflict detection and team access', async (
           .evaluate((i) => i.naturalWidth),
       )
       .toBe(10)
-    await expect(page.getByRole('button', { name: '편집' })).toHaveCount(0)
+    // A page title in the recent list may also contain the word "편집".
+    await expect(
+      page
+        .locator('#actions')
+        .getByRole('button', { name: '편집', exact: true }),
+    ).toHaveCount(0)
     const patch = {
       id,
       revision: 1,
