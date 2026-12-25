@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "folio": { "command": "node", "args": ["mcp.mjs"] }
+  }
+}

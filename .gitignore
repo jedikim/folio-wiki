@@ -1,0 +1,13 @@
+.env*
+!.env.example
+node_modules/
+dist/
+.astro/
+data/
+test-results/
+*.tgz
+.DS_Store
+__pycache__/
+inbox/
+.cache/
+playwright-report/

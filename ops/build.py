@@ -1,0 +1,25 @@
+import io, tarfile, sys
+from portainer import docker, request, json
+
+archive = io.BytesIO()
+with tarfile.open(fileobj=archive, mode="w:gz") as tar:
+    for path in [
+        "Dockerfile",
+        "package.json",
+        "package-lock.json",
+        "server.mjs",
+        "site.mjs",
+        "dist",
+    ]:
+        tar.add(path)
+tag = "folio-wiki:" + sys.argv[1]
+print("Building", tag, flush=True)
+with request(docker + "build?rm=1&t=" + tag, archive.getvalue()) as stream:
+    for line in stream:
+        if not line.strip():
+            continue
+        step = json.loads(line)
+        if "error" in step:
+            raise RuntimeError(step["error"])
+        if "stream" in step:
+            print(step["stream"].strip(), flush=True)

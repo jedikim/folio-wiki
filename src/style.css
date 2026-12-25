@@ -1,0 +1,644 @@
+:root {
+  --ink: #182824;
+  --muted: #63736f;
+  --line: #e2e8e5;
+  --mint: #e1f3eb;
+  --green: #067652;
+  --sl-color-text: var(--ink);
+  --sl-color-bg: white;
+  --sl-color-text-accent: var(--green);
+  color-scheme: light;
+}
+body {
+  background: white;
+}
+.page > header,
+.content-panel:first-child {
+  display: none;
+}
+.main-frame,
+main,
+.content-panel,
+.sl-container {
+  padding: 0 !important;
+  max-width: none !important;
+  margin: 0 !important;
+  border: none !important;
+}
+#app {
+  font:
+    15px/1.55 -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    'Apple SD Gothic Neo',
+    sans-serif;
+  color: var(--ink);
+  letter-spacing: -0.018em;
+  word-break: keep-all;
+}
+#app :where(*:not(.tiptap *)) {
+  margin: 0;
+}
+#app [hidden] {
+  display: none !important;
+}
+#app h1,
+#app h2 {
+  font-weight: 730;
+  color: var(--ink);
+  line-height: 1.3;
+  letter-spacing: -0.04em;
+}
+#app h1 {
+  font-size: 29px;
+}
+#app h2 {
+  font-size: 20px;
+}
+#app button,
+#app input,
+#app select,
+#app textarea {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: inherit;
+  background: #fff;
+  font: inherit;
+  letter-spacing: inherit;
+  min-width: 0;
+}
+#app input,
+#app select {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 16px;
+}
+#app :focus-visible {
+  outline: 2px solid #46af8a;
+  outline-offset: 1px;
+}
+#app button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  font-size: 14px;
+  font-weight: 550;
+  padding: 7px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s;
+}
+#app button.plain {
+  background: transparent;
+  border-color: transparent;
+}
+#app button:hover,
+#app button.chosen {
+  background: #eef3f0;
+}
+#app button.primary {
+  background: var(--green);
+  border-color: transparent;
+  color: white;
+}
+#app button.primary:hover {
+  background: #055c41;
+}
+#app .danger {
+  color: #ba3c3c;
+}
+#app .lucide {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.8;
+  flex-shrink: 0;
+}
+#app :is(label, small, summary) {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 520;
+}
+#app label {
+  display: grid;
+  gap: 6px;
+}
+#app summary {
+  cursor: pointer;
+}
+#app small {
+  white-space: nowrap;
+}
+#app .row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+#app .brand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 750 25px/1 system-ui;
+  letter-spacing: -1.2px;
+  color: #123d32;
+}
+#login {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: #f5f8f6;
+  padding: 24px;
+}
+#signin {
+  border: 1px solid #dfe8e3;
+  box-shadow: 0 16px 55px #15372a0e;
+  border-radius: 22px;
+  background: white;
+  overflow: hidden;
+  width: min(100%, 410px);
+}
+.splash {
+  padding: 25px 30px 0;
+  background:
+    radial-gradient(#c6e3d5 1px, transparent 1px) 0 0/15px 15px,
+    #e5f5ed;
+}
+.splash > svg {
+  display: block;
+  width: 100%;
+}
+.login-body {
+  padding: 32px;
+  display: grid;
+  gap: 20px;
+}
+#app .login-body h1 {
+  font-size: 23px;
+}
+#app .login-body button {
+  min-height: 46px;
+}
+#side {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 258px;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 17px;
+  gap: 22px;
+  background: #f7f9f8;
+  border-right: 1px solid var(--line);
+  z-index: 5;
+}
+#app #side .home {
+  align-self: start;
+  padding: 0 6px;
+}
+#side .create {
+  flex: 1;
+}
+#app #side nav,
+#recent {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+#app #side :is(nav, #recent) button {
+  background: transparent;
+  border: 0;
+  justify-content: flex-start;
+  gap: 11px;
+  color: #54645f;
+  min-height: 40px;
+}
+#app #side :is(nav, #recent) button:hover {
+  background: #edf1ef;
+}
+#app #side nav button.active {
+  color: #076648;
+  background: #dfefe8;
+  font-weight: 650;
+}
+#side > small {
+  padding: 20px 10px 0;
+  border-top: 1px solid var(--line);
+}
+#app #recent {
+  margin-top: -12px;
+  overflow: auto;
+}
+#app #recent span,
+#app .columns span,
+#who {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#app #settings {
+  margin-top: auto;
+  justify-content: start;
+  border-top: 1px solid var(--line);
+  padding: 12px 8px 0;
+  border-radius: 0;
+}
+#app #settings svg {
+  margin-left: auto;
+  color: var(--muted);
+}
+#avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #d5ebe1;
+  color: #136145;
+}
+#app #desk {
+  margin-left: 258px;
+}
+#app #workspace.shared #desk {
+  margin-left: 0;
+}
+#app .shared :is(#side, #crumb, #menu),
+#app #menu {
+  display: none;
+}
+#top {
+  height: 66px;
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  background: #fffffff5;
+  z-index: 3;
+  gap: 4px;
+}
+#app #actions {
+  margin-left: auto;
+}
+#trail {
+  color: var(--muted);
+  font-size: 14px;
+  white-space: pre;
+}
+#app #library {
+  width: min(100% - 80px, 1040px);
+  margin: 60px auto;
+}
+#app #section-title {
+  margin-right: auto;
+}
+#app #finder {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 16px;
+  margin: 28px 0;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fafbfa;
+  height: 48px;
+}
+#app #finder input {
+  border: 0;
+  background: none;
+  padding: 8px 0;
+  outline: none;
+  font: inherit;
+  font-size: 15px;
+  flex: 1;
+  color: var(--ink);
+}
+#finder:focus-within {
+  outline: 2px solid #359871;
+}
+#app kbd {
+  border: 1px solid var(--line);
+  background: white;
+  padding: 2px 6px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+#app #list .columns {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18% 185px;
+  align-items: center;
+  text-align: left;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+}
+#app #list div.columns {
+  font-size: 13px;
+  color: var(--muted);
+  background: #f7f9f8;
+  border-radius: 8px 8px 0 0;
+}
+#app #list button.columns {
+  font-size: 15px;
+}
+#app #list .badge {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 34px;
+  border-radius: 8px;
+  vertical-align: middle;
+  margin-right: 13px;
+  color: var(--green);
+  background: var(--mint);
+}
+#app #list .badge.html {
+  background: #eeebff;
+  color: #6555bd;
+}
+#app .empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  color: var(--muted);
+  padding: 100px 6px;
+  text-align: center;
+}
+#app .empty svg {
+  width: 42px;
+  height: 42px;
+  stroke-width: 1.3;
+  color: #439c7b;
+  margin-bottom: 12px;
+}
+#app #document {
+  width: min(100% - 64px, 830px);
+  margin: 46px auto;
+}
+#app #titlebar {
+  margin-bottom: 26px;
+}
+#app #title {
+  font-size: clamp(24px, 3vw, 36px);
+  font-weight: 720;
+  letter-spacing: -0.04em;
+  padding: 0;
+  border: none;
+  outline: none;
+}
+#app #meta {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 6px;
+}
+#app #tools:empty {
+  display: none;
+}
+#app #tools {
+  position: sticky;
+  top: 66px;
+  z-index: 2;
+  padding: 5px;
+  border-radius: 11px;
+  background: #f7f9f8;
+  border: 1px solid var(--line);
+  overflow-x: auto;
+  gap: 2px;
+  margin-bottom: 20px;
+}
+#app #tools button {
+  min-width: 36px;
+  padding: 6px;
+}
+#app #tools button:last-of-type {
+  min-width: max-content;
+}
+#app #tools small {
+  padding: 0 9px;
+}
+#app .tiptap {
+  outline: none;
+  min-height: 45vh;
+  overflow-wrap: anywhere;
+  font-size: 17px;
+  line-height: 1.8;
+  word-break: normal;
+}
+#app .tiptap :is(p, h1, h2, h3, ol, ul, blockquote, .block, hr, table) {
+  margin: 1em 0;
+}
+#app .tiptap li p {
+  margin: 0;
+}
+#app .tiptap :is(img, video) {
+  max-height: 75vh;
+  max-width: 100%;
+  display: block;
+  border-radius: 8px;
+}
+#app .tiptap table {
+  width: 100%;
+  display: table;
+  table-layout: fixed;
+}
+#app .tiptap td,
+#app .tiptap th {
+  padding: 5px;
+  border: 1px solid var(--line);
+}
+#app pre {
+  background: #f4f7f6;
+  padding: 16px;
+  border-radius: 9px;
+  overflow: auto;
+  max-height: 50vh;
+  color: #244438;
+  font-size: 14px;
+}
+#app iframe {
+  width: 100%;
+  border: 0;
+  display: block;
+  background: white;
+}
+#app #document.site {
+  width: 100%;
+  margin: 0;
+}
+#app .site #titlebar {
+  padding: 12px 24px;
+  margin: 0;
+}
+#app .site #title {
+  font-size: 21px;
+}
+#app :is(#preview, #visual, #source) {
+  height: calc(100dvh - 204px);
+  border-top: 1px solid var(--line);
+}
+#app #preview {
+  height: calc(100dvh - 146px);
+}
+#app #source {
+  width: 100%;
+  padding: 18px;
+  display: block;
+  font:
+    15px/1.6 ui-monospace,
+    monospace;
+  tab-size: 2;
+  resize: vertical;
+}
+#app dialog {
+  margin: auto;
+  width: min(440px, 94vw);
+  max-height: 90dvh;
+  padding: 22px;
+  background: #fff;
+  color: var(--ink);
+  border: none;
+  border-radius: 16px;
+  box-shadow: 0 22px 70px #10271f25;
+}
+#app dialog::backdrop,
+#shade {
+  background: #0f241e55;
+}
+#shade {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+}
+#app dialog > .row {
+  justify-content: space-between;
+  margin-bottom: 15px;
+}
+#body {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 100%;
+}
+#app #body p {
+  color: var(--muted);
+  font-size: 14px;
+}
+#app dialog.wide {
+  width: 96vw;
+  max-height: 96dvh;
+  padding: 10px;
+}
+#app dialog iframe {
+  height: 80dvh;
+}
+.filelist {
+  overflow-y: auto;
+  max-height: 45dvh;
+}
+#app .filelist span {
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+#slash,
+#toast {
+  position: fixed;
+  border-radius: 12px;
+  z-index: 20;
+  box-shadow: 0 12px 45px #10271f22;
+}
+#app #slash {
+  background: white;
+  border: 1px solid var(--line);
+  padding: 6px;
+  overflow: auto;
+  max-height: 250px;
+  width: 200px;
+}
+#app #slash button {
+  width: 100%;
+  justify-content: flex-start;
+}
+#toast {
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #18382e;
+  color: white;
+  padding: 12px 18px;
+  width: max-content;
+  max-width: 90vw;
+}
+@media (max-width: 850px) {
+  #app #desk {
+    margin: 0;
+  }
+  #app #side:not(.open) {
+    display: none;
+  }
+  #app #menu {
+    display: inline-flex;
+  }
+  #app #library {
+    width: calc(100% - 36px);
+    margin: 32px auto;
+  }
+  #app #document {
+    width: calc(100% - 36px);
+    margin: 24px auto;
+  }
+  #top {
+    padding: 0 10px;
+  }
+  #app #list .columns {
+    grid-template-columns: minmax(0, 1fr) 100px;
+  }
+  #app #list .columns > :last-child,
+  #app #crumb,
+  #app #finder kbd {
+    display: none;
+  }
+  #app #finder input,
+  #app #source {
+    font-size: 16px;
+  }
+  #app #actions {
+    gap: 4px;
+  }
+  #app #top button {
+    padding: 8px;
+  }
+}
+@media (max-width: 560px) {
+  #app #library h1 {
+    font-size: 22px;
+  }
+  #app #library button.import {
+    font-size: 0;
+    gap: 0;
+  }
+  #app #trail {
+    display: none;
+  }
+  #app .shared #trail {
+    display: block;
+  }
+  #app #list .columns {
+    padding: 11px 3px;
+    grid-template-columns: minmax(0, 1fr) 64px;
+  }
+  #app #list small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #app .login-body {
+    padding: 24px;
+  }
+}
+#app dialog.wide h2 {
+  margin-right: auto;
+}
+#app button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}

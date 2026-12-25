@@ -1,0 +1,18 @@
+<!doctype html><html lang="ko">
+<meta charset="utf-8">
+<style>body{margin:0;text-align:center;font:14px system-ui;color:#8b4444}svg{max-width:100%;height:auto}</style>
+<body><div></div><script src="/mermaid.js"></script>
+<script>
+mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:'neutral',suppressErrorRendering:true})
+let count=0
+window.onmessage=async({source,data})=>{
+ if(source!==parent||typeof data!=='string')return
+ const id=++count, box=document.querySelector('div')
+ try{
+  const {svg}=await mermaid.render('graph'+id,data)
+  if(id===count)box.innerHTML=svg
+ }catch{box.textContent='Mermaid 문법을 확인하세요.'}
+}
+new ResizeObserver(()=>parent.postMessage({height:document.body.offsetHeight},'*')).observe(document.body)
+parent.postMessage('ready','*')
+</script></body></html>

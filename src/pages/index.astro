@@ -1,0 +1,64 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro'
+import '../style.css'
+---
+<StarlightPage frontmatter={{title:'팀 문서함', template:'splash',tableOfContents:false}}>
+<div id="app">
+<template id="brand"><span class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#134839" d="M3 5h26L19 15H3z"/><path fill="#27a77d" d="M3 17h18L11 27H3z"/><path fill="#72d2a9" d="M3 5v22l8-8V5z"/></svg>Folio</span></template>
+<section id="login" hidden>
+ <form id="signin">
+  <div class="splash"><div data-brand></div>
+  <svg viewBox="0 0 368 128" aria-hidden="true">
+   <g stroke="#f1fff6" stroke-width="2" stroke-linejoin="round">
+   <path fill="#134839" d="m106 93 76-35 80 35-76 36z"/>
+   <path fill="#239a72" d="m106 76 76-35 80 35-76 36z"/>
+   <path fill="#71d5aa" d="m106 59 76-35 80 35-76 36z"/>
+   <path fill="#fff" d="m106 42 76-35 80 35-76 36z"/>
+   <path fill="none" stroke="#279975" stroke-width="4" d="m146 38 36-16m-22 23 36-16m-21 23 21-10"/>
+   </g>
+   <path fill="#1b805f" d="m80 38 3 9 9 3-9 3-3 9-3-9-9-3 9-3zm205 43 2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>
+  </svg></div>
+  <div class="login-body"><h1>팀 문서함 로그인</h1>
+  <label>아이디<input name="name" autocomplete="username" required /></label>
+  <label>비밀번호<input name="password" type="password" autocomplete="current-password" required /></label>
+  <button class="primary">로그인 <i data-lucide="arrow-right"></i></button>
+  </div>
+ </form>
+</section>
+<div id="workspace" hidden>
+ <div id="shade" hidden></div>
+ <aside id="side">
+  <button class="plain home" data-brand aria-label="홈"></button>
+  <div class="row"><button class="primary create"><i data-lucide="plus"></i>새 문서</button><button class="import" title="가져오기"><i data-lucide="upload"></i></button></div>
+  <nav>
+  <button data-filter="all"><i data-lucide="library"></i>전체 문서</button>
+  <button data-filter="mine"><i data-lucide="user-round"></i>내 문서</button>
+  <button data-filter="md"><i data-lucide="file-text"></i>Markdown</button>
+  <button data-filter="html"><i data-lucide="panels-top-left"></i>HTML 사이트</button>
+  </nav>
+  <small>최근 수정</small><div id="recent"></div>
+  <button id="settings" class="plain"><span id="avatar"></span><b id="who"></b><i data-lucide="settings-2"></i></button>
+ </aside>
+ <section id="desk">
+ <div id="top"><button id="menu" class="plain" title="메뉴"><i data-lucide="menu"></i></button>
+ <button class="plain home" id="crumb">문서함</button><span id="trail"></span><div class="row" id="actions"></div></div>
+ <section id="library">
+ <div class="row"><h1 id="section-title"></h1><button class="import"><i data-lucide="upload"></i>가져오기</button><button class="primary create"><i data-lucide="plus"></i>새 문서</button></div>
+ <label id="finder"><i data-lucide="search"></i><input type="search" placeholder="제목 또는 작성자 검색" aria-label="문서 검색"/><kbd>⌘ K</kbd></label>
+ <div id="list"></div>
+ </section>
+ <section id="document" hidden>
+ <div id="titlebar"><input id="title" aria-label="제목" placeholder="제목 없음" maxlength="200"/><div id="meta"></div></div>
+ <div id="tools" class="row"></div>
+ <div id="surface"></div>
+ <textarea id="source" aria-label="원문" spellcheck="false" hidden></textarea>
+ <iframe id="preview" title="사이트 보기" sandbox="allow-scripts allow-modals" hidden></iframe>
+ <iframe id="visual" title="HTML 편집" sandbox="allow-same-origin" hidden></iframe>
+ </section></section>
+</div>
+<dialog id="modal"><div class="row"><h2></h2><button id="close" class="plain" title="닫기"><i data-lucide="x"></i></button></div><div id="body"></div></dialog>
+<div id="slash" hidden></div>
+<div id="toast" role="status" hidden></div>
+</div>
+<script>import '../app.js'</script>
+</StarlightPage>

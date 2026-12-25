@@ -1,0 +1,464 @@
+import { mount } from './site.mjs'
+import { createServer } from 'node:http'
+import {
+  randomBytes,
+  randomUUID,
+  createHash,
+  scryptSync,
+  timingSafeEqual,
+} from 'node:crypto'
+import { mkdirSync, readFileSync, existsSync } from 'node:fs'
+import { resolve, posix } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import mime from 'mime-types'
+import { z } from 'zod'
+
+const root = process.env.DATA_DIR || 'data'
+mkdirSync(root, { recursive: true, mode: 0o700 })
+const db = new DatabaseSync(resolve(root, 'folio.sqlite'))
+db.exec(`
+PRAGMA journal_mode=WAL;
+PRAGMA foreign_keys=ON;
+CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY, password TEXT NOT NULL, admin INTEGER);
+CREATE TABLE IF NOT EXISTS tokens(hash TEXT PRIMARY KEY, name TEXT REFERENCES users, kind TEXT, expiry INTEGER);
+CREATE TABLE IF NOT EXISTS docs(id TEXT PRIMARY KEY, owner TEXT REFERENCES users, title TEXT, kind TEXT, entry TEXT, revision INTEGER, modified INTEGER, share TEXT UNIQUE);
+CREATE TABLE IF NOT EXISTS files(doc TEXT REFERENCES docs ON DELETE CASCADE, path TEXT, content BLOB, PRIMARY KEY(doc,path));
+CREATE INDEX IF NOT EXISTS recent ON docs(modified DESC);
+`)
+const one = (sql, ...args) => db.prepare(sql).get(...args)
+const all = (sql, ...args) => db.prepare(sql).all(...args)
+const run = (sql, ...args) => db.prepare(sql).run(...args)
+function transaction(fn) {
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const r = fn()
+    db.exec('COMMIT')
+    return r
+  } catch (e) {
+    db.exec('ROLLBACK')
+    throw e
+  }
+}
+const secret = () => randomBytes(32).toString('base64url')
+const hash = (s) => createHash('sha256').update(s).digest('hex')
+const cred = (pw, salt = secret()) =>
+  salt + '.' + scryptSync(pw, salt, 64).toString('hex')
+function check(ok, status = 400, message = '입력값을 확인해 주세요.') {
+  if (!ok) throw Object.assign(new Error(message), { status })
+}
+const login = z.object({
+  name: z.string().regex(/^[a-zA-Z0-9_-]{1,32}$/),
+  password: z.string().min(10).max(200),
+})
+if (!one('SELECT name FROM users LIMIT 1')) {
+  const name = login.shape.name.parse(process.env.ADMIN_USER || 'admin')
+  const initial =
+    process.env.ADMIN_HASH ||
+    cred(
+      login.shape.password.parse(
+        process.env.ADMIN_PASSWORD ||
+          (process.env.ADMIN_PASSWORD_FILE &&
+            readFileSync(process.env.ADMIN_PASSWORD_FILE, 'utf8').trim()),
+      ),
+    )
+  check(/^[\w-]+\.[a-f0-9]{128}$/.test(initial))
+  run('INSERT INTO users VALUES (?,?,1)', name, initial)
+}
+function issue(name, kind) {
+  const token = secret()
+  run(
+    "DELETE FROM tokens WHERE expiry<? OR (kind='mcp' AND name=? AND kind=?)",
+    Date.now(),
+    name,
+    kind,
+  )
+  run(
+    'INSERT INTO tokens VALUES (?,?,?,?)',
+    hash(token),
+    name,
+    kind,
+    Date.now() + (kind === 'web' ? 7 : 365) * 86400000,
+  )
+  return { token }
+}
+let attempts = 0
+setInterval(() => (attempts = 0), 60000).unref()
+function signIn(body) {
+  check(++attempts <= 60, 429, '잠시 후 다시 시도하세요.')
+  const { name, password } = login.parse(body)
+  const u = one('SELECT * FROM users WHERE name=?', name)
+  const compare = cred(password, u?.password.split('.')[0])
+  check(
+    u && timingSafeEqual(Buffer.from(compare), Buffer.from(u.password)),
+    401,
+    '아이디 또는 비밀번호를 확인하세요.',
+  )
+  return issue(name, 'web')
+}
+const pathSchema = z
+  .string()
+  .min(1)
+  .max(768)
+  .refine(
+    (p) =>
+      !/[\\\x00-\x1f]/.test(p) &&
+      p
+        .split('/')
+        .every(
+          (x) =>
+            x &&
+            x !== '.' &&
+            x !== '..' &&
+            !/^\.(env($|\.)|git$|ssh$)/i.test(x),
+        ),
+  )
+const titleSchema = z.string().trim().min(1).max(200)
+const version = z.number().int().positive()
+const changes = z
+  .object({
+    revision: version.optional(),
+    title: titleSchema.optional(),
+    kind: z.enum(['md', 'html']).optional(),
+    entry: pathSchema.optional(),
+    files: z
+      .array(z.object({ path: pathSchema, base64: z.string().base64() }))
+      .max(3000)
+      .default([]),
+    remove: z.array(pathSchema).max(3000).default([]),
+  })
+  .strict()
+const fields = 'id, owner, title, kind, entry, revision, modified'
+function getDoc(id) {
+  const d = one('SELECT * FROM docs WHERE id=?', id)
+  check(d, 404, '문서를 찾을 수 없습니다.')
+  return d
+}
+const tickets = new Map()
+setInterval(() => {
+  for (const [key, t] of tickets) if (t.expiry < Date.now()) tickets.delete(key)
+}, 600000).unref()
+function describe(d, user) {
+  const { share, ...info } = d
+  let key = share
+  if (user) {
+    key = secret()
+    tickets.set(key, {
+      id: d.id,
+      expiry: Date.now() + 86400000,
+      hash: user.hash,
+    })
+  }
+  const files = all(
+    'SELECT path,length(content) AS size FROM files WHERE doc=? ORDER BY path',
+    d.id,
+  )
+  return {
+    ...info,
+    files,
+    base: '/site/' + key + '/',
+    share: user?.kind === 'web' && user.name === d.owner ? share : undefined,
+  }
+}
+function save(d, input, user) {
+  const patch = changes.parse(input)
+  const { kind, entry, title } = d ? { ...d, ...patch } : patch
+  check(
+    kind &&
+      title &&
+      entry &&
+      (kind === 'md' ? /\.(md|markdown)$/i : /\.html?$/i).test(entry),
+    400,
+    '시작 파일의 확장자를 확인하세요.',
+  )
+  const id = d?.id || randomUUID()
+  transaction(() => {
+    if (d)
+      run(
+        'UPDATE docs SET title=?,entry=?,modified=?,revision=revision+1 WHERE id=?',
+        title,
+        entry,
+        Date.now(),
+        id,
+      )
+    else
+      run(
+        'INSERT INTO docs VALUES(?,?,?,?,?,1,?,NULL)',
+        id,
+        user.name,
+        title,
+        kind,
+        entry,
+        Date.now(),
+      )
+    for (const p of patch.remove)
+      run('DELETE FROM files WHERE doc=? AND path=?', id, p)
+    for (const f of patch.files)
+      run(
+        'INSERT OR REPLACE INTO files VALUES(?,?,?)',
+        id,
+        f.path,
+        Buffer.from(f.base64, 'base64'),
+      )
+    const counts = one(
+      'SELECT count(*) AS n,sum(length(content)) AS bytes FROM files WHERE doc=?',
+      id,
+    )
+    check(
+      counts.n <= 3000 && counts.bytes <= 128 * 1024 * 1024,
+      413,
+      '문서당 최대 128 MiB, 3,000개 파일까지 가능합니다.',
+    )
+    check(
+      one('SELECT 1 FROM files WHERE doc=? AND path=?', id, entry),
+      400,
+      '시작 파일이 필요합니다.',
+    )
+  })
+  return describe(getDoc(id), user)
+}
+function api(path, method, body, token) {
+  if (path === 'login' && method === 'POST') return signIn(body)
+  if (path.startsWith('public/') && method === 'GET') {
+    const d = one('SELECT * FROM docs WHERE share=?', path.slice(7))
+    check(d, 404, '공유 링크가 유효하지 않습니다.')
+    return describe(d)
+  }
+  const user = one(
+    'SELECT name,admin,kind,hash FROM tokens JOIN users USING(name) WHERE hash=? AND expiry>?',
+    hash(token),
+    Date.now(),
+  )
+  check(user, 401, '로그인이 필요합니다.')
+  const { name, admin, kind } = user
+  if (path === 'me' && method === 'GET') return { name, admin }
+  if (method === 'POST' && kind === 'web') {
+    if (path === 'logout') {
+      run('DELETE FROM tokens WHERE hash=?', user.hash)
+      return {}
+    }
+    if (path === 'users' && admin) {
+      const member = login.parse(body)
+      check(
+        !one('SELECT name FROM users WHERE name=?', member.name),
+        409,
+        '이미 있는 아이디입니다.',
+      )
+      run(
+        'INSERT INTO users VALUES (?,?,0)',
+        member.name,
+        cred(member.password),
+      )
+      return {}
+    }
+    if (path === 'password') {
+      const { password } = login.parse({ name, password: body.password })
+      run('UPDATE users SET password=? WHERE name=?', cred(password), name)
+      run('DELETE FROM tokens WHERE name=?', name)
+      return issue(name, 'web')
+    }
+    if (path === 'token') return issue(name, 'mcp')
+    if (path === 'revoke') {
+      run("DELETE FROM tokens WHERE name=? AND kind='mcp'", name)
+      return {}
+    }
+  }
+  if (path === 'docs') {
+    if (method === 'GET')
+      return all('SELECT ' + fields + ' FROM docs ORDER BY modified DESC')
+    if (method === 'POST') return save(null, body, user)
+  }
+  const match = /^docs\/([a-f0-9-]+)(\/share)?$/.exec(path)
+  check(match, 404)
+  const d = getDoc(match[1])
+  if (method === 'GET') return describe(d, user)
+  check(d.owner === name, 403, '작성자만 변경할 수 있습니다.')
+  check(
+    body.revision === d.revision,
+    409,
+    '최신 버전이 변경됐습니다. 내보내기로 초안을 보관한 뒤 다시 여세요.',
+  )
+  if (match[2] && method === 'POST' && kind === 'web') {
+    const share = body.enabled === true ? secret() : null
+    run('UPDATE docs SET share=?,revision=revision+1 WHERE id=?', share, d.id)
+    return describe(getDoc(d.id), user)
+  }
+  if (method === 'DELETE' && !match[2]) {
+    run('DELETE FROM docs WHERE id=?', d.id)
+    return {}
+  }
+  if (method === 'PUT' && !match[2]) {
+    check(!body.kind || body.kind === d.kind)
+    return save(d, body, user)
+  }
+  check(false, 405)
+}
+function sendFile(res, path, data, range) {
+  res.setHeader(
+    'Content-Type',
+    mime.contentType(posix.basename(path)) || 'application/octet-stream',
+  )
+  res.setHeader('Accept-Ranges', 'bytes')
+  const r = /^bytes=(\d+)-(\d*)$/.exec(range || '')
+  if (r) {
+    const start = Number(r[1]),
+      end = Math.min(r[2] ? Number(r[2]) : Infinity, data.length - 1)
+    check(start <= end, 416)
+    res.statusCode = 206
+    res.setHeader('Content-Range', `bytes ${start}-${end}/${data.length}`)
+    data = data.subarray(start, end + 1)
+  }
+  res.setHeader('Content-Length', data.length)
+  res.end(data)
+}
+function serveSite(req, res, path, raw) {
+  const [, , key, ...parts] = path.split('/')
+  const t = tickets.get(key)
+  const d =
+    t &&
+    t.expiry > Date.now() &&
+    one('SELECT 1 FROM tokens WHERE hash=? AND expiry>?', t.hash, Date.now())
+      ? one('SELECT id FROM docs WHERE id=?', t.id)
+      : one('SELECT id FROM docs WHERE share=?', key)
+  check(d, 404)
+  let file = parts.join('/')
+  if (!file || file.endsWith('/')) file += 'index.html'
+  const f = one('SELECT content FROM files WHERE doc=? AND path=?', d.id, file)
+  check(f, 404, '파일을 찾을 수 없습니다.')
+  // Every type is sandboxed, including SVG and direct visits. No ambient API credentials.
+  res.setHeader(
+    'Content-Security-Policy',
+    "sandbox allow-scripts allow-modals; frame-ancestors 'self'; object-src 'none'; worker-src 'none'",
+  )
+  res.setHeader('Access-Control-Allow-Origin', '*')
+  if (raw) {
+    res.setHeader('Content-Disposition', 'attachment')
+  }
+  const data =
+    !raw && /\.(?:html?|css)$/i.test(file)
+      ? Buffer.from(
+          mount(
+            Buffer.from(f.content).toString('utf8'),
+            file,
+            '/site/' + key + '/',
+          ),
+        )
+      : f.content
+  sendFile(res, file, data, req.headers.range)
+}
+async function read(req, limit) {
+  const chunks = []
+  let size = 0
+  for await (const c of req) {
+    size += c.length
+    check(size < limit, 413, '요청이 너무 큽니다.')
+    chunks.push(c)
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString() || '{}') || {}
+  } catch {
+    check(false)
+  }
+}
+const server = createServer(async (req, res) => {
+  try {
+    const u = new URL(req.url, 'http://localhost')
+    let path
+    try {
+      path = decodeURIComponent(u.pathname)
+    } catch {
+      check(false)
+    }
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    res.setHeader('Referrer-Policy', 'no-referrer')
+    res.setHeader('Cache-Control', 'no-store')
+    if (path.startsWith('/api/')) {
+      const upload =
+        path.startsWith('/api/docs') && ['POST', 'PUT'].includes(req.method)
+      if (upload)
+        check(
+          one(
+            'SELECT 1 FROM tokens WHERE hash=? AND expiry>?',
+            hash(req.headers.authorization?.replace(/^Bearer /, '') || ''),
+            Date.now(),
+          ),
+          401,
+          '로그인이 필요합니다.',
+        )
+      const body =
+        req.method === 'GET'
+          ? {}
+          : await read(req, upload ? 180 * 1024 * 1024 : 8192)
+      const value = api(
+        path.slice(5),
+        req.method,
+        body,
+        req.headers.authorization?.replace(/^Bearer /, '') || '',
+      )
+      res.setHeader('Content-Type', 'application/json; charset=utf-8')
+      return res.end(JSON.stringify(value))
+    }
+    check(['GET', 'HEAD'].includes(req.method), 405)
+    if (path.startsWith('/site/'))
+      return serveSite(req, res, path, u.searchParams.has('raw'))
+    // Opaque sandbox origins do not match 'self' in WebKit.
+    const host = req.headers.host
+    check(/^[a-zA-Z0-9.\[\]:-]+$/.test(host))
+    const local = (prefix) =>
+      ['http', 'https']
+        .map((protocol) => protocol + '://' + host + prefix)
+        .join(' ')
+    if (path.startsWith('/draw/') && !path.includes('..')) {
+      if (path.endsWith('/')) path += 'index.html'
+      check(existsSync('dist' + path), 404)
+      res.setHeader(
+        'Content-Security-Policy',
+        `sandbox allow-scripts allow-modals; frame-ancestors 'self'; default-src ${local('/draw/')} data: blob:; script-src ${local('/draw/')} 'unsafe-inline' 'unsafe-eval'; style-src ${local('/draw/')} 'unsafe-inline'; object-src 'none'`,
+      )
+      res.setHeader('Access-Control-Allow-Origin', '*')
+      res.setHeader('Cache-Control', 'public, max-age=3600')
+      return sendFile(res, path, readFileSync('dist' + path))
+    }
+    if (path === '/diagram.html') {
+      res.setHeader(
+        'Content-Security-Policy',
+        `sandbox allow-scripts; frame-ancestors 'self'; default-src 'none'; script-src ${local('/mermaid.js')} 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:`,
+      )
+      return sendFile(res, path, readFileSync('dist' + path))
+    }
+    res.setHeader('X-Frame-Options', 'DENY')
+    res.setHeader(
+      'Content-Security-Policy',
+      "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    )
+    if (path === '/' || /^\/(s|d)\/[\w-]+$/.test(path)) path = '/index.html'
+    check(
+      !path.includes('..') && !path.endsWith('/') && existsSync('dist' + path),
+      404,
+    )
+    sendFile(res, path, readFileSync('dist' + path))
+  } catch (e) {
+    if (!e.status && !(e instanceof z.ZodError)) console.error(e.code || e.name)
+    res.statusCode = e.status || (e instanceof z.ZodError ? 400 : 500)
+    res.setHeader('Content-Type', 'application/json')
+    res.end(
+      JSON.stringify({
+        error: e.status
+          ? e.message
+          : e instanceof z.ZodError
+            ? '아이디, 비밀번호 또는 파일 형식을 확인하세요.'
+            : '서버 오류',
+      }),
+    )
+  }
+}).listen(
+  Number(process.env.PORT || 18740),
+  process.env.HOST || '127.0.0.1',
+  () => console.log('Folio ready'),
+)
+
+process.once('SIGTERM', () =>
+  server.close(() => {
+    db.close()
+    process.exit(0)
+  }),
+)
