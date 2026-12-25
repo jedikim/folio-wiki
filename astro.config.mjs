@@ -2,6 +2,7 @@ import { defineConfig } from 'astro/config'
 import starlight from '@astrojs/starlight'
 export default defineConfig({
   vite: {
+    worker: { format: 'es' },
     plugins: [
       {
         name: 'wikicrew-local-excalidraw-fonts',

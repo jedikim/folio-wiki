@@ -1,5 +1,6 @@
 import { anchorOffset, occurrence } from '../anchors.mjs'
 import { mentionMenu } from './inbox'
+import { person, mention } from './identity'
 import { diffLines } from 'diff'
 import { $, el, btn, guard, refresh, toast, modal } from './ui'
 import { t, lang } from './i18n'
@@ -362,7 +363,7 @@ export function reviewPage({ doc, me, api, root, reopen }) {
   function note(i) {
     const card = el('div', null, 'review-note')
     const line = row(
-      el('strong', i.author),
+      el('strong', person(i.author, i.authorDisplayName)),
       el('small', date(i.created) + (i.edited ? ' · ' + t('수정됨') : '')),
     )
     if (i.author === me.name && i.message) {
@@ -395,7 +396,7 @@ export function reviewPage({ doc, me, api, root, reopen }) {
       const index = m.index + m[0].indexOf('@')
       text.append(
         i.message.slice(last, index),
-        el('mark', '@' + m[1], 'mention'),
+        el('mark', mention(m[1], i.mentionNames?.[m[1]]), 'mention'),
       )
       last = index + m[1].length + 1
     }
@@ -462,7 +463,13 @@ export function reviewPage({ doc, me, api, root, reopen }) {
           const item = note(child)
           item.style.marginLeft = Math.min(4, depth - 1) * 12 + 'px'
           if (depth > 1)
-            item.prepend(el('small', '↳ ' + parent.author, 'reply-to'))
+            item.prepend(
+              el(
+                'small',
+                '↳ ' + person(parent.author, parent.authorDisplayName),
+                'reply-to',
+              ),
+            )
           thread.append(item)
           replies(child, depth + 1)
         }
@@ -477,7 +484,13 @@ export function reviewPage({ doc, me, api, root, reopen }) {
             'plain',
           ),
         )
-      else buttons.append(el('small', i.resolved + ' · ' + label()))
+      else
+        buttons.append(
+          el(
+            'small',
+            person(i.resolved, i.resolvedDisplayName) + ' · ' + label(),
+          ),
+        )
       if (mine || me.name === i.author)
         buttons.append(
           btn(
@@ -600,7 +613,14 @@ export function reviewPage({ doc, me, api, root, reopen }) {
       if (item === list[0]) button.append(el('small', t('현재 버전')))
       section.append(
         button,
-        el('small', item.author + ' · ' + source + ' · ' + item.title),
+        el(
+          'small',
+          person(item.author, item.authorDisplayName) +
+            ' · ' +
+            source +
+            ' · ' +
+            item.title,
+        ),
         content,
       )
       rail.append(section)

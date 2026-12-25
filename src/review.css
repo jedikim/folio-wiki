@@ -309,6 +309,8 @@
   overflow: auto;
 }
 #app .mention-menu button.plain {
+  overflow-wrap: anywhere;
+  white-space: normal;
   display: flex;
   width: 100%;
   justify-content: flex-start;
@@ -412,6 +414,7 @@
 }
 #app .review-note > .review-row strong,
 #app .review-note > .review-row small {
+  overflow-wrap: anywhere;
   grid-column: 1;
 }
 #app .review-note > .review-row button {

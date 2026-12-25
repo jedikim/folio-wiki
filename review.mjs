@@ -5,6 +5,8 @@ import { z } from 'zod'
 // Review metadata never enters the document file namespace or public routes.
 export function review({
   db,
+  profiles,
+  nameFor,
   one,
   all,
   run,
@@ -199,15 +201,21 @@ export function review({
   const members = () =>
     all('SELECT name FROM users ORDER BY name').map((r) => r.name)
   function comments(d) {
-    const users = new Set(members())
+    const users = new Map(profiles().map((u) => [u.name, u.displayName]))
     return all(
       'SELECT * FROM md_comments WHERE doc=? ORDER BY created,rowid',
       d.id,
-    ).map((row) => ({
-      ...row,
-      anchor: JSON.parse(row.anchor),
-      mentions: mentions(row.message, users),
-    }))
+    ).map((row) => {
+      const ids = mentions(row.message, users)
+      return {
+        ...row,
+        authorDisplayName: users.get(row.author),
+        resolvedDisplayName: users.get(row.resolved),
+        anchor: JSON.parse(row.anchor),
+        mentions: ids,
+        mentionNames: Object.fromEntries(ids.map((id) => [id, users.get(id)])),
+      }
+    })
   }
   function refreshSource(id, rows) {
     if (!rows && !one('SELECT 1 FROM md_comments WHERE doc=? LIMIT 1', id)) {
@@ -274,6 +282,7 @@ export function review({
     } else check(method === 'GET', 405)
     const rows = all(
       `SELECT n.id,n.comment,n.reason,n.seen,n.created,c.author,c.doc,
+      (SELECT displayName FROM profiles WHERE name=c.author) AS authorDisplayName,
       substr(c.message,1,180) AS message,d.title FROM md_notifications n
       JOIN md_comments c ON c.id=n.comment JOIN docs d ON d.id=c.doc
       WHERE n.recipient=? ORDER BY n.seen,n.id DESC LIMIT 100`,
@@ -401,6 +410,7 @@ export function review({
           ...row,
           threadId: root.id,
           resolved: root.resolved,
+          resolvedDisplayName: root.resolvedDisplayName,
           detached: !!row.anchor && !match,
           range: match?.range ?? null,
           canEditPassage: !!(
@@ -416,6 +426,7 @@ export function review({
         entry: d.entry,
         revision: d.revision,
         owner: d.owner,
+        ownerDisplayName: nameFor(d.owner),
         comments: items,
         total: rows.length,
         nextOffset:
@@ -505,7 +516,7 @@ export function review({
         if (num) return preview(d, Number(num))
         if (latest(d.id) == null) transaction(() => baseline(d))
         return all(
-          'SELECT * FROM md_versions WHERE doc=? ORDER BY revision DESC',
+          'SELECT v.*, (SELECT displayName FROM profiles WHERE name=v.author) AS authorDisplayName FROM md_versions v WHERE doc=? ORDER BY revision DESC',
           d.id,
         )
       }

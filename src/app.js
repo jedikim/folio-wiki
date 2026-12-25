@@ -1,4 +1,5 @@
 import { inbox } from './inbox'
+import { person } from './identity'
 import { reviewPage } from './review'
 import { boardPage } from './whiteboard'
 import { t, lang } from './i18n'
@@ -70,7 +71,9 @@ async function api(path, method = 'GET', data) {
       delete localStorage.wikicrew
       if (!changed) location.reload()
     }
-    throw Error(t(msg) || t('서버 응답 오류 ') + res.status)
+    throw Object.assign(Error(t(msg) || t('서버 응답 오류 ') + res.status), {
+      status: res.status,
+    })
   }
   return res.json()
 }
@@ -83,11 +86,81 @@ function field(label, value = '', type = 'text') {
   $('#body').append(line)
   return input
 }
+function showAccount() {
+  const label = me.displayName || me.name
+  $('#who').textContent = label
+  $('#avatar').textContent = [...label][0].toUpperCase()
+  $('#settings').title = person(me.name, me.displayName)
+}
+function nameField(value) {
+  const input = field(t('이름'), value)
+  input.maxLength = 50
+  input.autocomplete = 'off'
+  return input
+}
+async function editName() {
+  const team = me.admin ? await api('profiles') : [me]
+  const box = modal(t('이름 변경'))
+  const account = el('select')
+  if (team.length > 1) {
+    const line = el('label', t('아이디'))
+    for (const u of team)
+      account.add(
+        new Option(
+          person(u.name, u.displayName),
+          u.name,
+          false,
+          u.name === me.name,
+        ),
+      )
+    line.append(account)
+    box.append(line)
+  }
+  const input = nameField(me.displayName)
+  account.onchange = () => {
+    input.value = team.find((u) => u.name === account.value).displayName
+    input.focus()
+  }
+  const saveName = btn(
+    t('저장'),
+    'check',
+    async () => {
+      const updated = await api('profile', 'POST', {
+        name: account.value || me.name,
+        displayName: input.value,
+      })
+      if (updated.name === me.name) {
+        me.displayName = updated.displayName
+        showAccount()
+      }
+      for (const d of docs)
+        if (d.owner === updated.name) d.ownerDisplayName = updated.displayName
+      if (!doc) library()
+      else if (doc.owner === updated.name) {
+        doc.ownerDisplayName = updated.displayName
+        if (doc.id && !changed) markClean()
+      }
+      close()
+      toast(t('저장했습니다.'))
+    },
+    'primary',
+  )
+  input.onkeydown = (e) => {
+    if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault()
+      saveName.click()
+    }
+  }
+  box.append(saveName)
+  input.focus()
+}
 function settings() {
-  const b = modal(t('계정 · ') + me.name)
+  const b = modal(t('계정 · ') + person(me.name, me.displayName))
+  b.append(btn(t('이름 변경'), 'user-round', editName))
   function account(add) {
     const box = modal(add ? t('팀원 추가') : t('비밀번호 변경'))
     const name = add ? field(t('아이디 · 영문, 숫자, 하이픈, 밑줄')) : null
+    const label = add ? nameField() : null
     const pass = field(t('새 비밀번호 · 10자 이상'), '', 'password')
     box.append(
       btn(
@@ -96,6 +169,7 @@ function settings() {
         async () => {
           const r = await api(add ? 'users' : 'password', 'POST', {
             name: name?.value,
+            displayName: label?.value,
             password: pass.value,
           })
           if (!add) localStorage.wikicrew = r.token
@@ -139,7 +213,7 @@ function settings() {
       }
     }),
     btn(t('로그아웃'), 'log-out', async () => {
-      if (!leave()) return
+      if (!(await leave())) return
       await api('logout', 'POST')
       delete localStorage.wikicrew
       changed = false
@@ -197,19 +271,68 @@ $('#menu').onclick = () => {
 }
 mobile.onchange = () => sidebar()
 $('#shade').onclick = () => sidebar()
-function leave() {
-  return (
-    !busy && (!changed || confirm(t('저장하지 않은 변경 사항을 버릴까요?')))
+async function leave() {
+  if (busy) return false
+  if (doc && doc.kind !== 'board' && (changed || saving)) {
+    try {
+      if (!(await flush())) return false
+    } catch (e) {
+      toast(e.message)
+      return false
+    }
+  }
+  return !changed || confirm(t('저장하지 않은 변경 사항을 버릴까요?'))
+}
+let saving,
+  uncertain,
+  autoTimer,
+  editNumber = 0,
+  conflict = false,
+  composing = false
+function cancelEdit() {
+  if (saving || busy) return
+  if (changed && !confirm(t('저장하지 않은 변경 사항을 버릴까요?'))) return
+  clearTimeout(autoTimer)
+  changed = false
+  return doc.id ? open(doc.id, false) : home()
+}
+function schedule(delay = 1500) {
+  clearTimeout(autoTimer)
+  if (!conflict) autoTimer = setTimeout(autosave, delay)
+}
+async function autosave() {
+  if (
+    busy ||
+    conflict ||
+    !changed ||
+    !doc ||
+    doc.kind === 'board' ||
+    mode === 'view'
   )
+    return
+  if (composing || editor?.view?.composing) return schedule()
+  try {
+    await storeChanges()
+  } catch (e) {
+    if (!doc || !changed) return
+    conflict = e.status === 409
+    $('#meta').textContent = t('저장 실패') + ' · ' + e.message
+    if (conflict) toast(e.message)
+    if (!e.status || e.status >= 500) schedule(6000)
+  }
 }
 function dirty() {
+  if (!doc || mode === 'view' || publicView) return
+  ++editNumber
   changed = true
+  if (conflict) return
   $('#meta').textContent = t('저장되지 않음')
+  schedule()
 }
 function markClean() {
   changed = false
   $('#meta').textContent =
-    doc.owner +
+    person(doc.owner, doc.ownerDisplayName) +
     '   ·   ' +
     fmt(doc.modified) +
     '   ·   v' +
@@ -232,6 +355,9 @@ function reset() {
   urls.clear()
 }
 function clear() {
+  clearTimeout(autoTimer)
+  uncertain = null
+  conflict = composing = false
   reset()
   changed = false
   doc = null
@@ -250,8 +376,8 @@ function organizer() {
     me,
     open,
     api,
-    create: (parent) => {
-      if (leave()) choose(parent)
+    create: async (parent) => {
+      if (await leave()) choose(parent)
     },
     reload: async () => {
       await reloadList()
@@ -287,7 +413,9 @@ function library() {
   const subset = docs.filter(
     (d) =>
       matchesFilter(d, filter, me.name) &&
-      ((d.title + ' ' + d.owner).toLowerCase().includes(search) ||
+      ((d.title + ' ' + d.owner + ' ' + (d.ownerDisplayName || ''))
+        .toLowerCase()
+        .includes(search) ||
         matches.has(d.id)),
   )
   const head = el('div', null, 'columns')
@@ -315,7 +443,7 @@ function library() {
   refresh()
 }
 async function home(next = 'all', push = true, expand = false) {
-  if (!leave()) return
+  if (!(await leave())) return
   ++seq
   clear()
   filter = next
@@ -371,6 +499,7 @@ function choose(parent = null) {
         entry,
         kind,
         owner: me.name,
+        ownerDisplayName: me.displayName,
         parent,
         files: [],
         base: '/',
@@ -384,20 +513,23 @@ function choose(parent = null) {
     btn(t('HTML 사이트'), 'panels-top-left', () => create('html')),
   )
   input.onkeydown = guard((e) => {
-    if (e.key === 'Enter' && !e.isComposing) return create('md')
+    if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault()
+      return create('md')
+    }
   })
   refresh()
 }
 document.querySelectorAll('.create').forEach(
   (b) =>
-    (b.onclick = () => {
-      if (leave()) choose()
+    (b.onclick = async () => {
+      if (await leave()) choose()
     }),
 )
 document.querySelectorAll('.import').forEach(
   (b) =>
-    (b.onclick = () => {
-      if (!leave()) return
+    (b.onclick = async () => {
+      if (!(await leave())) return
       const body = modal(t('가져오기'), 'import')
       body.append(
         el(
@@ -591,15 +723,7 @@ function actions() {
         'mode',
       ),
     )
-    a.append(
-      btn(
-        t('취소'),
-        'x',
-        () => (doc.id ? open(doc.id, false) : home()),
-        '',
-        true,
-      ),
-    )
+    a.append(btn(t('취소'), 'x', cancelEdit, '', true))
   } else if (mine)
     a.append(
       btn(doc.share ? t('공개 중') : t('공유'), 'share-2', sharing, 'share'),
@@ -614,7 +738,7 @@ function actions() {
   refresh()
 }
 async function open(id, push = true) {
-  if (!leave()) return
+  if (!(await leave())) return
   const key = ++seq
   const data = await api((publicView ? 'public/' : 'docs/') + id)
   if (key !== seq) return
@@ -635,7 +759,8 @@ async function display(data, edit) {
     : '/   ' + (doc.kind === 'html' ? 'HTML' : 'Markdown')
   title.value = doc.title
   if (doc.id) markClean()
-  else $('#meta').textContent = t('새 문서 · 저장하면 팀에 표시됩니다.')
+  else
+    $('#meta').textContent = t('내용을 입력하면 팀 문서함에 자동 저장됩니다.')
   if (doc.kind === 'board') {
     mode = 'view'
     $('#document').classList.add('whiteboard')
@@ -651,6 +776,7 @@ async function display(data, edit) {
   window.scrollTo(0, 0)
 }
 let initial, visualLoaded
+let visualBase
 function cleanVisual(d) {
   const node = d.documentElement.cloneNode(true)
   node.querySelector('base[data-wikicrew]')?.remove()
@@ -658,8 +784,8 @@ function cleanVisual(d) {
     for (const attr of ['src', 'href', 'poster']) {
       for (const asset of node.querySelectorAll('[' + attr + ']')) {
         const value = asset.getAttribute(attr)
-        if (value.startsWith(doc.base))
-          asset.setAttribute(attr, '/' + value.slice(doc.base.length))
+        if (value.startsWith(visualBase))
+          asset.setAttribute(attr, '/' + value.slice(visualBase.length))
       }
     }
   return node
@@ -717,7 +843,8 @@ async function render(next) {
       source.hidden = false
       tools.append(el('small', selected))
     } else if (website) {
-      const base = location.origin + doc.base + encode(selected)
+      visualBase = doc.base
+      const base = location.origin + visualBase + encode(selected)
       const parsed = new DOMParser().parseFromString(text, 'text/html')
       const ref = el('base')
       ref.dataset.wikicrew = ''
@@ -736,6 +863,7 @@ async function render(next) {
         if (!d || !d.body || d.URL !== 'about:srcdoc') return
         d.designMode = 'on'
         d.addEventListener('input', dirty)
+        trackComposition(d)
         visualLoaded = true
         const node = cleanVisual(d)
         initial =
@@ -812,30 +940,123 @@ async function render(next) {
   actions()
 }
 title.oninput = source.oninput = dirty
-async function save() {
-  if (busy || mode === 'view' || (mode === 'source' && source.hidden)) return
+function trackComposition(target) {
+  target.addEventListener('compositionstart', () => {
+    composing = true
+  })
+  target.addEventListener('compositionend', () => {
+    composing = false
+    if (changed) schedule()
+  })
+}
+trackComposition($('#document'))
+window.addEventListener('online', autosave)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) autosave()
+})
+// Snapshot the blobs before awaiting a request. Any edits made in flight
+// are kept in the editor and in the next save, never replaced by the reply.
+async function writeChanges() {
+  if (uncertain) {
+    await sendSnapshot(uncertain)
+    if (!changed) return
+  }
   capture()
-  if (!doc.id) {
-    await publish(title.value, doc.entry, pending, doc.parent)
-    toast(t('저장했습니다.'))
+  clearTimeout(autoTimer)
+  const current = doc,
+    edit = editNumber,
+    name = title.value.trim()
+  if (!name)
+    throw Object.assign(Error(t('제목을 입력하세요.')), { status: 400 })
+  const changes = new Map(pending)
+  const deletions = [...removed]
+  const create = !current.id
+  if (!create && name === current.title && !changes.size && !deletions.length) {
+    markClean()
     return
   }
-  const id = doc.id
+  $('#meta').textContent = t('저장 중')
+  const request = Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) =>
+    n.toString(16).padStart(8, '0'),
+  ).join('')
+  await sendSnapshot({
+    current,
+    edit,
+    changes,
+    deletions,
+    create,
+    body: {
+      request,
+      title: name,
+      ...(create
+        ? { kind: current.kind, entry: current.entry, parent: current.parent }
+        : { revision: current.revision, remove: deletions }),
+      files: await pack(changes),
+    },
+  })
+}
+async function sendSnapshot(snapshot) {
+  const { current, edit, changes, deletions, create, body } = snapshot
+  let saved
+  try {
+    saved = await api(
+      create ? 'docs' : 'docs/' + current.id,
+      create ? 'POST' : 'PUT',
+      body,
+    )
+    uncertain = null
+  } catch (e) {
+    uncertain = !e.status || e.status >= 500 ? snapshot : null
+    throw e
+  }
+  if (doc !== current) return
+  Object.assign(current, saved)
+  if (create && location.pathname === '/')
+    history.replaceState({}, '', '/d/' + saved.id)
+  for (const [path, blob] of changes)
+    if (pending.get(path) === blob) pending.delete(path)
+  for (const path of deletions) removed.delete(path)
+  conflict = false
+  document.title = saved.title + ' · WikiCrew'
+  if (edit === editNumber) {
+    markClean()
+    $('#meta').textContent = t('자동 저장됨') + ' · ' + $('#meta').textContent
+  } else schedule()
+  const item = docs.find((d) => d.id === saved.id)
+  if (!item || item.title !== saved.title) {
+    if (!item) docs.unshift({ ...saved, position: -saved.modified })
+    else Object.assign(item, saved)
+    organizer().tree(saved.id, kindIcon)
+    refresh()
+  } else Object.assign(item, saved)
+}
+function storeChanges() {
+  if (!saving)
+    saving = writeChanges().finally(() => {
+      saving = null
+    })
+  return saving
+}
+async function flush() {
+  const current = doc
+  if (saving) await saving
+  if (current === doc && (changed || !doc.id)) await storeChanges()
+  return !changed && doc === current
+}
+async function save() {
+  if (busy || mode === 'view' || (mode === 'source' && source.hidden)) return
   busy = true
   $('#desk').inert = true
   try {
-    await api('docs/' + id, 'PUT', {
-      title: title.value,
-      revision: doc.revision,
-      files: await pack(pending),
-      remove: [...removed],
-    })
-    changed = false
+    if (!(await flush())) return
+  } catch (e) {
+    $('#meta').textContent = t('저장 실패') + ' · ' + e.message
+    throw e
   } finally {
     busy = false
     $('#desk').inert = false
   }
-  await open(id, false)
+  await open(doc.id, false)
   await reloadList()
   toast(t('저장했습니다.'))
 }
@@ -894,11 +1115,50 @@ function download(name, blob) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 30000)
 }
+// Only classify images named by unique(). Never remove blobs on the basis of
+// a text scan. Old versions, undo and manual recovery still need their paths.
+async function unusedImages(files) {
+  const unused = new Set()
+  if (doc.kind !== 'md') return unused
+  const images = new Map()
+  for (const p of files) {
+    const match = p.match(
+      /(?:^|\/)media\/([a-z0-9]{8,}-[a-z0-9]{5}-)[^/]+\.(?:png|jpe?g|gif|bmp|webp|svg|avif|heic|ico)$/i,
+    )
+    if (match && !p.endsWith('.drawio.png')) images.set(p, match[1])
+  }
+  if (!images.size) return unused
+  const sources = files.filter((p) =>
+    /\.(md|markdown|mdx|html?|css|[cm]?js|jsx?|tsx?|txt|xml|svg|json|ya?ml|drawio)$/i.test(
+      p,
+    ),
+  )
+  // Be conservative for complex imported projects and dynamically generated URLs.
+  if (
+    sources.length > 25 ||
+    sources.some((p) => /\.(?:[cm]?js|jsx|tsx?)$/i.test(p))
+  )
+    return unused
+  for (const p of sources) {
+    const text = (await (await get(p)).text()).replace(
+      /%([a-f0-9]{2})/gi,
+      (_, hex) => String.fromCharCode(parseInt(hex, 16)),
+    )
+    for (const [path, prefix] of images)
+      if (text.includes(prefix)) images.delete(path)
+    if (!images.size) break
+  }
+  return new Set(images.keys())
+}
 async function exportAll() {
   capture()
   const data = Object.create(null)
-  for (const p of paths())
+  const files = paths(),
+    unused = await unusedImages(files)
+  for (const p of files) {
+    if (unused.has(p)) continue
     data[p] = new Uint8Array(await (await get(p)).arrayBuffer())
+  }
   download(
     title.value + '.zip',
     new Blob([zipSync(data, { level: 0 })], { type: 'application/zip' }),
@@ -950,7 +1210,7 @@ enableDrop({
     } else await attachFiles(files)
   },
 })
-function manage() {
+async function manage() {
   capture()
   const edit = mode !== 'view'
   const b = modal(t('문서 파일'), edit ? 'attach' : '')
@@ -965,7 +1225,19 @@ function manage() {
     )
   }
   const list = el('div', null, 'filelist')
-  for (const p of paths()) {
+  const archive = el('details', null, 'unused-images')
+  const files = paths()
+  b.append(list)
+  const unused = await unusedImages(files)
+  if (!list.isConnected) return
+  if (unused.size) {
+    archive.append(
+      el('summary', t('미사용 이미지') + ' · ' + unused.size),
+      el('p', t('본문에 없는 이미지는 보관되며 ZIP에서 제외됩니다.')),
+    )
+    b.append(archive)
+  }
+  for (const p of files) {
     const row = el('div', null, 'row')
     row.append(
       el('span', p),
@@ -1013,9 +1285,9 @@ function manage() {
           true,
         ),
       )
-    list.append(row)
+    if (unused.has(p)) archive.append(row)
+    else list.append(row)
   }
-  b.append(list)
   if (!edit && me.name === doc.owner)
     b.append(
       btn(
@@ -1039,7 +1311,7 @@ window.addEventListener('beforeunload', (e) => {
   }
 })
 window.onpopstate = guard(async () => {
-  if (changed && !leave()) {
+  if ((changed || saving) && !(await leave())) {
     history.pushState({}, '', doc.id ? '/d/' + doc.id : '/')
     return
   }
@@ -1061,6 +1333,7 @@ document.addEventListener(
     }
     if (e.key === 'k') {
       e.preventDefault()
+      if (mode === 'visual' && editor?.view?.hasFocus()) return editor.link()
       await home()
       $('#finder input').focus()
     }
@@ -1101,8 +1374,7 @@ guard(async () => {
       }
       return await removeReview?.focusComment(comment)
     })
-    $('#who').textContent = me.name
-    $('#avatar').textContent = me.name[0].toUpperCase()
+    showAccount()
     $('#workspace').hidden = false
     if (location.pathname !== '/') await reloadList()
   }

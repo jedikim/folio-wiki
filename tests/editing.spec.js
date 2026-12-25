@@ -687,3 +687,112 @@ test('Mermaid caret is painted above the code at the actual click and arrow posi
     '검토 완료',
   )
 })
+
+test('clicking outside Mermaid or math closes just the source and preserves the destination caret', async ({
+  page: p,
+}) => {
+  await start(
+    p,
+    '~~~mermaid\nflowchart LR\nA-->B\n~~~\n\n아래 문장\n\n~~~math\nx^2\n~~~\n\n~~~custom\nplain\n~~~',
+  )
+  const blocks = p.locator('.wikicrew-md .block')
+  const diagram = blocks.first(),
+    math = blocks.nth(1)
+  const edit = async (block) => {
+    await block.locator('.embed-preview').hover()
+    await block.locator('[title="코드 편집"]').click()
+    await expect(block.locator('pre')).toBeVisible()
+  }
+  await expect(diagram.frameLocator('iframe').locator('svg')).toBeVisible()
+  await edit(diagram)
+  await diagram.locator('pre code').click()
+  await expect(diagram.locator('pre')).toBeVisible()
+  await diagram.locator('.style-diagram').click()
+  await p.click('#close')
+  await expect(diagram.locator('pre')).toBeVisible()
+  await diagram
+    .locator('code')
+    .evaluate((e) =>
+      getSelection().collapse(e.firstChild, e.textContent.length),
+    )
+  await p.keyboard.insertText('-->Final')
+  const line = p.locator('.wikicrew-md p').filter({ hasText: '아래' })
+  await line.click()
+  await expect(diagram.locator('pre')).toBeHidden()
+  await p.keyboard.insertText('입력')
+  await expect(line).toContainText('입력')
+  await expect(diagram.frameLocator('iframe').locator('svg')).toContainText(
+    'Final',
+  )
+  await edit(math)
+  await p.keyboard.insertText('2+')
+  await edit(diagram)
+  await expect(math.locator('pre')).toBeHidden()
+  await p.click('#title')
+  await expect(diagram.locator('pre')).toBeHidden()
+  await expect(blocks.last().locator('pre')).toBeVisible()
+  await save(p)
+  await expect(diagram.locator('code')).toHaveText(/A-->B-->Final/)
+  await expect(math.locator('code')).toHaveText('2+x^2')
+})
+
+test('code language search, syntax colors, editing and Markdown round trip', async ({
+  page: p,
+}) => {
+  await start(p, '')
+  await p.click('#tools [title="코드 블록"]')
+  const languages = p.locator('.code-languages button')
+  await expect(languages).toHaveCount(261)
+  await p.fill('dialog input', 'py')
+  await p.keyboard.press('Enter')
+  const code = p.locator('.wikicrew-md .block code').first()
+  const example = 'def hello(name):\n    return "안녕 " + name'
+  await p.keyboard.insertText(example)
+  await expect(code).toHaveAttribute('data-language', 'python')
+  await expect(code.locator('.code-token').first()).toBeVisible()
+  await expect(code).toHaveText(example)
+  await code.hover()
+  await p.click('.object-tools [title="언어"]')
+  await p.fill('dialog input', 'ts')
+  await p.click('dialog [data-language=typescript]')
+  await expect(code).toHaveAttribute('data-language', 'typescript')
+  await p.click('#actions [title=원문]')
+  await expect(p.locator('#source')).toHaveValue(/typescript\s+def hello/)
+  const cases = {
+    js: 'const a = 1;',
+    typescript: 'let n: number = 2;',
+    py: 'print("Hi")',
+    java: 'class Test {}',
+    cpp: 'int main() {}',
+    cs: 'public class Test {}',
+    go: 'package main',
+    rs: 'fn main() {}',
+    kt: 'val x = 1',
+    swift: 'let a = 10',
+    bash: 'echo "hi"',
+    sql: 'SELECT 1 FROM items;',
+    html: '<script>window.bad=true</script>',
+    css: '.test{color:red}',
+    json: '{"x":true}',
+    yml: 'a: 1',
+    dockerfile: 'FROM node:24',
+    php: '<?php echo 2;',
+    ruby: 'def hi; end',
+    tsx: 'const el = <a/>;',
+    vue: '<template><p>Hello</p></template>',
+    verse: 'x : int = 1',
+  }
+  const text = Object.entries(cases)
+    .map(([name, value]) => '~~~' + name + '\n' + value + '\n~~~')
+    .join('\n\n')
+  await p.fill('#source', text)
+  await p.click('#actions [title="화면 편집"]')
+  await expect(code.locator('.code-token').first()).toBeVisible()
+  await save(p)
+  for (const [lang, value] of Object.entries(cases)) {
+    const block = p.locator('code[data-language="' + lang + '"]')
+    await expect(block).toHaveText(value)
+    await expect(block.locator('.code-token').first(), lang).toBeVisible()
+  }
+  expect(await p.evaluate(() => window.bad)).toBeUndefined()
+})

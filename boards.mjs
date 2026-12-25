@@ -72,7 +72,8 @@ export const emptyScene = () => ({
 // supplies its username, target board, revision or permissions in an edit.
 export function boards({
   one,
-  all,
+  profiles,
+  nameFor,
   run,
   transaction,
   check,
@@ -88,7 +89,7 @@ export function boards({
   const sessions = new Map()
   const lookup = (id) =>
     one(
-      "SELECT id,title,owner,revision,modified FROM docs WHERE kind='board' AND id=?",
+      "SELECT id,title,owner,revision,modified,(SELECT displayName FROM profiles WHERE name=docs.owner) AS ownerDisplayName FROM docs WHERE kind='board' AND id=?",
       id,
     )
   const access = (id) =>
@@ -123,9 +124,10 @@ export function boards({
     )
     broadcast(id, {
       type: 'presence',
-      users: members.map(({ client, name, write }) => ({
+      users: members.map(({ client, name, displayName, write }) => ({
         client,
         name,
+        displayName,
         write,
       })),
     })
@@ -165,13 +167,14 @@ export function boards({
       }
       presence(id)
     }
+    const team = profiles().filter((u) => u.name !== user.name)
     return {
       ...lookup(id),
       editors: access(id),
-      users: all(
-        'SELECT name FROM users WHERE name<>? ORDER BY name',
-        user.name,
-      ).map((u) => u.name),
+      users: team.map((u) => u.name),
+      displayNames: Object.fromEntries(
+        team.map((u) => [u.name, u.displayName]),
+      ),
     }
   }
   function readScene(id) {
@@ -263,6 +266,7 @@ export function boards({
     if (!board) return c.close(4404)
     c.id = id
     c.name = name
+    c.displayName = nameFor(name)
     c.client = randomUUID()
     c.preview = preview === true
     c.write = !c.preview && allowed(board, c.name)
@@ -420,6 +424,17 @@ export function boards({
   return {
     settings,
     http,
+    rename(name, displayName) {
+      for (const [id, room] of rooms) {
+        let changed = false
+        for (const c of room) {
+          if (c.name !== name) continue
+          c.displayName = displayName
+          changed = true
+        }
+        if (changed) presence(id)
+      }
+    },
     remove(id) {
       for (const c of rooms.get(id) || []) c.close(4404)
     },

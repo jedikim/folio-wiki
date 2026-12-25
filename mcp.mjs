@@ -25,7 +25,7 @@ const root =
   process.env.WIKICREW_INBOX ||
   env.WIKICREW_INBOX ||
   fileURLToPath(new URL('inbox/', import.meta.url))
-const server = new McpServer({ name: 'wikicrew', version: '0.8.2' })
+const server = new McpServer({ name: 'wikicrew', version: '0.9.0' })
 const id = z.string().uuid()
 const revision = z.number().int().positive()
 const path = z.string().min(1)

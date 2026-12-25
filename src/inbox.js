@@ -1,5 +1,6 @@
 import { $, el, btn, modal, close, refresh, guard } from './ui'
 import { lang, t } from './i18n'
+import { person, mention } from './identity'
 
 const since = (ms) =>
   new Date(ms).toLocaleString(lang, { dateStyle: 'short', timeStyle: 'short' })
@@ -44,7 +45,12 @@ export function inbox(api, visit) {
       )
       b.classList.toggle('unread', !item.seen)
       b.append(
-        el('small', item.author + ' · ' + t(labels[item.reason])),
+        el(
+          'small',
+          person(item.author, item.authorDisplayName) +
+            ' · ' +
+            t(labels[item.reason]),
+        ),
         el('strong', item.title),
         el('span', item.message),
         el('time', since(item.created)),
@@ -105,20 +111,29 @@ export function mentionMenu(input, api, signal) {
     const pos = input.selectionStart
     const match = input.value
       .slice(0, pos)
-      .match(/(?:^|[^a-zA-Z0-9_@.+-])@([a-zA-Z0-9_-]{0,32})$/)
+      .match(/(?:^|[^a-zA-Z0-9_@.+-])@([^@\s]{0,50})$/u)
     if (!match || document.activeElement !== input || !people) return hide()
     const part = match[1]
     target = { start: pos - part.length - 1, end: pos }
     matches = people
-      .filter((n) => n.toLowerCase().startsWith(part.toLowerCase()))
+      .filter(
+        (u) =>
+          u.name.toLowerCase().startsWith(part.toLowerCase()) ||
+          u.displayName.toLowerCase().includes(part.toLowerCase()),
+      )
       .slice(0, 8)
     if (!matches.length) return hide()
     menu.replaceChildren()
     menu.hidden = false
     input.setAttribute('aria-expanded', 'true')
     selected = 0
-    for (const [index, n] of matches.entries()) {
-      const b = btn('@' + n, null, () => choose(n), 'plain')
+    for (const [index, u] of matches.entries()) {
+      const b = btn(
+        mention(u.name, u.displayName),
+        null,
+        () => choose(u.name),
+        'plain',
+      )
       b.setAttribute('role', 'option')
       b.setAttribute('aria-selected', String(!index))
       b.onmousedown = (e) => e.preventDefault()
@@ -128,7 +143,7 @@ export function mentionMenu(input, api, signal) {
   input.addEventListener(
     'focus',
     guard(async () => {
-      people = await api('mentions')
+      people = await api('profiles')
       if (!signal.aborted) show()
     }),
     { signal },
@@ -154,7 +169,7 @@ export function mentionMenu(input, api, signal) {
       }
       if (e.key === 'Enter' || e.key === 'Tab') {
         e.preventDefault()
-        choose(matches[selected])
+        choose(matches[selected].name)
         return
       }
       if (['ArrowDown', 'ArrowUp'].includes(e.key)) {

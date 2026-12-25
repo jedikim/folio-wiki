@@ -1,4 +1,5 @@
 import { t } from './i18n'
+import { person } from './identity'
 import { $, btn, el, icon, modal, close, guard, refresh } from './ui'
 
 const collapsed = new Set()
@@ -56,15 +57,20 @@ export function outline({ docs, me, open, api, reload, create }) {
     close()
     await reload()
   }
-  function picker(label, select, includeRoot = false) {
+  function picker(label, select, includeRoot = false, external) {
     const b = modal(label)
     const input = el('input')
-    input.placeholder = t('문서 검색')
+    input.placeholder = external
+      ? t('문서 제목이나 작성자 검색')
+      : t('문서 검색')
+    input.setAttribute('aria-label', input.placeholder)
     const choices = el('div', null, 'filelist choices')
     function render() {
       choices.replaceChildren()
       for (const { doc, depth } of order) {
-        if (!doc.title.toLowerCase().includes(input.value.toLowerCase()))
+        const author = person(doc.owner, doc.ownerDisplayName)
+        const search = external ? doc.title + ' ' + author : doc.title
+        if (!search.toLowerCase().includes(input.value.trim().toLowerCase()))
           continue
         const item = btn(
           doc.title,
@@ -72,14 +78,39 @@ export function outline({ docs, me, open, api, reload, create }) {
           () => select(doc),
         )
         item.style.paddingLeft = 10 + Math.min(depth, 5) * 14 + 'px'
+        if (external) item.append(el('small', author))
         choices.append(item)
       }
+      if (!choices.childElementCount)
+        choices.append(el('p', t('검색 결과가 없습니다')))
       refresh()
     }
     b.append(input)
     if (includeRoot)
       b.append(btn(t('최상위로 이동'), 'library', () => select(null)))
     b.append(choices)
+    if (external)
+      b.append(btn(t('외부 링크'), 'external-link', external, 'plain'))
+    input.onkeydown = choices.onkeydown = (e) => {
+      if (e.isComposing) return
+      if (e.key === 'Enter' && e.target === input) {
+        e.preventDefault()
+        choices.querySelector('button')?.click()
+      }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault()
+        const next =
+          e.key === 'ArrowDown'
+            ? e.target === input
+              ? choices.firstElementChild
+              : e.target.nextElementSibling
+            : e.target === input
+              ? choices.lastElementChild
+              : e.target.previousElementSibling
+        if (next) next.focus()
+        else input.focus()
+      }
+    }
     input.oninput = render
     render()
     input.focus()
@@ -158,8 +189,10 @@ export function outline({ docs, me, open, api, reload, create }) {
       row.firstChild.style.paddingInlineStart =
         'min(' + Math.min(depth, 7) * 18 + 'px,20vw)'
       if (depth) row.firstChild.prepend(icon('corner-down-right'))
+      const owner = el('small', d.ownerDisplayName || d.owner)
+      owner.title = person(d.owner, d.ownerDisplayName)
       row.append(
-        el('small', d.owner),
+        owner,
         el(
           'small',
           new Date(d.modified).toLocaleString(document.documentElement.lang, {
@@ -235,10 +268,44 @@ export function outline({ docs, me, open, api, reload, create }) {
       b.append(btn(sub.title, 'corner-down-right', () => open(sub.id), 'plain'))
   }
   function link(editor) {
-    picker(t('문서 연결'), (target) => {
-      close()
-      editor.insertLink(target.title, location.origin + '/d/' + target.id)
-    })
+    picker(
+      t('문서 연결'),
+      (target) => {
+        close()
+        editor.insertLink(target.title, location.origin + '/d/' + target.id)
+      },
+      false,
+      () => {
+        const body = modal(t('외부 링크'))
+        const input = el('input')
+        input.type = 'url'
+        input.placeholder = 'https://'
+        input.setAttribute('aria-label', t('링크 주소'))
+        const add = btn(
+          t('삽입'),
+          'link',
+          () => {
+            const href = input.value.trim()
+            if (
+              !/^(?:https?:\/\/|mailto:|tel:|\/|#)/i.test(href) ||
+              !URL.canParse(href, location.href)
+            )
+              throw Error(t('올바른 링크를 입력하세요.'))
+            close()
+            editor.insertLink(null, href)
+          },
+          'primary',
+        )
+        input.onkeydown = (e) => {
+          if (e.key === 'Enter' && !e.isComposing) {
+            e.preventDefault()
+            add.click()
+          }
+        }
+        body.append(input, add)
+        input.focus()
+      },
+    )
   }
   function tree(active, kindIcon, reveal = false, expand) {
     for (const label of document.querySelectorAll('#side [data-filter]')) {

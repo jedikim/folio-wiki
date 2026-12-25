@@ -23,8 +23,10 @@ db.exec(`
 PRAGMA journal_mode=WAL;
 PRAGMA foreign_keys=ON;
 CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY, password TEXT NOT NULL, admin INTEGER);
+CREATE TABLE IF NOT EXISTS profiles(name TEXT PRIMARY KEY REFERENCES users(name) ON DELETE CASCADE, displayName TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS tokens(hash TEXT PRIMARY KEY, name TEXT REFERENCES users, kind TEXT, expiry INTEGER);
 CREATE TABLE IF NOT EXISTS docs(id TEXT PRIMARY KEY, owner TEXT REFERENCES users, title TEXT, kind TEXT, entry TEXT, revision INTEGER, modified INTEGER, share TEXT UNIQUE);
+CREATE TABLE IF NOT EXISTS save_receipts(request TEXT PRIMARY KEY, doc TEXT REFERENCES docs ON DELETE CASCADE, revision INTEGER, created INTEGER, UNIQUE(doc,created));
 CREATE TABLE IF NOT EXISTS board_access(doc TEXT PRIMARY KEY REFERENCES docs ON DELETE CASCADE,editors TEXT);
 CREATE TABLE IF NOT EXISTS files(doc TEXT REFERENCES docs ON DELETE CASCADE, path TEXT, content BLOB, PRIMARY KEY(doc,path));
 CREATE TABLE IF NOT EXISTS stars(name TEXT REFERENCES users, doc TEXT REFERENCES docs ON DELETE CASCADE, PRIMARY KEY(name,doc));
@@ -57,6 +59,33 @@ const login = z.object({
   name: z.string().regex(/^[a-zA-Z0-9_-]{1,32}$/),
   password: z.string().min(10).max(200),
 })
+// Login names remain the stable keys for ownership, permissions and mentions.
+const displayName = z
+  .string()
+  .trim()
+  .max(50)
+  .refine(
+    (s) =>
+      !/[\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}]/u.test(s) &&
+      (!s || /[^\s\p{Cf}\p{Mn}]/u.test(s)),
+  )
+const profile = z
+  .object({ name: login.shape.name.optional(), displayName })
+  .strict()
+const profiles = () =>
+  all(
+    "SELECT name,coalesce(displayName,'') AS displayName FROM users LEFT JOIN profiles USING(name) ORDER BY name",
+  )
+const nameFor = (id) =>
+  one('SELECT displayName FROM profiles WHERE name=?', id)?.displayName ?? ''
+function setName(id, label) {
+  if (!label) return run('DELETE FROM profiles WHERE name=?', id)
+  run(
+    'INSERT INTO profiles(name,displayName) VALUES (?,?) ON CONFLICT(name) DO UPDATE SET displayName=excluded.displayName',
+    id,
+    label,
+  )
+}
 if (!one('SELECT name FROM users LIMIT 1')) {
   const name = login.shape.name.parse(process.env.ADMIN_USER || 'admin')
   const initial =
@@ -123,6 +152,10 @@ const titleSchema = z.string().trim().min(1).max(200)
 const version = z.number().int().positive()
 const changes = z
   .object({
+    request: z
+      .string()
+      .regex(/^[0-9a-f]{32}$/)
+      .optional(),
     revision: version.optional(),
     parent: z.string().uuid().nullable().optional(),
     title: titleSchema.optional(),
@@ -137,6 +170,8 @@ const changes = z
   .strict()
 const reviews = review({
   db,
+  profiles,
+  nameFor,
   one,
   all,
   run,
@@ -146,8 +181,18 @@ const reviews = review({
   getDoc,
   save,
 })
-const collab = boards({ one, all, run, transaction, check, hash, titleSchema })
-const fields = 'id, owner, title, kind, entry, revision, modified'
+const collab = boards({
+  one,
+  profiles,
+  nameFor,
+  run,
+  transaction,
+  check,
+  hash,
+  titleSchema,
+})
+const fields =
+  "id, owner, title, kind, entry, revision, modified, coalesce((SELECT displayName FROM profiles WHERE name=docs.owner),'') AS ownerDisplayName"
 function getDoc(id) {
   const d = one('SELECT * FROM docs WHERE id=?', id)
   check(d, 404, '문서를 찾을 수 없습니다.')
@@ -164,6 +209,7 @@ function describe(d, user) {
       one('SELECT parent FROM outline WHERE doc=?', d.id)?.parent ?? null
   let key = share
   if (user) {
+    info.ownerDisplayName = nameFor(d.owner)
     key = secret()
     tickets.set(key, {
       id: d.id,
@@ -264,6 +310,13 @@ function save(d, input, user, onSaved) {
         patch.files.map((f) => f.path),
       )
     }
+    if (patch.request)
+      run(
+        'INSERT INTO save_receipts SELECT ?,id,revision,? FROM docs WHERE id=? ON CONFLICT(doc,created) DO UPDATE SET request=excluded.request,revision=excluded.revision',
+        patch.request,
+        d ? 0 : 1,
+        id,
+      )
   })
   return describe(getDoc(id), user)
 }
@@ -306,7 +359,10 @@ function api(path, method, body, token) {
   )
   check(user, 401, '로그인이 필요합니다.')
   const { name, admin, kind } = user
-  if (path === 'me' && method === 'GET') return { name, admin }
+  if (path === 'me' && method === 'GET')
+    return { name, admin, displayName: nameFor(name) }
+  if (path === 'profiles' && method === 'GET' && kind === 'web')
+    return profiles()
   if (method === 'POST' && kind === 'web') {
     if (/^collab\/[0-9a-f-]{36}$/.test(path))
       return collab.http(path.slice(7), user, body)
@@ -316,18 +372,28 @@ function api(path, method, body, token) {
       return {}
     }
     if (path === 'users' && admin) {
-      const member = login.parse(body)
+      const member = login
+        .extend({ displayName: displayName.optional() })
+        .parse(body)
       check(
         !one('SELECT name FROM users WHERE name=?', member.name),
         409,
         '이미 있는 아이디입니다.',
       )
-      run(
-        'INSERT INTO users VALUES (?,?,0)',
-        member.name,
-        cred(member.password),
-      )
+      const password = cred(member.password)
+      transaction(() => {
+        run('INSERT INTO users VALUES (?,?,0)', member.name, password)
+        if (member.displayName) setName(member.name, member.displayName)
+      })
       return {}
+    }
+    if (path === 'profile') {
+      const { name: id = name, displayName } = profile.parse(body)
+      check(id === name || admin, 403)
+      check(one('SELECT 1 FROM users WHERE name=?', id), 404)
+      setName(id, displayName)
+      collab.rename(id, displayName)
+      return { name: id, displayName }
     }
     if (path === 'password') {
       const { password } = login.parse({ name, password: body.password })
@@ -392,6 +458,36 @@ function api(path, method, body, token) {
   const boardRoute = /^boards\/([a-f0-9-]+)\/settings$/.exec(path)
   if (boardRoute && ['GET', 'POST'].includes(method))
     return collab.settings(boardRoute[1], user, method === 'POST' ? body : null)
+  // A client may lose the response after commit. Accept a replay only for
+  // the same writer, target and still-current version, including the first POST.
+  if (
+    body?.request &&
+    ((method === 'POST' && path === 'docs') ||
+      (method === 'PUT' && /^docs\/[a-f0-9-]+$/.test(path)))
+  ) {
+    check(kind === 'web' && typeof body.request === 'string')
+    const prior = one(
+      'SELECT * FROM save_receipts WHERE request=?',
+      body.request,
+    )
+    if (prior) {
+      const doc = getDoc(prior.doc)
+      check(
+        doc.owner === name &&
+          (prior.created
+            ? path === 'docs'
+            : path === 'docs/' + doc.id &&
+              body.revision === prior.revision - 1),
+        409,
+      )
+      check(
+        doc.revision === prior.revision,
+        409,
+        '최신 버전이 변경됐습니다. 내보내기로 초안을 보관한 뒤 다시 여세요.',
+      )
+      return describe(doc, user)
+    }
+  }
   if (path === 'docs') {
     if (method === 'GET')
       return all(

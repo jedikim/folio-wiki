@@ -207,6 +207,7 @@ main,
   scrollbar-width: thin;
 }
 #app .columns span,
+#app .columns small,
 #who {
   overflow: hidden;
   white-space: nowrap;
@@ -366,6 +367,7 @@ main,
   outline: none;
 }
 #app #meta {
+  overflow-wrap: anywhere;
   color: var(--muted);
   font-size: 13px;
   margin-top: 6px;
@@ -646,6 +648,13 @@ main,
   gap: 12px;
   grid-template-columns: 100%;
 }
+#app #body select {
+  max-width: 100%;
+}
+#app #modal h2,
+#app .board-members label {
+  overflow-wrap: anywhere;
+}
 #app #body p {
   color: var(--muted);
   font-size: 14px;
@@ -662,9 +671,25 @@ main,
   overflow-y: auto;
   max-height: 45dvh;
 }
-#app .filelist span {
+#app .filelist span,
+#app .unused-images .row span {
   margin-right: auto;
   overflow-wrap: anywhere;
+}
+#app .unused-images {
+  max-height: 28dvh;
+  overflow: auto;
+  font-size: 14px;
+}
+#app .unused-images summary {
+  cursor: pointer;
+  color: var(--muted);
+  padding: 6px 0;
+}
+#app .choices small {
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 #toast {
   position: fixed;
@@ -1048,6 +1073,23 @@ body.drag-files iframe {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+#app .code-languages {
+  display: grid;
+  max-height: min(48dvh, 420px);
+  overflow: auto;
+  gap: 2px;
+}
+#app .code-languages button.plain {
+  justify-content: space-between;
+  padding: 9px 12px;
+}
+#app .code-languages small {
+  color: var(--muted);
+}
+#app .code-languages [aria-pressed='true'] {
+  background: var(--mint);
+  color: var(--green);
 }
 #app .wikicrew-md .block pre code {
   padding: 0;

@@ -5,6 +5,7 @@ import { closeHistory } from '@milkdown/kit/prose/history'
 import { el, btn, pick, refresh, toast } from './ui'
 import { t } from './i18n'
 import { draw } from './draw'
+import { chooseLanguage } from './code'
 
 import { diagram, styleDiagram } from './diagram'
 
@@ -82,33 +83,56 @@ export function fence(node, view, getPos) {
   preview.contentEditable = 'false'
   const mounted = plugin?.mount(preview)
   let timer
+  let stopListening
   if (view.editable) {
     const tools = bar(plugin?.label || language || t('코드 블록'))
     if (plugin) {
+      // Wait for a click. Collapsing on pointerdown would move the paragraph
+      // under the pointer before the browser could place its caret.
+      function outside(e) {
+        if (
+          pre.contains(e.target) ||
+          tools.contains(e.target) ||
+          e.target.closest('dialog')
+        )
+          return
+        setOpen(false)
+      }
+      stopListening = () => document.removeEventListener('click', outside, true)
+      function setOpen(open) {
+        pre.hidden = !open
+        toggle.title = open ? t('코드 숨기기') : t('코드 편집')
+        toggle.setAttribute('aria-label', toggle.title)
+        toggle.setAttribute('aria-expanded', String(open))
+        toggle.querySelector('span').textContent = toggle.title
+        if (open) document.addEventListener('click', outside, true)
+        else stopListening()
+        const pos = getPos()
+        if (pos == null) return
+        const { selection, doc, tr } = view.state
+        if (!open) {
+          // Preserve a new selection in another paragraph or table cell.
+          if (selection.head > pos && selection.head < pos + node.nodeSize)
+            view.dispatch(
+              tr.setSelection(
+                TextSelection.near(doc.resolve(pos + node.nodeSize), 1),
+              ),
+            )
+          return
+        }
+        view.dispatch(tr.setSelection(TextSelection.create(doc, pos + 1)))
+        view.focus()
+        // Opening a tall diagram from halfway down the preview can
+        // otherwise leave the first line behind the sticky controls.
+        const top = pre.getBoundingClientRect().top
+        const margin = parseFloat(getComputedStyle(pre).scrollMarginTop)
+        if (top < margin || top + 48 > innerHeight)
+          pre.scrollIntoView({ block: 'start' })
+      }
       const toggle = btn(
         t('코드 편집'),
         'code-xml',
-        () => {
-          pre.hidden = !pre.hidden
-          toggle.title = pre.hidden ? t('코드 편집') : t('코드 숨기기')
-          toggle.setAttribute('aria-label', toggle.title)
-          toggle.setAttribute('aria-expanded', String(!pre.hidden))
-          toggle.querySelector('span').textContent = toggle.title
-          const pos = getPos()
-          const sel = pre.hidden
-            ? TextSelection.near(view.state.doc.resolve(pos + node.nodeSize), 1)
-            : TextSelection.create(view.state.doc, pos + 1)
-          view.dispatch(view.state.tr.setSelection(sel))
-          if (!pre.hidden) {
-            view.focus()
-            // Opening a tall diagram from halfway down the preview can
-            // otherwise leave the first line behind the sticky controls.
-            const top = pre.getBoundingClientRect().top
-            const margin = parseFloat(getComputedStyle(pre).scrollMarginTop)
-            if (top < margin || top + 48 > innerHeight)
-              pre.scrollIntoView({ block: 'start' })
-          }
-        },
+        () => setOpen(pre.hidden),
         'plain',
       )
       toggle.setAttribute('aria-expanded', 'false')
@@ -143,16 +167,18 @@ export function fence(node, view, getPos) {
         btn(
           t('언어'),
           'code-xml',
-          () => {
-            const name = prompt(t('코드 언어'), language)
-            if (name != null && /^[\w+#.-]*$/.test(name.trim()))
+          () =>
+            chooseLanguage(language, (name) => {
+              const pos = getPos()
+              if (pos == null) return
               view.dispatch(
-                view.state.tr.setNodeMarkup(getPos(), null, {
+                view.state.tr.setNodeMarkup(pos, null, {
                   ...node.attrs,
-                  language: name.trim(),
+                  language: name,
                 }),
               )
-          },
+              view.focus()
+            }),
           'plain',
         ),
       )
@@ -174,6 +200,7 @@ export function fence(node, view, getPos) {
     dom.append(tools)
   }
   pre.hidden = !!plugin
+  if (!plugin) contentDOM.dataset.language = language
   dom.append(pre)
   if (mounted) {
     if (!view.editable && mounted.expand) {
@@ -208,6 +235,7 @@ export function fence(node, view, getPos) {
       return true
     },
     destroy() {
+      stopListening?.()
       clearTimeout(timer)
       mounted?.destroy?.()
     },

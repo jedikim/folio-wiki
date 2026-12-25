@@ -1,5 +1,6 @@
 import { $, btn, el, refresh, modal, toast, close } from './ui'
 import { t } from './i18n'
+import { person } from './identity'
 const states = {
   connecting: '연결 중',
   offline: '재연결 중',
@@ -71,7 +72,8 @@ export function boardPage(doc, me, api, manage, onDirty) {
       status.textContent = t(states[m.status])
       status.dataset.state = m.status
       status.disabled = m.status !== 'offline'
-      status.title = doc.owner + ' · v' + doc.revision
+      status.title =
+        person(doc.owner, doc.ownerDisplayName) + ' · v' + doc.revision
       if (['offline', 'missing', 'login'].includes(m.status))
         people.replaceChildren()
     }
@@ -90,7 +92,7 @@ export function boardPage(doc, me, api, manage, onDirty) {
     access.add(new Option(t('선택한 아이디만 편집 가능'), 'selected'))
     const list = el('div', null, 'filelist board-members')
     for (const user of data.users) {
-      const label = el('label', user),
+      const label = el('label', person(user, data.displayNames?.[user])),
         box = el('input')
       box.type = 'checkbox'
       box.value = user

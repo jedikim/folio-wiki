@@ -35,6 +35,7 @@ import { $, el, btn, pick, refresh, menuIcon, modal, close } from './ui'
 import { draw } from './draw'
 import { fence, media, embeds } from './embeds'
 import { floatingTools } from './floating'
+import { syntax, chooseLanguage } from './code'
 import { currentCell, headerOnly, tableControls, tabCell } from './table'
 
 const korean = {
@@ -151,7 +152,7 @@ export async function markdown(ctx, content, editable) {
     ariaLabel: 'Markdown',
     locale: lang === 'ko' ? korean : {},
   })
-  const insert = (node) => {
+  const insert = (node, focusInside = false) => {
     const { state } = view
     const tr = state.tr
     if (node.isBlock && isInTable(state)) {
@@ -169,7 +170,9 @@ export async function markdown(ctx, content, editable) {
           const end = pos + child.nodeSize
           if (tr.doc.nodeAt(end)?.type !== state.schema.nodes.paragraph)
             tr.insert(end, state.schema.nodes.paragraph.create())
-          tr.setSelection(TextSelection.create(tr.doc, end + 1))
+          tr.setSelection(
+            TextSelection.create(tr.doc, focusInside ? pos + 1 : end + 1),
+          )
         }
         return false
       })
@@ -177,11 +180,18 @@ export async function markdown(ctx, content, editable) {
     view.dispatch(tr.scrollIntoView())
     view.focus()
   }
-  const insertLink = (label, href) => {
+  const insertLink = (label, href, range) => {
     const { schema, selection, tr } = view.state
     const link = schema.marks.link.create({ href })
-    if (label || selection.empty) insert(schema.text(label || href, [link]))
+    if (range)
+      view.dispatch(
+        tr
+          .replaceWith(range.from, range.to, schema.text(label || href, [link]))
+          .scrollIntoView(),
+      )
+    else if (selection.empty) insert(schema.text(label || href, [link]))
     else view.dispatch(tr.addMark(selection.from, selection.to, link))
+    view.focus()
   }
   const insertFence = (name, plugin) => {
     const { schema } = view.state
@@ -250,15 +260,16 @@ export async function markdown(ctx, content, editable) {
       'table-2',
       () => insert(crepe.editor.action((c) => createTable(c, 3, 3))),
     ],
-    ...objects,
     [
-      t('링크'),
-      'link',
-      () => {
-        const href = prompt(t('링크 주소'))
-        if (href) insertLink(null, href)
-      },
+      t('코드 블록'),
+      'code-xml',
+      () =>
+        chooseLanguage('', (language) =>
+          insert(view.state.schema.nodes.code_block.create({ language }), true),
+        ),
     ],
+    ...objects,
+    [t('링크'), 'link', () => ctx.link({ insertLink })],
   ]
   crepe.addFeature(table, { selectCellOnClick: false })
   if (editable) {
@@ -288,6 +299,7 @@ export async function markdown(ctx, content, editable) {
   }
   crepe.setReadonly(!editable)
   crepe.editor
+    .use(syntax)
     .use(headerOnly)
     .use($view(listItemSchema.node, () => listItem))
     .use($view(codeBlockSchema.node, () => fence))
@@ -315,6 +327,52 @@ export async function markdown(ctx, content, editable) {
         c.update(editorViewOptionsCtx, (options) => ({
           ...options,
           handleKeyDown: tabCell,
+          handleDOMEvents: {
+            ...options.handleDOMEvents,
+            beforeinput(v, e) {
+              // WebKit can split a single multiline insertion into paragraphs
+              // outside the code node, even though both lines appear on screen.
+              const { $from, $to } = v.state.selection
+              if (
+                e.cancelable &&
+                !e.isComposing &&
+                e.inputType === 'insertText' &&
+                /[\r\n]/.test(e.data || '') &&
+                $from.parent.type.spec.code &&
+                $from.sameParent($to)
+              ) {
+                e.preventDefault()
+                v.dispatch(
+                  v.state.tr
+                    .insertText(e.data.replace(/\r\n?/g, '\n'))
+                    .scrollIntoView(),
+                )
+                return true
+              }
+              return options.handleDOMEvents?.beforeinput?.(v, e) ?? false
+            },
+          },
+          handleTextInput(v, from, to, text) {
+            const at = v.state.doc.resolve(from)
+            if (
+              from !== to ||
+              at.parent.type.spec.code ||
+              at.marks().some((m) => m.type.spec.code)
+            )
+              return false
+            const previous = at.nodeBefore?.text || ''
+            if (text !== '[[' && !(text === '[' && previous.endsWith('[')))
+              return false
+            const range = {
+              from: from - (2 - text.length),
+              to: from + text.length,
+            }
+            v.dispatch(v.state.tr.insertText(text, from, to))
+            ctx.link({
+              insertLink: (label, href) => insertLink(label, href, range),
+            })
+            return true
+          },
           handlePaste(v, e) {
             const files = [...e.clipboardData.files].filter((f) =>
               /^(image|video)\//.test(f.type),
@@ -379,6 +437,7 @@ export async function markdown(ctx, content, editable) {
   }
   return {
     view,
+    link: () => ctx.link({ insertLink }),
     attachMedia,
     select(pos) {
       const { doc, tr } = view.state

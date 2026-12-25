@@ -1,4 +1,5 @@
 import { createElement } from 'react'
+import { person } from './identity'
 import { createRoot } from 'react-dom/client'
 import {
   Excalidraw,
@@ -296,11 +297,14 @@ function receive(m) {
       if (u.client !== client)
         peers.set(u.client, {
           ...peers.get(u.client),
-          username: u.name,
+          username: person(u.name, u.displayName),
           id: u.client,
         })
     collaborators()
-    post({ type: 'presence', users: [...new Set(m.users.map((u) => u.name))] })
+    post({
+      type: 'presence',
+      users: [...new Set(m.users.map((u) => person(u.name, u.displayName)))],
+    })
   }
   if (m.type === 'cursor' && peers.has(m.client)) {
     Object.assign(peers.get(m.client), {

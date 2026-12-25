@@ -161,9 +161,25 @@
     "WikiCrew   /   Shared page",
     "WikiCrew   /   共有ページ"
   ],
-  "새 문서 · 저장하면 팀에 표시됩니다.": [
-    "New page · Visible to the team after saving.",
-    "新規ページ · 保存するとチームに表示されます。"
+  "내용을 입력하면 팀 문서함에 자동 저장됩니다.": [
+    "Edits are saved automatically to the team library.",
+    "入力するとチームのライブラリに自動保存されます。"
+  ],
+  "자동 저장됨": ["Autosaved", "自動保存済み"],
+  "제목을 입력하세요.": ["Enter a title.", "タイトルを入力してください。"],
+  "외부 링크": ["External link", "外部リンク"],
+  "문서 제목이나 작성자 검색": [
+    "Search by title or author",
+    "タイトルまたは作成者で検索"
+  ],
+  "올바른 링크를 입력하세요.": [
+    "Enter a valid link.",
+    "正しいリンクを入力してください。"
+  ],
+  "미사용 이미지": ["Unused images", "未使用の画像"],
+  "본문에 없는 이미지는 보관되며 ZIP에서 제외됩니다.": [
+    "Unused images are retained and excluded from the ZIP.",
+    "未使用の画像は保持され、ZIP には含まれません。"
   ],
   "편집 중에는 스크립트가 멈춥니다.": [
     "Scripts are paused while editing.",
@@ -260,6 +276,8 @@
   "서버 오류": ["Server error", "サーバーエラー"],
   "팀 문서함 로그인": ["Sign in to your library", "チームライブラリにログイン"],
   "아이디": ["Username", "ユーザー名"],
+  "이름": ["Name", "名前"],
+  "이름 변경": ["Change name", "名前を変更"],
   "비밀번호": ["Password", "パスワード"],
   "로그인": ["Sign in", "ログイン"],
   "홈": ["Home", "ホーム"],
@@ -287,6 +305,8 @@
   "코드 편집": ["Edit code", "コードを編集"],
   "코드 숨기기": ["Hide code", "コードを隠す"],
   "코드 언어": ["Code language", "コードの言語"],
+  "언어 검색": ["Search languages", "言語を検索"],
+  "일반 텍스트": ["Plain text", "プレーンテキスト"],
   "언어": ["Language", "言語"],
   "설명": ["Caption", "キャプション"],
   "교체": ["Replace", "置換"],
