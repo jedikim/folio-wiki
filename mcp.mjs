@@ -25,7 +25,7 @@ const root =
   process.env.WIKICREW_INBOX ||
   env.WIKICREW_INBOX ||
   fileURLToPath(new URL('inbox/', import.meta.url))
-const server = new McpServer({ name: 'wikicrew', version: '0.9.1' })
+const server = new McpServer({ name: 'wikicrew', version: '0.10.0' })
 const id = z.string().uuid()
 const revision = z.number().int().positive()
 const path = z.string().min(1)
@@ -139,15 +139,16 @@ function tool(name, description, inputSchema, fn) {
 }
 tool(
   'list',
-  'Find team documents. Results include owner, entry and current revision.',
+  'Find team documents by title, owner, file path, or text in any file. Use #tag or #tag1 #tag2 to match all specified tags. Encrypted contents are excluded.',
   {
     query: z.string().default(''),
     offset: z.number().int().nonnegative().default(0),
   },
   async ({ query, offset }) => {
-    const docs = (await api()).filter((d) =>
-      d.title.toLowerCase().includes(query.toLowerCase()),
-    )
+    const matches = query.trim()
+      ? new Set(await request('find', 'POST', { query }))
+      : null
+    const docs = (await api()).filter((d) => !matches || matches.has(d.id))
     return {
       total: docs.length,
       documents: docs.slice(offset, offset + 100).map(summary),

@@ -1,0 +1,207 @@
+#app .vault-pad {
+  width: min(390px, 95vw);
+  padding: 20px;
+  max-height: 96dvh;
+}
+#app .vault-form {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 100%;
+}
+#app .vault-form label {
+  position: relative;
+}
+#app .vault-form input {
+  padding-right: 72px;
+  letter-spacing: 0.12em;
+}
+#app .vault-form label small {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+}
+#app .vault-form p,
+#app .vault-error {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+#app .vault-error {
+  color: #b52b2b;
+}
+#app .vault-error:empty,
+#app .secure-preview:empty {
+  display: none;
+}
+#app .vault-form button:disabled,
+#app dialog button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#app .vault-form button {
+  min-height: 46px;
+  touch-action: manipulation;
+}
+#app .vault-pin {
+  justify-content: space-between;
+  font-size: 14px;
+}
+#app .vault-pin span {
+  font-size: 19px;
+  color: var(--green);
+  letter-spacing: 0.25em;
+  line-height: 1.2;
+}
+#app .vault-keys {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+#app .vault-keys button[data-digit] {
+  font-size: 20px;
+  font-weight: 600;
+  background: #f6f9f8;
+}
+#app .vault-keys button[data-digit]:active {
+  background: var(--mint);
+}
+#app .encrypt-toggle[aria-pressed='true'],
+#app .search-box button[aria-pressed='true'] {
+  background: var(--mint);
+  color: #005137;
+  border: 1px solid #9ad0bb;
+}
+#app .secure-preview {
+  white-space: pre-wrap;
+  max-height: 42dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+#app .shared #searchAll {
+  display: none;
+}
+#app #searchAll {
+  margin-left: auto;
+}
+#app #top #searchAll + .inbox-toggle {
+  margin-left: 0;
+}
+#app #finder select {
+  width: auto;
+  padding: 4px 8px;
+  font-size: 14px;
+  border: 0;
+  background: transparent;
+  color: var(--green);
+}
+#tagBar,
+#app .tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#app #tagBar:not(:empty) {
+  margin-top: 9px;
+}
+#app button.tag,
+#app button.tag-add {
+  min-height: 28px;
+  border-radius: 9px;
+  padding: 4px 9px;
+  font-size: 13px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#app button.tag {
+  color: #086144;
+  background: #eaf6f0;
+  border: 0;
+}
+#app button.tag-add {
+  color: var(--muted);
+  padding-inline: 4px;
+}
+#app button.tag svg,
+#app button.tag-add svg {
+  width: 15px;
+  height: 15px;
+}
+#app .search-box {
+  width: min(640px, 95vw);
+}
+#app .search-box .tags {
+  max-height: 14dvh;
+  overflow-y: auto;
+}
+#app .search-results {
+  overflow-y: auto;
+  max-height: 45dvh;
+  display: grid;
+  grid-template-columns: 100%;
+}
+#app .result {
+  width: 100%;
+  justify-content: flex-start;
+  align-items: baseline;
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+  padding: 10px 12px;
+}
+#app .result > div {
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 400;
+}
+#app .result strong {
+  font-size: 16px;
+}
+#app .result-meta {
+  color: var(--muted);
+  font-size: 12px;
+}
+#app .result-path {
+  color: var(--green);
+  margin-top: 5px;
+}
+#app .result mark {
+  background: #ffedac;
+}
+@media (max-width: 850px) {
+  #app #searchAll span {
+    display: none;
+  }
+  #app #finder {
+    gap: 3px;
+    padding: 0 6px;
+  }
+  #app #finder select {
+    padding: 4px;
+    font-size: 13px;
+  }
+  #app dialog.search-box {
+    padding: 14px;
+  }
+  #app .search-box .row button {
+    padding: 5px 8px;
+  }
+}
+@media (max-width: 370px) {
+  #app #top {
+    gap: 1px;
+    padding-inline: 4px;
+  }
+  #app #actions .primary span {
+    display: none;
+  }
+}
+#app #list .row-tags {
+  color: var(--green);
+  font-size: 12px;
+  margin-left: 9px;
+}
+#app #list .columns > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

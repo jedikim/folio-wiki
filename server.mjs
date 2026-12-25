@@ -1,3 +1,12 @@
+import {
+  fold,
+  parseTags,
+  fileHit,
+  byTag,
+  matchesTags,
+  byTitle,
+} from './search.mjs'
+import { vault } from './vault.mjs'
 import { stripPrivate } from './cc.mjs'
 import { review } from './review.mjs'
 import { boards, emptyScene } from './boards.mjs'
@@ -22,6 +31,7 @@ const db = new DatabaseSync(resolve(root, 'wikicrew.sqlite'))
 db.exec(`
 PRAGMA journal_mode=WAL;
 PRAGMA foreign_keys=ON;
+PRAGMA secure_delete=ON;
 CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY, password TEXT NOT NULL, admin INTEGER);
 CREATE TABLE IF NOT EXISTS profiles(name TEXT PRIMARY KEY REFERENCES users(name) ON DELETE CASCADE, displayName TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS tokens(hash TEXT PRIMARY KEY, name TEXT REFERENCES users, kind TEXT, expiry INTEGER);
@@ -29,6 +39,7 @@ CREATE TABLE IF NOT EXISTS docs(id TEXT PRIMARY KEY, owner TEXT REFERENCES users
 CREATE TABLE IF NOT EXISTS save_receipts(request TEXT PRIMARY KEY, doc TEXT REFERENCES docs ON DELETE CASCADE, revision INTEGER, created INTEGER, UNIQUE(doc,created));
 CREATE TABLE IF NOT EXISTS board_access(doc TEXT PRIMARY KEY REFERENCES docs ON DELETE CASCADE,editors TEXT);
 CREATE TABLE IF NOT EXISTS files(doc TEXT REFERENCES docs ON DELETE CASCADE, path TEXT, content BLOB, PRIMARY KEY(doc,path));
+CREATE TABLE IF NOT EXISTS doc_tags(doc TEXT PRIMARY KEY REFERENCES docs ON DELETE CASCADE, labels TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS stars(name TEXT REFERENCES users, doc TEXT REFERENCES docs ON DELETE CASCADE, PRIMARY KEY(name,doc));
 CREATE TABLE IF NOT EXISTS outline(doc TEXT PRIMARY KEY REFERENCES docs ON DELETE CASCADE,parent TEXT REFERENCES docs ON DELETE SET NULL, ordering INTEGER);
 CREATE INDEX IF NOT EXISTS hierarchy ON outline(parent,ordering);
@@ -191,6 +202,18 @@ const collab = boards({
   hash,
   titleSchema,
 })
+const vaultRoute = vault({
+  db,
+  all,
+  one,
+  run,
+  hash,
+  transaction,
+  check,
+  getDoc,
+  place,
+  describe,
+})
 const fields =
   "id, owner, title, kind, entry, revision, modified, coalesce((SELECT displayName FROM profiles WHERE name=docs.owner),'') AS ownerDisplayName"
 function getDoc(id) {
@@ -202,11 +225,27 @@ const tickets = new Map()
 setInterval(() => {
   for (const [key, t] of tickets) if (t.expiry < Date.now()) tickets.delete(key)
 }, 600000).unref()
+function tagged(d) {
+  const { labels, ...doc } = d
+  return { ...doc, tags: JSON.parse(labels || '[]') }
+}
 function describe(d, user) {
   const { share, ...info } = d
   if (user)
+    info.tags = JSON.parse(
+      one('SELECT labels FROM doc_tags WHERE doc=?', d.id)?.labels || '[]',
+    )
+  if (user)
     info.parent =
       one('SELECT parent FROM outline WHERE doc=?', d.id)?.parent ?? null
+  if (d.kind === 'sealed') {
+    check(
+      user?.kind === 'web',
+      403,
+      '암호화 문서는 브라우저에서만 열 수 있습니다.',
+    )
+    return { ...info, ownerDisplayName: nameFor(d.owner), files: [] }
+  }
   let key = share
   if (user) {
     info.ownerDisplayName = nameFor(d.owner)
@@ -408,12 +447,66 @@ function api(path, method, body, token) {
       return {}
     }
   }
+  if (path === 'vault' || path.startsWith('vault/'))
+    return vaultRoute(path, method, body, user)
+  if (method === 'POST' && path === 'tags') {
+    check(kind === 'web', 403)
+    const x = z
+      .object({
+        id: z.string().uuid(),
+        revision: version,
+        tags: z.array(z.string().regex(/^[^\s,#＃\p{C}]{1,40}$/u)).max(20),
+      })
+      .strict()
+      .parse(body)
+    const d = getDoc(x.id)
+    check(d.owner === name && d.kind !== 'board', 403)
+    check(
+      d.revision === x.revision,
+      409,
+      '문서가 변경됐습니다. 새로고침 후 다시 시도하세요.',
+    )
+    const tags = parseTags(x.tags.join(' '))
+    transaction(() => {
+      run(
+        'INSERT OR REPLACE INTO doc_tags VALUES (?,?)',
+        d.id,
+        JSON.stringify(tags),
+      )
+      run(
+        'UPDATE docs SET revision=revision+1,modified=? WHERE id=?',
+        Date.now(),
+        d.id,
+      )
+    })
+    return describe(getDoc(d.id), user)
+  }
   if (method === 'POST' && path === 'find') {
-    const term = z.string().trim().min(1).max(240).parse(body.query)
-    return all(
-      'SELECT id FROM docs JOIN files ON files.doc=id AND files.path=entry WHERE instr(lower(CAST(content AS TEXT)),lower(?))>0',
-      term,
-    ).map((r) => r.id)
+    const term = fold(z.string().trim().min(1).max(240).parse(body.query))
+    const tags = byTag(term, body.tags === true)
+    const terms = tags && parseTags(term)
+    const results = []
+    const files = db.prepare(
+      "SELECT path,CASE WHEN instr(substr(content,1,4096),x'00')=0 THEN content END AS content FROM files WHERE doc=? ORDER BY path",
+    )
+    for (const row of all(
+      'SELECT id,title,owner,kind,displayName AS ownerDisplayName,labels FROM docs LEFT JOIN profiles ON profiles.name=docs.owner LEFT JOIN doc_tags ON doc_tags.doc=docs.id ORDER BY modified DESC',
+    )) {
+      const d = tagged(row)
+      if (tags) {
+        if (matchesTags(d, terms)) results.push(d)
+        continue
+      }
+      const hits = []
+      if (d.kind !== 'sealed')
+        for (const file of files.iterate(d.id)) {
+          const hit = fileHit(file.path, file.content ?? new Uint8Array(), term)
+          if (hit) hits.push(hit)
+          if (hits.length >= (body.details ? 10 : 1)) break
+        }
+      if (hits.length || byTitle(d, term)) results.push({ ...d, hits })
+    }
+    return body.details ? results : results.map((r) => r.id)
   }
   if (method === 'POST' && path === 'star') {
     const x = z
@@ -493,9 +586,9 @@ function api(path, method, body, token) {
       return all(
         'SELECT ' +
           fields +
-          ',parent,coalesce(ordering,-modified) AS position,exists(SELECT 1 FROM stars WHERE stars.name=? AND stars.doc=docs.id) AS starred FROM docs LEFT JOIN outline ON outline.doc=docs.id ORDER BY modified DESC,id',
+          ',(SELECT labels FROM doc_tags WHERE doc=docs.id) AS labels,parent,coalesce(ordering,-modified) AS position,exists(SELECT 1 FROM stars WHERE stars.name=? AND stars.doc=docs.id) AS starred FROM docs LEFT JOIN outline ON outline.doc=docs.id ORDER BY modified DESC,id',
         name,
-      )
+      ).map(tagged)
     if (method === 'POST') return save(null, body, user)
   }
   const match = /^docs\/([a-f0-9-]+)(\/share)?$/.exec(path)
@@ -508,6 +601,12 @@ function api(path, method, body, token) {
     409,
     '최신 버전이 변경됐습니다. 내보내기로 초안을 보관한 뒤 다시 여세요.',
   )
+  if (d.kind === 'sealed')
+    check(
+      kind === 'web' && method === 'DELETE' && !match[2],
+      403,
+      '암호화 문서는 브라우저에서만 열 수 있습니다.',
+    )
   if (d.kind === 'board')
     check(
       method === 'DELETE' && !match[2],
@@ -557,7 +656,7 @@ function serveSite(req, res, path, raw) {
     one('SELECT 1 FROM tokens WHERE hash=? AND expiry>?', t.hash, Date.now())
       ? one('SELECT id FROM docs WHERE id=?', t.id)
       : one('SELECT id FROM docs WHERE share=?', key)
-  check(d, 404)
+  check(d && getDoc(d.id).kind !== 'sealed', 404)
   let file = parts.join('/')
   if (!file || file.endsWith('/')) file += 'index.html'
   const f = one('SELECT content FROM files WHERE doc=? AND path=?', d.id, file)
@@ -611,7 +710,9 @@ const server = createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store')
     if (path.startsWith('/api/')) {
       const upload =
-        path.startsWith('/api/docs') && ['POST', 'PUT'].includes(req.method)
+        (path.startsWith('/api/docs') ||
+          /^\/api\/vault(?:\/[a-f0-9-]+)?$/.test(path)) &&
+        ['POST', 'PUT'].includes(req.method)
       const discussion = path.startsWith('/api/review/')
       const sync = path.startsWith('/api/collab/') && req.method === 'POST'
       if (upload || sync)

@@ -68,8 +68,8 @@ function remove(view, getPos) {
     true,
   )
 }
-export function fence(node, view, getPos) {
-  if (node.attrs.language === 'whiteboard')
+export function fence(node, view, getPos, privateDoc) {
+  if (!privateDoc && node.attrs.language === 'whiteboard')
     return boardEmbed(node, view.editable ? remove(view, getPos) : null)
   const dom = el('div', null, 'block')
   const pre = el('pre'),

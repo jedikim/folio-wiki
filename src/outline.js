@@ -178,14 +178,24 @@ export function outline({ docs, me, open, api, reload, create }) {
       const badge = el('span', null, 'badge ' + d.kind)
       badge.append(
         icon(
-          d.kind === 'board'
-            ? 'presentation'
-            : d.kind === 'md'
-              ? 'file-text'
-              : 'panels-top-left',
+          d.kind === 'sealed'
+            ? 'lock-keyhole'
+            : d.kind === 'board'
+              ? 'presentation'
+              : d.kind === 'md'
+                ? 'file-text'
+                : 'panels-top-left',
         ),
       )
       row.firstChild.prepend(badge)
+      if (d.tags?.length) {
+        const labels = el(
+          'span',
+          d.tags.map((tag) => '#' + tag).join(' '),
+          'row-tags',
+        )
+        row.firstChild.append(labels)
+      }
       row.firstChild.style.paddingInlineStart =
         'min(' + Math.min(depth, 7) * 18 + 'px,20vw)'
       if (depth) row.firstChild.prepend(icon('corner-down-right'))

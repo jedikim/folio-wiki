@@ -75,6 +75,11 @@ test('MCP lifecycle, nested assets, conflict detection and team access', async (
     expect(files.length).toBe(4)
     expect(await tool('comments', { id }, true)).toContain('404')
     expect((await tool('list', { query: 'nested' })).documents[0].id).toBe(id)
+    expect(
+      (await tool('list', { query: 'module works' })).documents.map(
+        (doc) => doc.id,
+      ),
+    ).toContain(id)
     expect((await request.get('/api/docs/' + id)).status()).toBe(401)
     const path = '/api/docs/' + id
     const read = await (await request.get(path, { headers: other })).json()
@@ -162,7 +167,25 @@ test('MCP lifecycle, nested assets, conflict detection and team access', async (
       { id, revision: 2, files: [{ path: 'file', local: '../parent' }] },
       true,
     )
-    await tool('delete', { id, revision: 2 })
+    expect(
+      (
+        await request.post('/api/tags', {
+          headers,
+          data: { id, revision: 2, tags: ['fileSearch', 'Module'] },
+        })
+      ).ok(),
+    ).toBeTruthy()
+    expect(
+      (await tool('list', { query: '#filesearch #module' })).documents.map(
+        (doc) => doc.id,
+      ),
+    ).toContain(id)
+    expect(
+      (await tool('list', { query: '#moduleX' })).documents.map(
+        (doc) => doc.id,
+      ),
+    ).not.toContain(id)
+    await tool('delete', { id, revision: 3 })
     expect((await request.get(read.base + 'index.html')).status()).toBe(404)
     const note = await tool('create', {
       title: 'Note',

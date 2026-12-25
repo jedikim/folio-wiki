@@ -128,6 +128,9 @@ export function floatingTools(view) {
       return
     clearTimeout(timer)
     timer = setTimeout(() => {
+      // A tall diagram scrolls to its source when opened. That layout
+      // change can fire pointerout while the user is still editing it.
+      if (bar?.querySelector('button[aria-expanded="true"]')) return
       if (!bar?.contains(document.activeElement)) close()
     }, 160)
   })

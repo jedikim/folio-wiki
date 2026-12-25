@@ -236,7 +236,7 @@ export async function markdown(ctx, content, editable) {
       key,
     ]),
     ['draw.io', null, () => draw(ctx), 'drawio'],
-  ]
+  ].filter((item) => !ctx.private || item[3] !== 'whiteboard')
   const run = (command) => command(view.state, view.dispatch)
   const toggleHeading = () => {
     const { nodes } = view.state.schema
@@ -311,7 +311,12 @@ export async function markdown(ctx, content, editable) {
     .use(syntax)
     .use(headerOnly)
     .use($view(listItemSchema.node, () => listItem))
-    .use($view(codeBlockSchema.node, () => fence))
+    .use(
+      $view(
+        codeBlockSchema.node,
+        () => (node, v, pos) => fence(node, v, pos, ctx.private),
+      ),
+    )
     .use(
       $view(imageSchema.node, () => (node, v, pos) => media(ctx, node, v, pos)),
     )

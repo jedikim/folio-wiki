@@ -1,6 +1,7 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro'
 import '../style.css'
+import '../vault.css'
 ---
 <StarlightPage frontmatter={{title:'팀 문서함', template:'splash',tableOfContents:false}}>
 <div id="app">
@@ -42,15 +43,15 @@ import '../style.css'
  </aside>
  <section id="desk">
  <div id="top"><button id="menu" class="plain" title="메뉴"><i data-lucide="menu"></i></button>
- <button class="plain home" id="crumb">문서함</button><span id="trail"></span><span class="language guest-lang"></span><div class="row" id="actions"></div></div>
+ <button class="plain home" id="crumb">문서함</button><span id="trail"></span><span class="language guest-lang"></span><button class="plain" id="searchAll" title="전체 파일 검색" aria-label="전체 파일 검색"><i data-lucide="search"></i><span>검색</span></button><div class="row" id="actions"></div></div>
  <section id="library">
  <div class="row"><h1 id="section-title"></h1><button class="import"><i data-lucide="upload"></i>가져오기</button><button class="primary create"><i data-lucide="plus"></i>새 문서</button></div>
- <label id="finder"><i data-lucide="search"></i><input type="search" placeholder="제목, 본문, 작성자 검색" aria-label="문서 검색"/><kbd>⌘ K</kbd></label>
+ <label id="finder"><i data-lucide="search"></i><select aria-label="검색 범위"><option value="all">전체 파일</option><option value="tags">태그</option></select><input maxlength="240" type="search" placeholder="제목, 파일명, 본문, 작성자, #태그" aria-label="문서 검색"/><kbd>⌘ K</kbd></label>
  <button id="dropArea" class="plain"><i data-lucide="folder-open"></i>폴더, 파일 또는 ZIP을 여기에 놓거나 선택하세요.</button>
  <div id="list"></div>
  </section>
  <section id="document" hidden>
- <div id="titlebar"><input id="title" aria-label="제목" placeholder="제목 없음" maxlength="200"/><div id="meta"></div></div>
+ <div id="titlebar"><input id="title" aria-label="제목" placeholder="제목 없음" maxlength="200"/><div id="meta"></div><div id="tagBar"></div></div>
  <div id="relations"></div>
  <div id="format"><div id="tools" class="row"></div></div>
  <div id="surface"></div>

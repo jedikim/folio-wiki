@@ -1,3 +1,13 @@
+import {
+  setupVault,
+  readVault,
+  convertVault,
+  snapshot,
+  decrypted,
+} from './vault'
+import { searchPanel, tagBar } from './search'
+import { byTag, fold, byTitle } from '../search.mjs'
+import { protectedPreview, historyDialog } from './private-tools'
 import { inbox } from './inbox'
 import { person } from './identity'
 import { reviewPage } from './review'
@@ -49,11 +59,13 @@ const encode = (p) => p.split('/').map(encodeURIComponent).join('/')
 const directory = (p) => p.slice(0, p.lastIndexOf('/') + 1)
 const html = (p) => /\.html?$/i.test(p)
 const kindIcon = (d) =>
-  d.kind === 'board'
-    ? 'presentation'
-    : d.kind === 'md'
-      ? 'file-text'
-      : 'panels-top-left'
+  d.kind === 'sealed'
+    ? 'lock-keyhole'
+    : d.kind === 'board'
+      ? 'presentation'
+      : d.kind === 'md'
+        ? 'file-text'
+        : 'panels-top-left'
 async function api(path, method = 'GET', data) {
   const res = await fetch('/api/' + path, {
     method,
@@ -351,6 +363,10 @@ function reset() {
   visual.onload = null
   visual.removeAttribute('srcdoc')
   preview.removeAttribute('src')
+  preview.removeAttribute('srcdoc')
+  preview.setAttribute('sandbox', 'allow-scripts allow-modals')
+  source.value = ''
+  initial = null
   for (const u of urls.values()) URL.revokeObjectURL(u)
   urls.clear()
 }
@@ -359,6 +375,11 @@ function clear() {
   uncertain = null
   conflict = composing = false
   reset()
+  $('#tagBar').replaceChildren()
+  $('#document').classList.remove('private-doc')
+  $('#relations').replaceChildren()
+  title.value = ''
+  selected = null
   changed = false
   doc = null
   pending = new Map()
@@ -398,7 +419,10 @@ function searchBody() {
   if (query)
     timer = setTimeout(
       guard(async () => {
-        const ids = await api('find', 'POST', { query })
+        const ids = await api('find', 'POST', {
+          query,
+          tags: $('#finder select').value === 'tags',
+        })
         if (key === queryId) {
           matches = new Set(ids)
           library()
@@ -408,15 +432,13 @@ function searchBody() {
     )
 }
 function library() {
-  const search = $('#finder input').value.toLowerCase()
+  const search = fold($('#finder input').value.trim())
+  const tags = byTag(search, $('#finder select').value === 'tags')
   const list = $('#list')
   const subset = docs.filter(
     (d) =>
       matchesFilter(d, filter, me.name) &&
-      ((d.title + ' ' + d.owner + ' ' + (d.ownerDisplayName || ''))
-        .toLowerCase()
-        .includes(search) ||
-        matches.has(d.id)),
+      (!search || (!tags && byTitle(d, search)) || matches.has(d.id)),
   )
   const head = el('div', null, 'columns')
   head.append(
@@ -459,10 +481,63 @@ async function home(next = 'all', push = true, expand = false) {
   $('#document').hidden = true
   document.title = t('WikiCrew · 팀 문서함')
   $('#finder input').value = ''
+  $('#finder select').value = 'all'
+  matches.clear()
+  ++queryId
+  clearTimeout(timer)
   await reloadList(expand ? next : undefined)
   library()
 }
 $('#finder input').oninput = searchBody
+$('#finder select').onchange = searchBody
+function searchAll(tag) {
+  if (!me || busy || publicView) return
+  if (doc?.vault) capture()
+  searchPanel({
+    api,
+    docs,
+    open,
+    kindIcon,
+    tag,
+    doc,
+    local: doc?.vault
+      ? new Map(
+          paths().map((p) => [p, pending.get(p) ?? doc.vault.files.get(p)]),
+        )
+      : null,
+  })
+}
+$('#searchAll').onclick = () => searchAll()
+function showTags() {
+  if (publicView) return
+  tagBar(doc, me, searchAll, async (tags) => {
+    if (busy) return
+    busy = true
+    const current = doc
+    $('#desk').inert = true
+    try {
+      if (mode !== 'view' && !(await flush())) return
+      const updated = await api('tags', 'POST', {
+        id: current.id,
+        revision: current.revision,
+        tags,
+      })
+      if (doc !== current) return
+      Object.assign(doc, {
+        tags: updated.tags,
+        revision: updated.revision,
+        modified: updated.modified,
+      })
+      markClean()
+      showTags()
+      close()
+      await reloadList()
+    } finally {
+      busy = false
+      $('#desk').inert = false
+    }
+  })
+}
 $('#dropArea').onclick = () => $('.import').click()
 document
   .querySelectorAll('[data-filter]')
@@ -475,7 +550,31 @@ function choose(parent = null) {
   const input = field(t('제목'))
   input.placeholder = t('문서 제목')
   input.focus()
+  let encrypted = false
+  const toggle = btn(
+    t('문서 암호화'),
+    'lock-keyhole',
+    () => {
+      encrypted = !encrypted
+      toggle.classList.toggle('chosen', encrypted)
+      toggle.setAttribute('aria-pressed', String(encrypted))
+      board.disabled = encrypted
+      hint.hidden = !encrypted
+    },
+    'encrypt-toggle',
+  )
+  toggle.setAttribute('aria-pressed', 'false')
+  const hint = el(
+    'p',
+    t(
+      '제목과 공개 태그는 검색할 수 있습니다. 내용과 첨부파일은 브라우저에서 암호화합니다.',
+    ),
+  )
+  hint.hidden = true
+  const board = btn(t('화이트보드'), 'presentation', () => create('board'))
   const create = async (kind) => {
+    const vault = encrypted ? await setupVault() : null
+    if (encrypted && !vault) return
     const name = input.value.trim() || t('제목 없음')
     if (kind === 'board') {
       const data = await api('docs', 'POST', { title: name, kind, parent })
@@ -496,6 +595,7 @@ function choose(parent = null) {
     await display(
       {
         title: name,
+        vault,
         entry,
         kind,
         owner: me.name,
@@ -508,8 +608,10 @@ function choose(parent = null) {
     )
   }
   b.append(
+    toggle,
+    hint,
     btn('Markdown', 'file-text', () => create('md')),
-    btn(t('화이트보드'), 'presentation', () => create('board')),
+    board,
     btn(t('HTML 사이트'), 'panels-top-left', () => create('html')),
   )
   input.onkeydown = guard((e) => {
@@ -615,6 +717,10 @@ function importFiles(files) {
         '모든 팀원이 첨부 파일을 볼 수 있습니다. 비밀 키와 개인정보는 제외하세요.',
       ),
     ),
+    btn(t('암호화하여 가져오기'), 'lock-keyhole', async () => {
+      const vault = await setupVault()
+      if (vault) await publish(name.value, select.value, map, null, vault)
+    }),
     btn(
       t('가져오기'),
       'upload',
@@ -640,19 +746,29 @@ async function pack(map) {
   }
   return files
 }
-async function publish(name, entry, map, parent) {
+async function publish(name, entry, map, parent, vault) {
   if (busy) return
   busy = true
   $('#desk').inert = true
   let result
   try {
-    result = await api('docs', 'POST', {
-      title: name,
-      parent: parent ?? undefined,
-      kind: html(entry) ? 'html' : 'md',
-      entry,
-      files: await pack(map),
-    })
+    if (vault) {
+      const sealed = await snapshot(
+        { vault, entry, kind: html(entry) ? 'html' : 'md', parent },
+        name.trim(),
+        map,
+        [],
+      )
+      result = await api('vault', 'POST', sealed.body)
+      Object.assign(vault, { history: sealed.history, files: sealed.files })
+    } else
+      result = await api('docs', 'POST', {
+        title: name,
+        parent: parent ?? undefined,
+        kind: html(entry) ? 'html' : 'md',
+        entry,
+        files: await pack(map),
+      })
   } finally {
     busy = false
     $('#desk').inert = false
@@ -660,7 +776,7 @@ async function publish(name, entry, map, parent) {
   close()
   changed = false
   await reloadList()
-  await open(result.id)
+  await open(result.id, true, vault)
 }
 function paths() {
   return [
@@ -674,6 +790,11 @@ function put(path, blob) {
 }
 async function get(path) {
   if (pending.has(path)) return pending.get(path)
+  if (doc.vault) {
+    if (!doc.vault.files.has(path))
+      throw Error(t('파일을 열 수 없습니다. 새로고침 후 다시 시도하세요.'))
+    return doc.vault.files.get(path)
+  }
   const r = await fetch(doc.base + encode(path) + '?raw')
   if (!r.ok)
     throw Error(t('파일을 열 수 없습니다. 새로고침 후 다시 시도하세요.'))
@@ -690,6 +811,12 @@ function path(src) {
 }
 function url(src) {
   const p = path(src)
+  if (doc.vault) {
+    const blob = pending.get(p) ?? doc.vault.files.get(p)
+    if (!blob) return ''
+    if (!urls.has(p)) urls.set(p, URL.createObjectURL(blob))
+    return urls.get(p)
+  }
   if (p === null) return /^https?:\/\//i.test(src) ? src : ''
   if (pending.has(p)) {
     if (!urls.has(p)) urls.set(p, URL.createObjectURL(pending.get(p)))
@@ -715,16 +842,19 @@ function actions() {
   const mine = me.name === doc.owner,
     reading = mode === 'view'
   if (!reading) {
-    a.append(
-      btn(
-        mode === 'source' ? t('화면 편집') : t('원문'),
-        mode === 'source' ? 'type' : 'code-xml',
-        () => switchMode(mode === 'source' ? 'visual' : 'source'),
-        'mode',
-      ),
-    )
+    if (!(doc.vault && doc.kind === 'html'))
+      a.append(
+        btn(
+          mode === 'source' ? t('화면 편집') : t('원문'),
+          mode === 'source' ? 'type' : 'code-xml',
+          () => switchMode(mode === 'source' ? 'visual' : 'source'),
+          'mode',
+        ),
+      )
     a.append(btn(t('취소'), 'x', cancelEdit, '', true))
-  } else if (mine)
+  } else if (doc.vault)
+    a.append(btn(t('다시 잠그기'), 'lock-keyhole', () => home(), 'plain', true))
+  else if (mine)
     a.append(
       btn(doc.share ? t('공개 중') : t('공유'), 'share-2', sharing, 'share'),
     )
@@ -737,11 +867,26 @@ function actions() {
     )
   refresh()
 }
-async function open(id, push = true) {
+async function open(id, push = true, keep = null) {
   if (!(await leave())) return
+  if ($('.vault-pad')) return false
   const key = ++seq
-  const data = await api((publicView ? 'public/' : 'docs/') + id)
+  let data = await api((publicView ? 'public/' : 'docs/') + id)
   if (key !== seq) return
+  if (data.kind === 'sealed') {
+    const vault =
+      keep &&
+      keep.id === id &&
+      keep.history.versions.at(-1).revision === data.revision
+        ? keep
+        : await readVault(api, data)
+    if (key !== seq) return false
+    if (!vault) {
+      if (!doc || !push) await home()
+      return false
+    }
+    data = decrypted(data, vault)
+  }
   clear()
   if (push && !publicView) history.pushState({}, '', '/d/' + id)
   await display(data, false)
@@ -758,9 +903,16 @@ async function display(data, edit) {
     ? t('WikiCrew   /   공유 문서')
     : '/   ' + (doc.kind === 'html' ? 'HTML' : 'Markdown')
   title.value = doc.title
+  showTags()
+  if (doc.vault) $('#trail').textContent = t('암호화 문서')
   if (doc.id) markClean()
   else
-    $('#meta').textContent = t('내용을 입력하면 팀 문서함에 자동 저장됩니다.')
+    $('#meta').textContent = doc.vault
+      ? t(
+          '제목과 공개 태그는 검색할 수 있습니다. 내용과 첨부파일은 브라우저에서 암호화합니다.',
+        )
+      : t('내용을 입력하면 팀 문서함에 자동 저장됩니다.')
+  $('#document').classList.toggle('private-doc', !!doc.vault)
   if (doc.kind === 'board') {
     mode = 'view'
     $('#document').classList.add('whiteboard')
@@ -816,6 +968,7 @@ async function switchMode(next, p = doc.entry) {
   await render(next)
 }
 async function render(next) {
+  if (doc.vault && doc.kind === 'html' && next === 'visual') next = 'source'
   reset()
   mode = next
   visualLoaded = false
@@ -831,8 +984,44 @@ async function render(next) {
   $('#document').classList.toggle('site', website || mode === 'source')
   const tools = $('#tools')
   if (!publicView) organizer().relations(read ? doc : null)
+  if (read && !publicView && !doc.vault && me.name === doc.owner)
+    $('#relations').append(
+      btn(
+        t('문서 암호화'),
+        'lock-keyhole',
+        async () => {
+          const current = doc
+          const saved = await convertVault(api, current)
+          if (!saved || doc !== current) return
+          ++seq
+          clear()
+          await home()
+          toast(t('문서를 암호화했습니다.'))
+        },
+        'plain',
+      ),
+    )
+  if (read && doc.vault) {
+    $('#relations').append(
+      btn(
+        t('버전 기록'),
+        'history',
+        () => historyDialog(api, doc, me, restoreVault),
+        'plain',
+      ),
+    )
+  }
   if (read && website) {
-    preview.src = doc.base + encode(doc.entry)
+    if (doc.vault) {
+      const current = doc
+      const html = await protectedPreview(doc)
+      if (doc !== current || mode !== 'view') return
+      preview.setAttribute('sandbox', '')
+      preview.srcdoc = html
+      tools.append(
+        el('small', t('안전한 미리보기 · 스크립트와 외부 연결 차단')),
+      )
+    } else preview.src = doc.base + encode(doc.entry)
   } else {
     const key = seq
     const text = await (await get(selected)).text()
@@ -893,9 +1082,13 @@ async function render(next) {
         )
       tools.append(el('small', t('편집 중에는 스크립트가 멈춥니다.')))
     } else {
+      const editingDoc = doc
       const nextEditor = await markdown(
         {
-          put,
+          private: !!doc.vault,
+          put: (...args) => {
+            if (doc === editingDoc) put(...args)
+          },
           get,
           path,
           url,
@@ -915,7 +1108,25 @@ async function render(next) {
       }
       editor = nextEditor
       initial = editor.getMarkdown()
-      if (read && doc.kind === 'md' && doc.id && !publicView) {
+      if (read && doc.vault) {
+        // Never navigate to a private relative path on the web server.
+        for (const link of editor.view.dom.querySelectorAll('a[href]')) {
+          const href = link.getAttribute('href')
+          if (/^(?:https?:|mailto:|tel:|#|\/d\/[0-9a-f-]{36}$)/i.test(href))
+            continue
+          link.removeAttribute('href')
+          const file = path(href)
+          const blob = doc.vault.files.get(file)
+          if (blob) {
+            link.href = '#'
+            link.onclick = (e) => {
+              e.preventDefault()
+              download(file.split('/').pop(), blob)
+            }
+          }
+        }
+      }
+      if (read && doc.kind === 'md' && doc.id && !publicView && !doc.vault) {
         const id = doc.id
         removeReview = reviewPage({
           doc,
@@ -979,6 +1190,20 @@ async function writeChanges() {
   const request = Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) =>
     n.toString(16).padStart(8, '0'),
   ).join('')
+  if (current.vault) {
+    const sealed = await snapshot(current, name, changes, deletions)
+    await sendSnapshot({
+      current,
+      edit,
+      changes,
+      deletions,
+      create,
+      sealed,
+      body: sealed.body,
+    })
+    return
+  }
+  if (current.kind === 'sealed') throw Error(t('암호화 검증 실패'))
   await sendSnapshot({
     current,
     edit,
@@ -1000,7 +1225,7 @@ async function sendSnapshot(snapshot) {
   let saved
   try {
     saved = await api(
-      create ? 'docs' : 'docs/' + current.id,
+      (snapshot.sealed ? 'vault' : 'docs') + (create ? '' : '/' + current.id),
       create ? 'POST' : 'PUT',
       body,
     )
@@ -1010,7 +1235,11 @@ async function sendSnapshot(snapshot) {
     throw e
   }
   if (doc !== current) return
-  Object.assign(current, saved)
+  if (snapshot.sealed) {
+    const { history, files } = snapshot.sealed
+    Object.assign(current.vault, { history, files })
+    Object.assign(current, decrypted(saved, current.vault))
+  } else Object.assign(current, saved)
   if (create && location.pathname === '/')
     history.replaceState({}, '', '/d/' + saved.id)
   for (const [path, blob] of changes)
@@ -1056,9 +1285,32 @@ async function save() {
     busy = false
     $('#desk').inert = false
   }
-  await open(doc.id, false)
+  await open(doc.id, false, doc.vault)
   await reloadList()
   toast(t('저장했습니다.'))
+}
+async function restoreVault(version, files) {
+  if (busy || !doc.vault || mode !== 'view') return
+  busy = true
+  try {
+    const sealed = await snapshot(
+      { ...doc, entry: version.entry },
+      version.title,
+      new Map(),
+      [],
+      { version, files },
+    )
+    const saved = await api('vault/' + doc.id, 'PUT', sealed.body)
+    Object.assign(doc.vault, { history: sealed.history, files })
+    close()
+    const data = decrypted(saved, doc.vault)
+    ++seq
+    clear()
+    await reloadList()
+    await display(data, false)
+  } finally {
+    busy = false
+  }
 }
 function sharing() {
   const b = modal(t('링크 공유'))
@@ -1181,6 +1433,7 @@ enableDrop({
     [seq, mode, selected, $('#modal').open, $('#modal').dataset.drop].join('/'),
   active: () =>
     !!me &&
+    !$('.vault-pad') &&
     doc?.kind !== 'board' &&
     !busy &&
     !publicView &&
@@ -1214,6 +1467,7 @@ async function manage() {
   capture()
   const edit = mode !== 'view'
   const b = modal(t('문서 파일'), edit ? 'attach' : '')
+  if (doc.vault) b.append(el('p', t('내려받은 파일은 암호화되지 않습니다.')))
   b.append(btn(t('전체 ZIP 내보내기'), 'download', exportAll, 'primary'))
   if (edit) {
     const add = attachFiles
@@ -1304,6 +1558,9 @@ async function manage() {
     )
   refresh()
 }
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted && (doc?.vault || $('.vault-pad'))) location.reload()
+})
 window.addEventListener('beforeunload', (e) => {
   if (changed) {
     e.preventDefault()
@@ -1325,7 +1582,7 @@ function route() {
 document.addEventListener(
   'keydown',
   guard(async (e) => {
-    if (publicView || !me || $('#modal').open || !(e.metaKey || e.ctrlKey))
+    if (publicView || !me || $('dialog[open]') || !(e.metaKey || e.ctrlKey))
       return
     if (e.key === 's' && doc) {
       e.preventDefault()
@@ -1334,8 +1591,7 @@ document.addEventListener(
     if (e.key === 'k') {
       e.preventDefault()
       if (mode === 'visual' && editor?.view?.hasFocus()) return editor.link()
-      await home()
-      $('#finder input').focus()
+      searchAll()
     }
   }),
 )

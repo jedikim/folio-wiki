@@ -1,6 +1,9 @@
 import {
   createIcons,
   createElement,
+  LockKeyhole,
+  Tag,
+  Delete,
   ChevronsDownUp,
   ChevronsUpDown,
   Palette,
@@ -71,6 +74,9 @@ import {
   ExternalLink,
 } from 'lucide'
 const icons = {
+  LockKeyhole,
+  Tag,
+  Delete,
   ChevronsDownUp,
   ChevronsUpDown,
   Palette,
