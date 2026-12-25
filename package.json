@@ -1,6 +1,6 @@
 {
   "name": "folio-wiki",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -14,9 +14,11 @@
     "test:all": "playwright test --browser=all",
     "verify:live": "node --env-file=.env.admin --env-file=.env.mcp ops/verify.mjs",
     "verify:boards": "node --env-file=.env.admin --env-file=.env.mcp ops/verify-boards.mjs",
-    "verify:reviews": "node --env-file=.env.admin --env-file=.env.mcp ops/verify-reviews.mjs"
+    "verify:reviews": "node --env-file=.env.admin --env-file=.env.mcp ops/verify-reviews.mjs",
+    "verify:mentions": "node --env-file=.env.admin --env-file=.env.mcp ops/verify-mentions.mjs"
   },
   "dependencies": {
+    "mdast-util-from-markdown": "^2.1.0",
     "mime-types": "^3.0.2",
     "parse5": "^8.1.1",
     "ws": "^8.23.4",

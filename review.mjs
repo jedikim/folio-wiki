@@ -1,3 +1,4 @@
+import { annotateSource, mentions } from './cc.mjs'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 
@@ -35,6 +36,19 @@ export function review({
       message TEXT NOT NULL, anchor TEXT, revision INTEGER,
       created INTEGER, edited INTEGER, resolved TEXT
     );
+    CREATE TABLE IF NOT EXISTS md_annotated (
+      doc TEXT PRIMARY KEY REFERENCES docs ON DELETE CASCADE,
+      entry TEXT NOT NULL, source TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS md_notifications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      recipient TEXT NOT NULL REFERENCES users ON DELETE CASCADE,
+      comment TEXT NOT NULL REFERENCES md_comments ON DELETE CASCADE,
+      reason TEXT NOT NULL, created INTEGER NOT NULL, seen INTEGER NOT NULL DEFAULT 0,
+      UNIQUE(recipient,comment)
+    );
+    CREATE INDEX IF NOT EXISTS md_inbox ON md_notifications(recipient,seen,id);
+    CREATE INDEX IF NOT EXISTS md_notification_comment ON md_notifications(comment);
     CREATE INDEX IF NOT EXISTS md_discussion ON md_comments(doc,created);
     CREATE INDEX IF NOT EXISTS md_replies ON md_comments(parent);
   `)
@@ -149,6 +163,7 @@ export function review({
         d.id,
       )
       snapshot(getDoc(d.id), 'restore', [], rev)
+      refreshSource(d.id)
     })
     return {}
   }
@@ -160,6 +175,8 @@ export function review({
       before: z.string().max(64),
       after: z.string().max(64),
       offset: z.number().int().nonnegative(),
+      matches: z.number().int().positive().max(10000).optional(),
+      ordinal: z.number().int().positive().max(10000).optional(),
     })
     .strict()
   const action = z.discriminatedUnion('action', [
@@ -178,11 +195,94 @@ export function review({
     z.object({ action: z.literal('edit'), id: uuid, message }).strict(),
     z.object({ action: z.literal('delete'), id: uuid }).strict(),
   ])
+  const members = () =>
+    all('SELECT name FROM users ORDER BY name').map((r) => r.name)
   function comments(d) {
+    const users = new Set(members())
     return all(
       'SELECT * FROM md_comments WHERE doc=? ORDER BY created,rowid',
       d.id,
-    ).map((row) => ({ ...row, anchor: JSON.parse(row.anchor) }))
+    ).map((row) => ({
+      ...row,
+      anchor: JSON.parse(row.anchor),
+      mentions: mentions(row.message, users),
+    }))
+  }
+  function refreshSource(id, rows) {
+    if (!rows && !one('SELECT 1 FROM md_comments WHERE doc=? LIMIT 1', id)) {
+      run('DELETE FROM md_annotated WHERE doc=?', id)
+      return
+    }
+    const d = getDoc(id)
+    const entry = one(
+      'SELECT content FROM files WHERE doc=? AND path=?',
+      id,
+      d.entry,
+    )
+    const raw = Buffer.from(entry.content ?? []).toString('utf8')
+    const notes = rows ?? comments(d)
+    if (notes.length) {
+      const source = annotateSource(raw, notes)
+      run(
+        'INSERT OR REPLACE INTO md_annotated(doc,entry,source) VALUES(?,?,?)',
+        id,
+        d.entry,
+        source,
+      )
+      return source
+    }
+    run('DELETE FROM md_annotated WHERE doc=?', id)
+    return raw
+  }
+  function notify(d, id, name, message, parent, old) {
+    const users = new Set(members())
+    const targets = new Map()
+    if (old === undefined) {
+      targets.set(d.owner, 'comment')
+      if (parent) targets.set(parent.author, 'reply')
+    }
+    const prior = new Set(mentions(old || '', users))
+    for (const target of mentions(message, users))
+      if (!prior.has(target)) targets.set(target, 'mention')
+    targets.delete(name)
+    for (const [target, reason] of targets)
+      run(
+        'INSERT OR IGNORE INTO md_notifications(recipient,comment,reason,created) VALUES(?,?,?,?)',
+        target,
+        id,
+        reason,
+        Date.now(),
+      )
+  }
+  function inbox(user, method, body) {
+    check(user.kind === 'web', 403)
+    if (method === 'POST') {
+      const x = z
+        .union([
+          z.object({ id: z.number().int().positive() }).strict(),
+          z.object({ through: z.number().int().positive() }).strict(),
+        ])
+        .parse(body)
+      run(
+        x.id
+          ? 'UPDATE md_notifications SET seen=1 WHERE recipient=? AND id=?'
+          : 'UPDATE md_notifications SET seen=1 WHERE recipient=? AND id<=?',
+        user.name,
+        x.id ?? x.through,
+      )
+    } else check(method === 'GET', 405)
+    const rows = all(
+      `SELECT n.id,n.comment,n.reason,n.seen,n.created,c.author,c.doc,
+      substr(c.message,1,180) AS message,d.title FROM md_notifications n
+      JOIN md_comments c ON c.id=n.comment JOIN docs d ON d.id=c.doc
+      WHERE n.recipient=? ORDER BY n.seen,n.id DESC LIMIT 100`,
+      user.name,
+    )
+    const counts = one(
+      'SELECT count(*) AS unread FROM md_notifications WHERE recipient=? AND seen=0',
+      user.name,
+    )
+    return { ...counts, rows }
   }
   function annotate(d, name, input) {
     const x = action.parse(input)
@@ -197,17 +297,28 @@ export function review({
         item.id,
       )
     } else if (x.action === 'add' || x.action === 'reply') {
-      if (item)
-        check(!item.parent && !item.resolved, 409, '이미 해결된 댓글입니다.')
-      else
+      if (item) {
+        let parent = item,
+          depth = 1
+        while (parent.parent) {
+          parent = one(
+            'SELECT parent,resolved FROM md_comments WHERE doc=? AND id=?',
+            d.id,
+            parent.parent,
+          )
+          check(parent && ++depth < 20, 400, '답글은 20단계까지 가능합니다.')
+        }
+        check(!parent.resolved, 409, '이미 해결된 댓글입니다.')
+      } else
         check(
           x.revision === d.revision,
           409,
           '문서가 변경됐습니다. 새로고침 후 다시 시도하세요.',
         )
+      const id = randomUUID()
       run(
         'INSERT INTO md_comments VALUES(?,?,?,?,?,?,?,?,NULL,NULL)',
-        randomUUID(),
+        id,
         d.id,
         item?.id ?? null,
         name,
@@ -216,6 +327,7 @@ export function review({
         d.revision,
         Date.now(),
       )
+      notify(d, id, name, x.message, item)
     } else {
       check(item.author === name && item.message, 403)
       if (x.action === 'edit') {
@@ -225,31 +337,44 @@ export function review({
           Date.now(),
           item.id,
         )
-      } else if (
-        !item.parent &&
-        one('SELECT 1 FROM md_comments WHERE parent=?', item.id)
-      ) {
-        // Deleting the opening message must not delete other people's replies.
-        run("UPDATE md_comments SET message='',anchor=NULL WHERE id=?", item.id)
+        notify(d, item.id, name, x.message, null, item.message)
       } else {
-        run('DELETE FROM md_comments WHERE id=?', item.id)
-        if (item.parent)
-          run(
-            "DELETE FROM md_comments WHERE id=? AND message='' AND NOT EXISTS(SELECT 1 FROM md_comments WHERE parent=?)",
-            item.parent,
-            item.parent,
-          )
+        run('DELETE FROM md_notifications WHERE comment=?', item.id)
+        run("UPDATE md_comments SET message='' WHERE id=?", item.id)
+        let current = item
+        while (
+          current &&
+          !one('SELECT 1 FROM md_comments WHERE parent=?', current.id)
+        ) {
+          run('DELETE FROM md_comments WHERE id=?', current.id)
+          current =
+            current.parent &&
+            one(
+              "SELECT * FROM md_comments WHERE id=? AND message=''",
+              current.parent,
+            )
+        }
       }
     }
-    return comments(d)
+    const rows = comments(d)
+    refreshSource(d.id, rows)
+    return rows
   }
   function route([, id, resource, num], user, method, body) {
     const d = getDoc(id)
     check(d.kind === 'md', 404)
     check(user.kind === 'web', 403)
+    if (resource === 'source' && !num && method === 'GET') {
+      const saved = one('SELECT source FROM md_annotated WHERE doc=?', d.id)
+      return {
+        entry: d.entry,
+        source: saved?.source ?? refreshSource(d.id, comments(d)),
+      }
+    }
     if (resource === 'comments' && !num) {
       if (method === 'GET') return comments(d)
-      if (method === 'POST') return annotate(d, user.name, body)
+      if (method === 'POST')
+        return transaction(() => annotate(d, user.name, body))
     }
     if (resource === 'versions') {
       check(d.owner === user.name, 403)
@@ -266,5 +391,5 @@ export function review({
     }
     check(false, 405)
   }
-  return { baseline, snapshot, route }
+  return { baseline, snapshot, route, refreshSource, inbox, members }
 }

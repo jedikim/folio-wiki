@@ -1,5 +1,7 @@
+import { anchorOffset, occurrence } from '../anchors.mjs'
+import { mentionMenu } from './inbox'
 import { diffLines } from 'diff'
-import { $, el, btn, guard, refresh, toast } from './ui'
+import { $, el, btn, guard, refresh, toast, modal } from './ui'
 import { t, lang } from './i18n'
 import './review.css'
 
@@ -29,6 +31,7 @@ function captureQuote(root) {
     anchor: {
       quote,
       offset,
+      ...occurrence(content, quote, offset),
       before: content.slice(Math.max(0, offset - 48), offset),
       after: content.slice(end, end + 48),
     },
@@ -38,23 +41,8 @@ function captureQuote(root) {
 // to an arbitrary occurrence if a paragraph was removed or split.
 function locate(root, anchor, sameVersion) {
   if (!anchor) return
-  const { quote, offset, before, after } = anchor
-  const text = root.textContent
-  let start = -1
-  if (sameVersion && text.startsWith(quote, offset)) start = offset
-  else {
-    for (const [prefix, suffix] of [
-      [before, after],
-      ['', ''],
-    ]) {
-      const pattern = prefix + quote + suffix
-      const at = text.indexOf(pattern)
-      if (at >= 0 && text.indexOf(pattern, at + 1) === -1) {
-        start = at + prefix.length
-        break
-      }
-    }
-  }
+  const { quote } = anchor
+  const start = anchorOffset(root.textContent, anchor, sameVersion)
   if (start < 0) return
   const range = document.createRange()
   const nodes = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
@@ -185,7 +173,25 @@ export function reviewPage({ doc, me, api, root, reopen }) {
   const listeners = { signal: abort.signal }
   toggle.append(count)
   add.hidden = panel.hidden = true
-  panel.append(row(heading, close), tabs, rail, compose)
+  const annotated = btn(
+    t('주석 포함 원문'),
+    'code-xml',
+    async () => {
+      const data = await api(base + 'source')
+      if (dead) return
+      const box = modal(t('주석 포함 원문'))
+      $('#modal').classList.add('cc-view')
+      box.append(
+        el(
+          'small',
+          t('팀 전용 · 다운로드와 공개 링크에는 댓글이 포함되지 않습니다.'),
+        ),
+        el('pre', data.source, 'review-code cc-source'),
+      )
+    },
+    'plain',
+  )
+  panel.append(row(heading, annotated, close), tabs, rail, compose)
   textarea.maxLength = 4000
   textarea.rows = 3
   textarea.placeholder = t('팀원에게 댓글 남기기')
@@ -197,6 +203,8 @@ export function reviewPage({ doc, me, api, root, reopen }) {
     }
   }
   compose.append(context, textarea, row(badge, submit))
+  mentionMenu(textarea, api, abort.signal)
+  textarea.placeholder = t('댓글 작성 · @아이디로 멘션')
   $('#app').append(panel, add)
   if (mine) $('#relations').prepend(history)
   $('#relations').prepend(toggle)
@@ -322,7 +330,7 @@ export function reviewPage({ doc, me, api, root, reopen }) {
       if (body.action === 'add') rail.scrollTop = rail.scrollHeight
       else if (body.action === 'reply')
         rail
-          .querySelector('[data-thread="' + body.id + '"]')
+          .querySelector('[data-comment="' + body.id + '"]')
           ?.scrollIntoView({ block: 'nearest' })
     } finally {
       submit.disabled = textarea.disabled = false
@@ -378,7 +386,32 @@ export function reviewPage({ doc, me, api, root, reopen }) {
         ),
       )
     }
-    card.append(line, el('p', i.message || t('삭제된 댓글입니다.')))
+    const text = el('p')
+    let last = 0
+    for (const m of i.message.matchAll(
+      /(?:^|[^a-zA-Z0-9_@.+-])@([a-zA-Z0-9_-]{1,32})(?![a-zA-Z0-9_-])/g,
+    )) {
+      if (!i.mentions?.includes(m[1])) continue
+      const index = m.index + m[0].indexOf('@')
+      text.append(
+        i.message.slice(last, index),
+        el('mark', '@' + m[1], 'mention'),
+      )
+      last = index + m[1].length + 1
+    }
+    text.append(i.message ? i.message.slice(last) : t('삭제된 댓글입니다.'))
+    card.dataset.comment = i.id
+    card.append(line, text)
+    if (i.parent && !done) {
+      card.append(
+        btn(
+          t('답글'),
+          'reply',
+          () => start({ action: 'reply', id: i.id }),
+          'plain reply-child',
+        ),
+      )
+    }
     return card
   }
   function draw() {
@@ -424,7 +457,16 @@ export function reviewPage({ doc, me, api, root, reopen }) {
           thread.append(el('small', t('원문 위치를 찾을 수 없습니다.')))
       }
       thread.append(note(i))
-      for (const child of children.get(i.id) || []) thread.append(note(child))
+      function replies(parent, depth) {
+        for (const child of children.get(parent.id) || []) {
+          const item = note(child)
+          item.style.marginLeft = Math.min(4, depth - 1) * 12 + 'px'
+          if (depth > 1)
+            item.prepend(el('small', '↳ ' + parent.author, 'reply-to'))
+          thread.append(item)
+          replies(child, depth + 1)
+        }
+      }
       const buttons = row()
       if (!done)
         buttons.append(
@@ -448,6 +490,7 @@ export function reviewPage({ doc, me, api, root, reopen }) {
           ),
         )
       thread.append(buttons)
+      replies(i, 1)
       rail.append(thread)
     }
     if (!rail.childElementCount)
@@ -577,7 +620,7 @@ export function reviewPage({ doc, me, api, root, reopen }) {
     heading.textContent = mode === 'comments' ? t('댓글') : t('버전 기록')
     panel.setAttribute('aria-label', heading.textContent)
     rail.replaceChildren()
-    tabs.hidden = compose.hidden = mode !== 'comments'
+    annotated.hidden = tabs.hidden = compose.hidden = mode !== 'comments'
     if (mode === 'comments') {
       draw()
       guard(load)()
@@ -589,7 +632,25 @@ export function reviewPage({ doc, me, api, root, reopen }) {
       load().catch(() => {})
   }, 4000)
   guard(load)()
-  return () => {
+  async function focusComment(id) {
+    if (mode !== 'comments') show('comments')
+    await load()
+    if (dead) return false
+    let item = items.find((i) => i.id === id)
+    if (!item) {
+      toast(t('삭제된 댓글입니다.'))
+      return true
+    }
+    while (item.parent) item = items.find((i) => i.id === item.parent)
+    done = !!item.resolved
+    draw()
+    if (innerWidth > 1100) jump(item.id)
+    const card = rail.querySelector('[data-comment="' + id + '"]')
+    card?.classList.add('current-note')
+    card?.scrollIntoView({ block: 'nearest' })
+    return true
+  }
+  const dispose = () => {
     dead = true
     abort.abort()
     panel.remove()
@@ -599,4 +660,6 @@ export function reviewPage({ doc, me, api, root, reopen }) {
     CSS.highlights?.delete('folio-comments')
     CSS.highlights?.delete('folio-active')
   }
+  dispose.focusComment = focusComment
+  return dispose
 }

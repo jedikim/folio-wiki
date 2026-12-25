@@ -417,5 +417,35 @@
   "문서가 변경됐습니다. 새로고침 후 다시 시도하세요.": [
     "The page has changed. Refresh and try again.",
     "The page has changed. Refresh and try again."
+  ],
+  "알림": ["Notifications", "Notifications"],
+  "모두 읽음": ["Mark all as read", "Mark all as read"],
+  "주석 포함 원문": ["Annotated Markdown", "Annotated Markdown"],
+  "팀 전용 · 다운로드와 공개 링크에는 댓글이 포함되지 않습니다.": [
+    "Team only · Comments are omitted from downloads and public links.",
+    "Team only · Comments are omitted from downloads and public links."
+  ],
+  "댓글 작성 · @아이디로 멘션": [
+    "Comment · Mention with @username",
+    "Comment · Mention with @username"
+  ],
+  "내 문서에 댓글을 달았습니다": [
+    "Commented on your page",
+    "Commented on your page"
+  ],
+  "내 댓글에 답글을 달았습니다": [
+    "Replied to your comment",
+    "Replied to your comment"
+  ],
+  "회원님을 멘션했습니다": ["Mentioned you", "Mentioned you"],
+  "읽지 않음": ["Unread", "Unread"],
+  "새 알림이 없습니다.": ["No notifications yet.", "No notifications yet."],
+  "답글은 20단계까지 가능합니다.": [
+    "Replies are limited to 20 levels.",
+    "Replies are limited to 20 levels."
+  ],
+  "손상된 CC 주석을 확인하세요.": [
+    "Check the damaged CC annotation.",
+    "Check the damaged CC annotation."
   ]
 }

@@ -10,6 +10,8 @@ with tarfile.open(fileobj=archive, mode="w:gz") as tar:
         "server.mjs",
         "boards.mjs",
         "review.mjs",
+        "cc.mjs",
+        "anchors.mjs",
         "site.mjs",
         "dist",
     ]:

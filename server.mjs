@@ -1,3 +1,4 @@
+import { stripPrivate } from './cc.mjs'
 import { review } from './review.mjs'
 import { boards, emptyScene } from './boards.mjs'
 import { mount } from './site.mjs'
@@ -226,7 +227,9 @@ function save(d, input, user) {
         'INSERT OR REPLACE INTO files VALUES(?,?,?)',
         id,
         f.path,
-        Buffer.from(f.base64, 'base64'),
+        kind === 'md' && /\.(md|markdown)$/i.test(f.path)
+          ? stripPrivate(Buffer.from(f.base64, 'base64'), check)
+          : Buffer.from(f.base64, 'base64'),
       )
     const counts = one(
       'SELECT count(*) AS n,sum(length(content)) AS bytes FROM files WHERE doc=?',
@@ -242,12 +245,14 @@ function save(d, input, user) {
       400,
       '시작 파일이 필요합니다.',
     )
-    if (kind === 'md')
+    if (kind === 'md') {
+      reviews.refreshSource(id)
       reviews.snapshot(
         getDoc(id),
         user.kind,
         patch.files.map((f) => f.path),
       )
+    }
   })
   return describe(getDoc(id), user)
 }
@@ -365,8 +370,11 @@ function api(path, method, body, token) {
     })
     return {}
   }
+  if (path === 'notifications') return reviews.inbox(user, method, body)
+  if (path === 'mentions' && method === 'GET' && kind === 'web')
+    return reviews.members()
   const reviewRoute =
-    /^review\/([a-f0-9-]+)\/(comments|versions)(?:\/(\d+))?$/.exec(path)
+    /^review\/([a-f0-9-]+)\/(comments|versions|source)(?:\/(\d+))?$/.exec(path)
   if (reviewRoute) return reviews.route(reviewRoute, user, method, body)
   const boardRoute = /^boards\/([a-f0-9-]+)\/settings$/.exec(path)
   if (boardRoute && ['GET', 'POST'].includes(method))

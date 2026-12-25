@@ -1,3 +1,4 @@
+import { inbox } from './inbox'
 import { reviewPage } from './review'
 import { boardPage } from './whiteboard'
 import { t, lang } from './i18n'
@@ -602,6 +603,7 @@ async function open(id, push = true) {
   clear()
   if (push && !publicView) history.pushState({}, '', '/d/' + id)
   await display(data, false)
+  return true
 }
 async function display(data, edit) {
   doc = data
@@ -1057,6 +1059,12 @@ guard(async () => {
       return
     }
     me = await api('me')
+    inbox(api, async (id, comment) => {
+      if (doc?.id !== id || !removeReview) {
+        if (!(await open(id))) return false
+      }
+      return await removeReview?.focusComment(comment)
+    })
     $('#who').textContent = me.name
     $('#avatar').textContent = me.name[0].toUpperCase()
     $('#workspace').hidden = false
