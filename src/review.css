@@ -1,8 +1,8 @@
-::highlight(folio-comments) {
+::highlight(wikicrew-comments) {
   background-color: #fff0ac;
   color: #443407;
 }
-::highlight(folio-active) {
+::highlight(wikicrew-active) {
   background-color: #fcd14a;
   color: #372804;
 }

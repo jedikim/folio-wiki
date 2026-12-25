@@ -353,7 +353,7 @@ export function reviewPage({ doc, me, api, root, reopen }) {
     if (rect.top < 80 || rect.bottom > innerHeight)
       window.scrollBy(0, rect.top - innerHeight / 3)
     if (CSS.highlights && window.Highlight)
-      CSS.highlights.set('folio-active', new Highlight(range))
+      CSS.highlights.set('wikicrew-active', new Highlight(range))
     else {
       getSelection().removeAllRanges()
       getSelection().addRange(range)
@@ -523,8 +523,8 @@ export function reviewPage({ doc, me, api, root, reopen }) {
       }
     count.textContent = total || ''
     if (CSS.highlights && window.Highlight) {
-      CSS.highlights.delete('folio-active')
-      CSS.highlights.set('folio-comments', new Highlight(...ranges.values()))
+      CSS.highlights.delete('wikicrew-active')
+      CSS.highlights.set('wikicrew-comments', new Highlight(...ranges.values()))
     }
     draw()
   }
@@ -608,7 +608,7 @@ export function reviewPage({ doc, me, api, root, reopen }) {
     refresh()
   }
   function show(next) {
-    CSS.highlights?.delete('folio-active')
+    CSS.highlights?.delete('wikicrew-active')
     mode = next === mode ? '' : next
     const key = ++serial
     panel.hidden = !mode
@@ -657,8 +657,8 @@ export function reviewPage({ doc, me, api, root, reopen }) {
     add.remove()
     clearInterval(poll)
     $('#desk').classList.remove('review-open')
-    CSS.highlights?.delete('folio-comments')
-    CSS.highlights?.delete('folio-active')
+    CSS.highlights?.delete('wikicrew-comments')
+    CSS.highlights?.delete('wikicrew-active')
   }
   dispose.focusComment = focusComment
   return dispose

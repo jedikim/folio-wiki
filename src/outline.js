@@ -16,7 +16,7 @@ function hierarchy(items, fold = false) {
   while (stack.length) {
     const next = stack.pop()
     result.push(next)
-    if (fold && collapsed.has(next.doc.id)) continue
+    if (fold && fold.has(next.doc.id)) continue
     for (const doc of groups.get(next.doc.id) || [])
       stack.push({ doc, depth: next.depth + 1 })
   }
@@ -113,7 +113,7 @@ export function outline({ docs, me, open, api, reload, create }) {
           subset.sort(
             (a, b) => a.position - b.position || a.id.localeCompare(b.id),
           ),
-          true,
+          collapsed,
         )
       : subset.map((doc) => ({ doc, depth: 0 }))) {
       const line = el('div', null, 'page-row')
@@ -171,7 +171,7 @@ export function outline({ docs, me, open, api, reload, create }) {
           row.draggable = true
           row.ondragstart = (e) => {
             dragged = d
-            e.dataTransfer.setData('application/x-folio-page', d.id)
+            e.dataTransfer.setData('application/x-wikicrew-page', d.id)
             e.dataTransfer.effectAllowed = 'move'
           }
           row.ondragend = () => {
@@ -193,7 +193,7 @@ export function outline({ docs, me, open, api, reload, create }) {
           if (
             !pos ||
             !dragged ||
-            !e.dataTransfer.types.includes('application/x-folio-page')
+            !e.dataTransfer.types.includes('application/x-wikicrew-page')
           )
             return
           e.preventDefault()
@@ -234,5 +234,112 @@ export function outline({ docs, me, open, api, reload, create }) {
       editor.insertLink(target.title, location.origin + '/d/' + target.id)
     })
   }
-  return { rows, relations, link }
+  function tree(active, kindIcon, reveal = false) {
+    const key = 'wikicrew-tree:' + me.name
+    const tools = $('#tree-tools'),
+      pages = $('#tree-pages')
+    let state
+    try {
+      state = JSON.parse(localStorage.getItem(key))
+    } catch {}
+    let hidden = !!state?.hidden
+    const parents = new Set(docs.map((d) => d.parent).filter(Boolean))
+    const folded = new Set(
+      Array.isArray(state?.folded)
+        ? state.folded.filter((id) => parents.has(id))
+        : [],
+    )
+    if (reveal) {
+      let parent = byId.get(active)?.parent
+      while (parent) {
+        folded.delete(parent)
+        parent = byId.get(parent)?.parent
+      }
+    }
+    function draw(focus) {
+      localStorage.setItem(key, JSON.stringify({ hidden, folded: [...folded] }))
+      const toggle = btn(
+        t('문서 트리'),
+        'chevron-right',
+        () => {
+          hidden = !hidden
+          draw('toggle')
+        },
+        'plain',
+      )
+      toggle.id = 'tree-toggle'
+      toggle.setAttribute('aria-expanded', String(!hidden))
+      toggle.setAttribute('aria-controls', 'tree-pages')
+      const all = (expand) => {
+        hidden = false
+        folded.clear()
+        if (!expand) for (const id of parents) folded.add(id)
+        draw(expand ? 'expand' : 'collapse')
+      }
+      const expand = btn(
+        t('모두 펼치기'),
+        'chevrons-up-down',
+        () => all(true),
+        'plain',
+        true,
+      )
+      const collapse = btn(
+        t('모두 접기'),
+        'chevrons-down-up',
+        () => all(false),
+        'plain',
+        true,
+      )
+      tools.replaceChildren(toggle, expand, collapse)
+      $('#page-tree').classList.toggle('folded', hidden)
+      pages.hidden = hidden
+      const fragment = document.createDocumentFragment()
+      let target = { toggle, expand, collapse }[focus]
+      if (!hidden)
+        for (const { doc: d, depth } of hierarchy(sorted, folded)) {
+          const line = el('div', null, 'tree-row')
+          line.style.setProperty('--depth', depth)
+          line.dataset.depth = depth
+          const label = btn(
+            d.title,
+            kindIcon(d),
+            () => open(d.id),
+            'plain tree-link',
+          )
+          label.dataset.page = d.id
+          if (active === d.id) label.setAttribute('aria-current', 'page')
+          if (parents.has(d.id)) {
+            const shut = folded.has(d.id)
+            const arrow = btn(
+              shut ? t('하위 문서 펼치기') : t('하위 문서 접기'),
+              'chevron-right',
+              () => {
+                if (shut) folded.delete(d.id)
+                else folded.add(d.id)
+                draw(d.id)
+              },
+              'plain tree-arrow',
+              true,
+            )
+            arrow.dataset.treeFold = d.id
+            arrow.setAttribute('aria-label', arrow.title + ' · ' + d.title)
+            arrow.setAttribute('aria-expanded', String(!shut))
+            if (focus === d.id) target = arrow
+            line.append(arrow)
+          } else line.append(el('span'))
+          line.append(label)
+          fragment.append(line)
+        }
+      if (!docs.length) fragment.append(el('small', t('아직 문서가 없습니다')))
+      pages.replaceChildren(fragment)
+      refresh()
+      target?.focus({ preventScroll: true })
+      if (reveal && !focus)
+        pages
+          .querySelector('[aria-current]')
+          ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    }
+    draw()
+  }
+  return { rows, relations, link, tree }
 }

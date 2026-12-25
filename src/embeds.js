@@ -6,7 +6,7 @@ import { el, btn, pick, refresh, toast } from './ui'
 import { t } from './i18n'
 import { draw } from './draw'
 
-import { diagram } from './diagram'
+import { diagram, styleDiagram } from './diagram'
 
 function formula(container) {
   let current
@@ -102,6 +102,27 @@ export function fence(node, view, getPos) {
         'plain',
       )
       toggle.setAttribute('aria-expanded', 'false')
+      if (key === 'mermaid')
+        tools.append(
+          btn(
+            t('스타일'),
+            'palette',
+            () =>
+              styleDiagram(node.textContent, (value) => {
+                const pos = getPos()
+                if (pos == null) return
+                view.dispatch(
+                  closeHistory(view.state.tr).insertText(
+                    value,
+                    pos + 1,
+                    pos + 1 + node.content.size,
+                  ),
+                )
+                view.focus()
+              }),
+            'plain style-diagram',
+          ),
+        )
       tools.append(toggle)
       if (mounted?.expand)
         tools.append(

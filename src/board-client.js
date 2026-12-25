@@ -11,14 +11,14 @@ import './board.css'
 const params = new URLSearchParams(location.search)
 const id = params.get('id')
 const preview = params.has('preview')
-const lang = localStorage.folioLanguage === 'en' ? 'en' : 'ko'
-const token = localStorage.folio
+const lang = localStorage.wikicrewLanguage === 'en' ? 'en' : 'ko'
+const token = localStorage.wikicrew
 document.documentElement.lang = lang
 document.body.classList.toggle('preview', preview)
 const root = createRoot(document.querySelector('#canvas'))
 const notice = document.querySelector('#notice')
 const post = (data) =>
-  parent.postMessage({ folioBoard: id, ...data }, location.origin)
+  parent.postMessage({ wikicrewBoard: id, ...data }, location.origin)
 const text = (ko, en) => (lang === 'en' ? en : ko)
 let api,
   ws,
@@ -213,7 +213,7 @@ function start(msg) {
   board = msg.board
   peers.clear()
   if (!draftKey && write) {
-    draftKey = 'folio-draft:' + account + ':' + id
+    draftKey = 'wikicrew-draft:' + account + ':' + id
     try {
       const draft = JSON.parse(sessionStorage.getItem(draftKey))
       if (draft) {
@@ -435,7 +435,7 @@ function connect() {
     ready = false
     flight = null
     remember()
-    if (e.code === 4401 || e.code === 4404 || localStorage.folio !== token) {
+    if (e.code === 4401 || e.code === 4404 || localStorage.wikicrew !== token) {
       stopped = true
       root.unmount()
       const missing = e.code === 4404
@@ -471,7 +471,7 @@ window.addEventListener('pageshow', (e) => {
   }
 })
 window.addEventListener('storage', (e) => {
-  if (e.key === 'folio' && localStorage.folio !== token) ws?.close(4401)
+  if (e.key === 'wikicrew' && localStorage.wikicrew !== token) ws?.close(4401)
 })
 window.addEventListener('message', (e) => {
   if (e.source !== parent || e.origin !== location.origin) return

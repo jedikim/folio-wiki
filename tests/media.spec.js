@@ -35,16 +35,18 @@ test('mobile media upload, Markdown export, round trip and public video seeking'
     await p.click('#tools button[title=' + label + ']')
     await (await picker).setFiles({ name, mimeType, buffer })
     await expect(
-      p.locator('.folio-md ' + (label === '이미지' ? 'img[src]' : 'video')),
+      p.locator('.wikicrew-md ' + (label === '이미지' ? 'img[src]' : 'video')),
     ).toBeVisible()
   }
   await p.click('#actions [title="저장"]')
   await p.waitForSelector('#actions [title="편집"]')
   await expect
-    .poll(() => p.locator('.folio-md img[src]').evaluate((i) => i.naturalWidth))
+    .poll(() =>
+      p.locator('.wikicrew-md img[src]').evaluate((i) => i.naturalWidth),
+    )
     .toBe(1)
   await expect
-    .poll(() => p.locator('.folio-md video').evaluate((i) => i.duration))
+    .poll(() => p.locator('.wikicrew-md video').evaluate((i) => i.duration))
     .toBeGreaterThan(0)
   await p.click('#actions [title="파일 및 내보내기"]')
   const pending = p.waitForEvent('download')
@@ -59,7 +61,7 @@ test('mobile media upload, Markdown export, round trip and public video seeking'
   const url = await p.locator('dialog input').inputValue()
   const guest = await browser.newPage()
   await guest.goto(url)
-  const src = await guest.locator('.folio-md video').evaluate((x) => x.src)
+  const src = await guest.locator('.wikicrew-md video').evaluate((x) => x.src)
   const r = await guest.request.get(src, { headers: { Range: 'bytes=1-5' } })
   expect(r.status()).toBe(206)
   expect(await r.body()).toEqual(mp4.subarray(1, 6))
@@ -72,7 +74,7 @@ test('mobile HTML folder, nested styles/scripts and editing a child file', async
 }) => {
   await p.setViewportSize({ width: 390, height: 800 })
   await signIn(p)
-  const root = mkdtempSync(tmpdir() + '/folio-demo-')
+  const root = mkdtempSync(tmpdir() + '/wikicrew-demo-')
   mkdirSync(root + '/assets')
   writeFileSync(
     root + '/index.html',
@@ -110,7 +112,7 @@ test('root URLs, nested modules, dynamic images and browser event handling', asy
   page: p,
 }) => {
   await signIn(p)
-  const root = mkdtempSync(tmpdir() + '/folio-structure-')
+  const root = mkdtempSync(tmpdir() + '/wikicrew-structure-')
   for (const sub of ['js/lib', 'data', 'assets/icons', 'pages', 'styles'])
     mkdirSync(root + '/' + sub, { recursive: true })
   const files = {
@@ -185,7 +187,7 @@ test('replace an image, caption it and remove the embed from its own toolbar', a
   await signIn(p)
   await p.click('#library .create')
   await p.click('dialog [title=Markdown]')
-  const media = p.locator('.folio-md .media-block')
+  const media = p.locator('.wikicrew-md .media-block')
   const add = async (button, w) => {
     const pick = p.waitForEvent('filechooser')
     await button.click()

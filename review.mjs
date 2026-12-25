@@ -1,4 +1,4 @@
-import { annotateSource, mentions } from './cc.mjs'
+import { annotateSource, mentions, positions } from './cc.mjs'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 
@@ -12,6 +12,7 @@ export function review({
   transaction,
   hash,
   getDoc,
+  save,
 }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS md_versions (
@@ -284,7 +285,8 @@ export function review({
     )
     return { ...counts, rows }
   }
-  function annotate(d, name, input) {
+  function annotate(d, name, input, single = false) {
+    let created
     const x = action.parse(input)
     const item =
       x.id && one('SELECT * FROM md_comments WHERE doc=? AND id=?', d.id, x.id)
@@ -316,6 +318,7 @@ export function review({
           '문서가 변경됐습니다. 새로고침 후 다시 시도하세요.',
         )
       const id = randomUUID()
+      created = id
       run(
         'INSERT INTO md_comments VALUES(?,?,?,?,?,?,?,?,NULL,NULL)',
         id,
@@ -358,11 +361,131 @@ export function review({
     }
     const rows = comments(d)
     refreshSource(d.id, rows)
-    return rows
+    return single ? rows.find((r) => r.id === created) : rows
+  }
+  const editPassage = z
+    .object({
+      commentId: uuid,
+      revision: z.number().int().positive(),
+      expected: z.string().min(1).max(1000),
+      replacement: z.string().min(1).max(1000),
+    })
+    .strict()
+
+  function feedback(d, user, method, body, page) {
+    const writing = method === 'POST'
+    check(method === 'GET' || (writing && !page), 405)
+    if (writing) check(user.name === d.owner, 403)
+    const edit = writing && editPassage.parse(body)
+    if (writing)
+      check(
+        edit.revision === d.revision,
+        409,
+        'Reload comments. Document revision changed.',
+      )
+    const rows = comments(d)
+    const roots = new Map()
+    for (const row of rows)
+      roots.set(row.id, row.parent ? roots.get(row.parent) : row)
+    const markdown = Buffer.from(
+      one('SELECT content FROM files WHERE doc=? AND path=?', d.id, d.entry)
+        .content,
+    ).toString('utf8')
+    const locate = rows.some((r) => r.anchor) ? positions(markdown) : null
+    if (!writing) {
+      const offset = Number(page || 0)
+      const items = rows.slice(offset, offset + 25).map((row) => {
+        const root = roots.get(row.id)
+        const match = !row.parent && row.anchor ? locate(row.anchor) : null
+        return {
+          ...row,
+          threadId: root.id,
+          resolved: root.resolved,
+          detached: !!row.anchor && !match,
+          range: match?.range ?? null,
+          canEditPassage: !!(
+            user.name === d.owner &&
+            !root.resolved &&
+            match?.range &&
+            row.message
+          ),
+        }
+      })
+      return {
+        id: d.id,
+        entry: d.entry,
+        revision: d.revision,
+        owner: d.owner,
+        comments: items,
+        total: rows.length,
+        nextOffset:
+          offset + items.length < rows.length ? offset + items.length : null,
+      }
+    }
+    const root = roots.get(edit.commentId)
+    check(root && rows.find((r) => r.id === edit.commentId)?.message, 404)
+    check(
+      root.message &&
+        !root.resolved &&
+        root.anchor &&
+        root.anchor.quote === edit.expected,
+      409,
+      'Check the open thread and its exact quote.',
+    )
+    const match = locate(root.anchor)
+    check(
+      match?.range,
+      409,
+      'Passage is detached, ambiguous or crosses formatting.',
+    )
+    const { start, end } = match.range
+    const replacement = edit.replacement
+    check(
+      replacement.trim() &&
+        replacement !== edit.expected &&
+        !replacement.includes('<!-- [CC]'),
+      400,
+    )
+    const next = markdown.slice(0, start) + replacement + markdown.slice(end)
+    const updated = match.reanchor(replacement)
+    check(
+      positions(next)(updated)?.range?.start === start,
+      409,
+      'Choose plain replacement text that preserves the anchor.',
+    )
+    const file = { path: d.entry, base64: Buffer.from(next).toString('base64') }
+    const result = save(d, { files: [file] }, user, () => {
+      run(
+        'UPDATE md_comments SET anchor=?,revision=? WHERE doc=? AND id=?',
+        JSON.stringify(updated),
+        d.revision + 1,
+        d.id,
+        root.id,
+      )
+    })
+    return {
+      id: d.id,
+      threadId: root.id,
+      revision: result.revision,
+      entry: d.entry,
+      quote: replacement,
+    }
   }
   function route([, id, resource, num], user, method, body) {
     const d = getDoc(id)
     check(d.kind === 'md', 404)
+    if (user.kind === 'mcp') {
+      if (resource === 'feedback') return feedback(d, user, method, body, num)
+      if (
+        resource === 'comments' &&
+        !num &&
+        method === 'POST' &&
+        body.action === 'reply'
+      ) {
+        return transaction(() => annotate(d, user.name, body, true))
+      }
+      check(false, 403)
+    }
     check(user.kind === 'web', 403)
     if (resource === 'source' && !num && method === 'GET') {
       const saved = one('SELECT source FROM md_annotated WHERE doc=?', d.id)

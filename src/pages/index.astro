@@ -4,7 +4,7 @@ import '../style.css'
 ---
 <StarlightPage frontmatter={{title:'팀 문서함', template:'splash',tableOfContents:false}}>
 <div id="app">
-<template id="brand"><span class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#134839" d="M3 5h26L19 15H3z"/><path fill="#27a77d" d="M3 17h18L11 27H3z"/><path fill="#72d2a9" d="M3 5v22l8-8V5z"/></svg>Folio</span></template>
+<template id="brand"><span class="brand"><img src="/favicon.svg" width="32" height="32" alt=""/>WikiCrew</span></template>
 <section id="login" hidden>
  <form id="signin">
   <div class="splash"><div class="row"><div data-brand></div><span class="language"></span></div>
@@ -38,7 +38,11 @@ import '../style.css'
   <button data-filter="board"><i data-lucide="presentation"></i>화이트보드</button>
   <button data-filter="html"><i data-lucide="panels-top-left"></i>HTML 사이트</button>
   </nav>
-  <small>최근 수정</small><div id="recent"></div>
+  <section id="page-tree" aria-label="문서 트리">
+   <div id="tree-tools"></div>
+   <div id="tree-pages"></div>
+  </section>
+  <details id="recent-group"><summary>최근 수정</summary><div id="recent"></div></details>
   <button id="settings" class="plain"><span id="avatar"></span><b id="who"></b><i data-lucide="settings-2"></i></button>
  </aside>
  <section id="desk">

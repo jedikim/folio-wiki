@@ -34,7 +34,7 @@ export async function checkMentions(
     await page.waitForSelector('#library')
     return {
       Authorization:
-        'Bearer ' + (await page.evaluate(() => localStorage.folio)),
+        'Bearer ' + (await page.evaluate(() => localStorage.wikicrew)),
     }
   }
   const note = (p) => p.locator('.review-panel textarea')
@@ -92,7 +92,7 @@ export async function checkMentions(
       await (await a.request.get(review + 'comments', { headers: h })).json()
     await b.goto('/d/' + id)
     await b
-      .locator('.folio-md strong')
+      .locator('.wikicrew-md strong')
       .first()
       .evaluate((node) => {
         const selection = getSelection()
@@ -146,7 +146,9 @@ export async function checkMentions(
     )
     const annotated = await raw()
     expect(annotated).toContain('이번 **출시일**<!-- [CC] ')
-    const cc = annotated.match(/<!-- \[CC\] (\{"folio":1,.*?\}) \[\/CC\] -->/)
+    const cc = annotated.match(
+      /<!-- \[CC\] (\{"wikicrew":1,.*?\}) \[\/CC\] -->/,
+    )
     const tree = JSON.parse(cc[1])
     expect(tree.replies[0].replies[0].mentions).toEqual([owner[0]])
     expect(tree.replies[0].replies[0].message.endsWith('-->')).toBeTruthy()

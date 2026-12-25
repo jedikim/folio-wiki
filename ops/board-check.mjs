@@ -1,5 +1,5 @@
 // Shared local and deployment checks. Each page has a different storage area,
-// network connection and real Folio login. Only remove documents created here.
+// network connection and real WikiCrew login. Only remove documents created here.
 import { expect } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 
@@ -55,7 +55,8 @@ export async function checkBoards(
     await p.click('#signin button')
     await p.waitForSelector('#library')
     return {
-      Authorization: 'Bearer ' + (await p.evaluate(() => localStorage.folio)),
+      Authorization:
+        'Bearer ' + (await p.evaluate(() => localStorage.wikicrew)),
     }
   }
   const stage = (p) =>
@@ -247,7 +248,10 @@ export async function checkBoards(
             const socket = new WebSocket(endpoint)
             socket.onopen = () =>
               socket.send(
-                JSON.stringify({ token: localStorage.folio, name: ownerName }),
+                JSON.stringify({
+                  token: localStorage.wikicrew,
+                  name: ownerName,
+                }),
               )
             socket.onerror = () => reject(new Error('Session connection error'))
             socket.onmessage = (e) => {

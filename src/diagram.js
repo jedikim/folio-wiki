@@ -87,3 +87,86 @@ function expand(src) {
     { once: true },
   )
 }
+
+// Styles live in standard Mermaid YAML so exported fences are portable.
+export async function styleDiagram(source, apply) {
+  const { parseDocument, isMap } = await import('yaml')
+  const front = source.match(/^---[ \t]*\r?\n([\s\S]*?)^---[ \t]*(?:\r?\n|$)/m)
+  const header = front?.index === 0 ? front : null
+  const doc = parseDocument(header?.[1] || '')
+  if (
+    doc.errors.length ||
+    (doc.contents && !isMap(doc.contents)) ||
+    (doc.has('config') && !isMap(doc.get('config', true))) ||
+    (!header && source.startsWith('---'))
+  )
+    throw Error(t('Mermaid 설정을 원문에서 확인하세요.'))
+  const rest = source.slice(header?.[0].length || 0)
+  const value = () => '---\n' + doc.toString({ lineWidth: 0 }) + '---\n' + rest
+  const original = value()
+  const body = modal(t('Mermaid 스타일'))
+  const stage = el('div', null, 'style-preview')
+  const preview = diagram(stage, true)
+  preview.render(source)
+  $('#modal').addEventListener('close', () => preview.destroy(), { once: true })
+  function choose(key, options, fallback) {
+    const group = el('div', null, 'diagram-options')
+    const current =
+      key === 'look' && doc.getIn(['config', 'handDrawn'])
+        ? 'handDrawn'
+        : (doc.getIn(['config', key]) ?? fallback)
+    for (const [name, label] of options) {
+      const choice = btn(label, null, () => {
+        if (key === 'look') {
+          doc.deleteIn(['config', 'look'])
+          if (doc.hasIn(['config', 'flowchart', 'look']))
+            doc.deleteIn(['config', 'flowchart', 'look'])
+          doc.setIn(['config', 'handDrawn'], name === 'handDrawn')
+        } else doc.setIn(['config', key], name)
+        if (name === 'handDrawn' && !doc.hasIn(['config', 'handDrawnSeed']))
+          doc.setIn(['config', 'handDrawnSeed'], 17)
+        for (const item of group.children)
+          item.setAttribute('aria-pressed', String(item === choice))
+        preview.render(value())
+      })
+      choice.dataset[key] = name
+      choice.setAttribute('aria-pressed', String(current === name))
+      group.append(choice)
+    }
+    return group
+  }
+  const themes = choose(
+    'theme',
+    [
+      ['neutral', t('모노')],
+      ['default', t('라벤더')],
+      ['forest', t('포레스트')],
+      ['dark', t('다크')],
+    ],
+    'neutral',
+  )
+  const looks = choose(
+    'look',
+    [
+      ['classic', t('클래식')],
+      ['handDrawn', t('손그림')],
+    ],
+    'classic',
+  )
+  body.append(
+    stage,
+    themes,
+    looks,
+    btn(
+      t('적용'),
+      'check',
+      () => {
+        const next = value()
+        $('#modal').close()
+        if (next !== original) apply(next)
+      },
+      'primary',
+    ),
+  )
+  refresh()
+}

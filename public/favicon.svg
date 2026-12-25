@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="WikiCrew">
+  <defs>
+    <linearGradient id="sea" x1="0" y1="0" x2=".82" y2="1">
+      <stop stop-color="#096557"/><stop offset="1" stop-color="#042f31"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1=".5" y1="0" x2=".5" y2="1">
+      <stop stop-color="#9dfbd6"/><stop offset="1" stop-color="#24d7a4"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#sea)"/>
+  <path d="M8 18q0-2 2-1l8 3q2 1 2.5 3L25 40l-4 11q-2 0-3-3z" fill="#f5fffa"/>
+  <path d="M19 50l8-29q.5-2 2.5-3l5-2q2-1 2 1L28 47q-.5 2-3 3l-3 1q-2 .5-3-1" fill="url(#leaf)"/>
+  <path d="M35 16q1.5-.5 2 2l8 31q-1 3-4 2l-3-1q-2.5-1-3-3L31 31z" fill="#f5fffa"/>
+  <path d="M40 50l6-24q.5-2 2.5-3l6-2q2-1 1.5 1L47 48q-1 4-5 3z" fill="url(#leaf)"/>
+  <path d="M47 6c1.6 5.6 2.4 6.4 8 8-5.6 1.6-6.4 2.4-8 8-1.6-5.6-2.4-6.4-8-8 5.6-1.6 6.4-2.4 8-8" fill="#ffdf78"/>
+</svg>

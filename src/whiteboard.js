@@ -29,7 +29,7 @@ function listen(frame, id, handle) {
     if (
       e.source === frame.contentWindow &&
       e.origin === location.origin &&
-      e.data?.folioBoard === id
+      e.data?.wikicrewBoard === id
     )
       handle(e.data)
   }
@@ -53,7 +53,7 @@ export function boardPage(doc, me, api, manage, onDirty) {
   const update = (info) => {
     Object.assign(doc, info)
     name.textContent = doc.title
-    document.title = doc.title + ' · Folio'
+    document.title = doc.title + ' · WikiCrew'
   }
   const stop = listen(frame, doc.id, (m) => {
     if (m.type === 'presence') {

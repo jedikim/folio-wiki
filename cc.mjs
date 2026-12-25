@@ -1,19 +1,27 @@
-import { anchorOffset } from './anchors.mjs'
+import { anchorOffset, occurrence } from './anchors.mjs'
 import { fromMarkdown } from 'mdast-util-from-markdown'
 
 // Only the web review API serves the internal Markdown representation.
 // A single HTML comment holds the entire conversation as a tree.
-const marker = '<!-- [CC] {"folio":1,'
+const legacy = '<!-- [CC] {"folio":1,'
+const marker = '<!-- [CC] {"wikicrew":1,'
 export function stripPrivate(bytes, check) {
-  if (!bytes.includes(marker)) return bytes
+  if (!bytes.includes(marker) && !bytes.includes(legacy)) return bytes
   const text = bytes
     .toString('utf8')
-    .replace(/<!-- \[CC\] \{"folio":1,[^<>\r\n]*?\} \[\/CC\] -->/g, '')
-  check(!text.includes(marker), 400, '손상된 CC 주석을 확인하세요.')
+    .replace(
+      /<!-- \[CC\] \{"(?:wikicrew|folio)":1,[^<>\r\n]*?\} \[\/CC\] -->/g,
+      '',
+    )
+  check(
+    !text.includes(marker) && !text.includes(legacy),
+    400,
+    '손상된 CC 주석을 확인하세요.',
+  )
   return Buffer.from(text)
 }
 function serialize(data) {
-  const json = JSON.stringify({ folio: 1, ...data })
+  const json = JSON.stringify({ wikicrew: 1, ...data })
     .replaceAll('<', '\\u003c')
     .replaceAll('>', '\\u003e')
     .replaceAll('--', '\\u002d\\u002d')
@@ -28,7 +36,7 @@ export const mentions = (text, users) => {
     if (users.has(m[1])) result.add(m[1])
   return [...result]
 }
-function positions(markdown) {
+export function positions(markdown) {
   let text = ''
   const spans = []
   function visit(n, outer) {
@@ -55,7 +63,7 @@ function positions(markdown) {
     try {
       visit(fromMarkdown(markdown))
     } catch {
-      return () => -1
+      return () => null
     }
   } else {
     text = markdown
@@ -64,18 +72,46 @@ function positions(markdown) {
   return (anchor) => {
     const { quote } = anchor
     const offset = anchorOffset(text, anchor)
-    if (offset < 0) return -1
+    if (offset < 0) return null
     const end = offset + quote.length
     const span = spans.findLast((s) => s.start < end)
-    if (!span) return -1
+    if (!span) return null
     const point = span.verbatim ? span.from + end - span.start : span.to
-    if (
+    const insert =
       point === span.to &&
       span.outer &&
       /^[*_]+$/.test(markdown.slice(point, span.outer))
+        ? span.outer
+        : point
+    // An insertion point is safe for CC even if an edit across markup isn't.
+    if (
+      markdown.length > 2 * 1024 * 1024 ||
+      !span.verbatim ||
+      span.start > offset
     )
-      return span.outer
-    return point
+      return { insert }
+    const start = point - quote.length
+    if (markdown.slice(start, point) !== quote) return { insert }
+    return {
+      insert,
+      range: {
+        start,
+        end: point,
+        context: markdown.slice(Math.max(0, start - 100), point + 100),
+      },
+      reanchor(replacement) {
+        const before = text.slice(Math.max(0, offset - 48), offset)
+        const after = text.slice(end, end + 48)
+        const next = text.slice(0, offset) + replacement + text.slice(end)
+        return {
+          quote: replacement,
+          before,
+          after,
+          offset,
+          ...occurrence(next, replacement, offset),
+        }
+      },
+    }
   }
 }
 export function annotateSource(markdown, rows) {
@@ -99,7 +135,9 @@ export function annotateSource(markdown, rows) {
   const marks = []
   for (const root of rows)
     if (!root.parent) {
-      const offset = root.anchor ? find(root.anchor) : markdown.length
+      const offset = root.anchor
+        ? (find(root.anchor)?.insert ?? -1)
+        : markdown.length
       marks.push({
         index: offset === -1 ? markdown.length : offset,
         body: serialize({

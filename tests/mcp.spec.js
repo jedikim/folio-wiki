@@ -40,17 +40,21 @@ test('MCP lifecycle, nested assets, conflict detection and team access', async (
     '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><circle r="5"/></svg>',
   )
   writeFileSync(inbox + '/demo/.env', 'hidden')
-  const client = new Client({ name: 'folio-tests', version: '1.0' })
+  const client = new Client({ name: 'wikicrew-tests', version: '1.0' })
   await client.connect(
     new StdioClientTransport({
       command: process.execPath,
       args: ['mcp.mjs'],
-      env: { FOLIO_URL: baseURL, FOLIO_TOKEN: token, FOLIO_INBOX: inbox },
+      env: {
+        WIKICREW_URL: baseURL,
+        WIKICREW_TOKEN: token,
+        WIKICREW_INBOX: inbox,
+      },
     }),
   )
   const tool = async (name, args, fail = false) => {
     const result = await client.callTool({
-      name: 'folio_' + name,
+      name: 'wikicrew_' + name,
       arguments: args,
     })
     if (fail) {
@@ -61,7 +65,7 @@ test('MCP lifecycle, nested assets, conflict detection and team access', async (
     return JSON.parse(result.content[0].text)
   }
   try {
-    expect((await client.listTools()).tools.length).toBe(6)
+    expect((await client.listTools()).tools.length).toBe(9)
     const { id, url, files } = await tool('create', {
       title: 'nested',
       kind: 'html',
@@ -69,6 +73,7 @@ test('MCP lifecycle, nested assets, conflict detection and team access', async (
       folder: 'demo',
     })
     expect(files.length).toBe(4)
+    expect(await tool('comments', { id }, true)).toContain('404')
     expect((await tool('list', { query: 'nested' })).documents[0].id).toBe(id)
     expect((await request.get('/api/docs/' + id)).status()).toBe(401)
     const path = '/api/docs/' + id
@@ -97,7 +102,7 @@ test('MCP lifecycle, nested assets, conflict detection and team access', async (
     ).toBe(405)
     await page.goto('/')
     await page.evaluate(
-      (t) => (localStorage.folio = t),
+      (t) => (localStorage.wikicrew = t),
       other.Authorization.slice(7),
     )
     await page.goto(url)
@@ -164,6 +169,146 @@ test('MCP lifecycle, nested assets, conflict detection and team access', async (
     })
     expect((await tool('read', { id: note.id })).text).toBe('**edited**')
     await tool('delete', { id: note.id, revision: 2 })
+    const content =
+      '지난 출시일은 월요일입니다.\n\n이번 **출시일** 확인 부탁드립니다.'
+    const reviewDoc = await tool('create', {
+      kind: 'md',
+      title: '두 번째 인용',
+      entry: 'index.md',
+      files: [
+        { path: 'index.md', text: content },
+        { path: 'assets/keep', text: 'kept' },
+      ],
+    })
+    const ref = { id: reviewDoc.id }
+    const review = '/api/review/' + ref.id + '/'
+    const mcp = { Authorization: 'Bearer ' + token }
+    const secondToken = (
+      await (await request.post('/api/token', { headers: other })).json()
+    ).token
+    const second = { Authorization: 'Bearer ' + secondToken }
+    const anchor = {
+      quote: '출시일',
+      before: '이번 ',
+      after: ' 확인',
+      offset: 15,
+      ordinal: 2,
+      matches: 2,
+    }
+    const post = async (data, who = other) =>
+      request.post(review + 'comments', { data, headers: who })
+    await post({
+      action: 'add',
+      message: '@admin 금요일로 변경해 주세요',
+      revision: 1,
+      anchor,
+    })
+    expect((await request.get(review + 'feedback')).status()).toBe(401)
+    expect(
+      (await request.get(review + 'versions', { headers: mcp })).status(),
+    ).toBe(403)
+    const discussion = await tool('comments', ref)
+    const [question] = discussion.comments
+    expect(question.mentions).toEqual(['admin'])
+    expect(question.canEditPassage).toBe(true)
+    expect(question.range.start).toBe(content.lastIndexOf('출시일'))
+    expect(question.author).toBe(data.name)
+    const change = {
+      commentId: question.id,
+      revision: 1,
+      expected: '출시일',
+      replacement: '금요일',
+    }
+    const edit = (args = {}, fail = false) =>
+      tool('edit_comment_passage', { ...ref, ...change, ...args }, fail)
+    expect(
+      (
+        await request.post(review + 'feedback', {
+          headers: second,
+          data: change,
+        })
+      ).status(),
+    ).toBe(403)
+    expect(
+      (
+        await post({ action: 'resolve', id: question.id, done: true }, mcp)
+      ).status(),
+    ).toBe(403)
+    expect(await edit({ expected: '다른 말' }, true)).toContain('409')
+    await page.goto(reviewDoc.url)
+    await expect(page.locator('.wikicrew-md strong')).toHaveText('출시일')
+    expect((await edit()).revision).toBe(2)
+    expect(await edit({}, true)).toContain('409')
+    const answer = await tool('reply', {
+      ...ref,
+      commentId: question.id,
+      message: '@' + data.name + ' 금요일로 수정했습니다.',
+    })
+    expect(answer.author).toBe('admin')
+    expect(answer.parent).toBe(question.id)
+    await page.click('.inbox-toggle')
+    await page
+      .locator('.inbox-item.unread')
+      .filter({ hasText: '금요일로 수정했습니다.' })
+      .click()
+    await expect(page.locator('.current-note')).toContainText(
+      '금요일로 수정했습니다.',
+    )
+    await expect(page.locator('.wikicrew-md strong')).toHaveText('금요일')
+    const nested = await tool('reply', {
+      ...ref,
+      commentId: answer.id,
+      message: '원문 확인 부탁드립니다.',
+    })
+    expect(nested.parent).toBe(answer.id)
+    const updated = await tool('comments', ref)
+    expect(updated.comments[0].anchor.quote).toBe('금요일')
+    expect(updated.comments[2].threadId).toBe(question.id)
+    expect((await tool('read', ref)).text).toBe(
+      content.replace('**출시일**', '**금요일**'),
+    )
+    expect((await tool('read', { ...ref, path: 'assets/keep' })).text).toBe(
+      'kept',
+    )
+    expect(
+      (await (await request.get(review + 'versions', { headers })).json())[0],
+    ).toMatchObject({ revision: 2, source: 'mcp' })
+    expect(
+      (
+        await (
+          await request.get('/api/notifications', { headers: other })
+        ).json()
+      ).rows.some((n) => n.comment === answer.id),
+    ).toBe(true)
+    await post({ action: 'resolve', id: question.id, done: true })
+    expect(
+      await tool(
+        'reply',
+        { ...ref, commentId: answer.id, message: 'no' },
+        true,
+      ),
+    ).toContain('409')
+    expect(
+      await edit(
+        { revision: 2, expected: '금요일', replacement: '토요일' },
+        true,
+      ),
+    ).toContain('409')
+    await post({
+      action: 'add',
+      message: 'Which one?',
+      revision: 2,
+      anchor: { quote: '일', before: '', after: '', offset: 1 },
+    })
+    const ambiguous = (await tool('comments', ref)).comments.at(-1)
+    expect(ambiguous.detached).toBe(true)
+    expect(
+      await edit(
+        { revision: 2, expected: '일', commentId: ambiguous.id },
+        true,
+      ),
+    ).toContain('409')
+    await tool('delete', { ...ref, revision: 2 })
     await request.post('/api/revoke', { headers })
     expect(await tool('list', {}, true)).toContain('401')
   } finally {

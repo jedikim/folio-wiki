@@ -11,7 +11,7 @@ test('Markdown review across two users, version comparison and file restore', as
     owner: ['admin', 'test-only-12345'],
     peer: ['review_' + browserName, 'peer-only-12345'],
     createPeer: true,
-    evidence: process.env.FOLIO_REVIEW_EVIDENCE,
+    evidence: process.env.WIKICREW_REVIEW_EVIDENCE,
   })
 })
 test('comments and versions are private, tamper-resistant and Markdown-only', async ({
@@ -100,7 +100,7 @@ test('comments and versions are private, tamper-resistant and Markdown-only', as
     })
   ).json()
   await page.goto('/s/' + share.share)
-  await expect(page.locator('.folio-md')).toContainText('Visible content')
+  await expect(page.locator('.wikicrew-md')).toContainText('Visible content')
   await expect(
     page.locator('.review-comments,.review-history,.review-panel'),
   ).toHaveCount(0)

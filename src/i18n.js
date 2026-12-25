@@ -1,8 +1,8 @@
 import translations from './translations.json'
 
 const languages = { ko: '한국어', en: 'English', ja: '日本語' }
-export const lang = Object.hasOwn(languages, localStorage.folioLanguage)
-  ? localStorage.folioLanguage
+export const lang = Object.hasOwn(languages, localStorage.wikicrewLanguage)
+  ? localStorage.wikicrewLanguage
   : 'ko'
 export function t(key) {
   return lang === 'ko'
@@ -26,14 +26,14 @@ for (const el of shell.querySelectorAll('[title],[aria-label],[placeholder]')) {
     if (el.hasAttribute(key)) el.setAttribute(key, t(el.getAttribute(key)))
   }
 }
-document.title = t('Folio · 팀 문서함')
+document.title = t('WikiCrew · 팀 문서함')
 for (const slot of shell.querySelectorAll('.language')) {
   const select = document.createElement('select')
   select.setAttribute('aria-label', 'Language')
   for (const [code, label] of Object.entries(languages))
     select.add(new Option(label, code, false, lang === code))
   select.onchange = () => {
-    localStorage.folioLanguage = select.value
+    localStorage.wikicrewLanguage = select.value
     location.reload()
   }
   slot.append(select)

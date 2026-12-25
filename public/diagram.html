@@ -37,7 +37,10 @@
   <body>
     <div id="preview"></div>
     <script src="/mermaid.js"></script>
-    <script>
+    <script src="/hand.js"></script>
+    <script type="module">
+      if (window.mermaid && window.sketch)
+        await window.mermaid.registerPlugins([window.sketch.handDrawn])
       window.mermaid?.initialize({
         startOnLoad: false,
         securityLevel: 'strict',
@@ -110,8 +113,14 @@
         last = data
         const id = ++count
         try {
+          const { config } = await window.mermaid.parse(data)
+          if (id !== count) return
           const { svg } = await window.mermaid.render('graph' + id, data)
           if (id !== count) return
+          const theme = config.theme || 'neutral'
+          box.dataset.theme = theme
+          box.style.backgroundColor =
+            theme === 'dark' ? '#1f252c' : 'transparent'
           box.innerHTML = svg
           const graph = box.querySelector('svg')
           const { width, height } = graph.viewBox.baseVal
@@ -125,12 +134,13 @@
             parent.postMessage({ width, height }, '*')
           }
         } catch {
-          if (id === count)
-            box.textContent = {
-              ko: 'Mermaid 문법을 확인하세요.',
-              en: 'Check your Mermaid syntax.',
-              ja: 'Mermaid の構文を確認してください。',
-            }[lang]
+          if (id !== count) return
+          box.style.backgroundColor = 'transparent'
+          box.textContent = {
+            ko: 'Mermaid 문법을 확인하세요.',
+            en: 'Check your Mermaid syntax.',
+            ja: 'Mermaid の構文を確認してください。',
+          }[lang]
         }
       }
       new ResizeObserver(() => {

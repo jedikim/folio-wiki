@@ -137,7 +137,7 @@ export function pickDate(put, old = '') {
         if (!date.value || (!time.disabled && !time.value)) return
         const v = value()
         close()
-        put({ src: '#folio-date-' + v, alt: v.replace('T', ' ') })
+        put({ src: '#wikicrew-date-' + v, alt: v.replace('T', ' ') })
       },
       'primary',
     ),
@@ -155,7 +155,7 @@ export function pickStatus(put) {
         'circle-dot',
         () => {
           close()
-          put({ src: '#folio-status-' + key, alt })
+          put({ src: '#wikicrew-status-' + key, alt })
         },
         'stage ' + key,
       ),
@@ -165,8 +165,12 @@ export function pickStatus(put) {
 }
 export function inlineChip(node, view, getPos) {
   const src = node.attrs.src || ''
-  const date = /^#folio-date-(\d{4}-\d\d-\d\d(?:T\d\d:\d\d)?)$/.exec(src)?.[1]
-  const status = /^#folio-status-(todo|doing|review|done|hold)$/.exec(src)?.[1]
+  const date = /^#wikicrew-date-(\d{4}-\d\d-\d\d(?:T\d\d:\d\d)?)$/.exec(
+    src,
+  )?.[1]
+  const status = /^#wikicrew-status-(todo|doing|review|done|hold)$/.exec(
+    src,
+  )?.[1]
   if (!date && !status) return
   function edit(attrs) {
     const pos = getPos()

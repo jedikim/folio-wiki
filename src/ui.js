@@ -1,6 +1,9 @@
 import {
   createIcons,
   createElement,
+  ChevronsDownUp,
+  ChevronsUpDown,
+  Palette,
   MessageSquare,
   MessageSquarePlus,
   Reply,
@@ -65,6 +68,9 @@ import {
   ExternalLink,
 } from 'lucide'
 const icons = {
+  ChevronsDownUp,
+  ChevronsUpDown,
+  Palette,
   MessageSquare,
   MessageSquarePlus,
   Reply,
@@ -130,7 +136,7 @@ const icons = {
 }
 export function menuIcon(name) {
   const key = name.replace(/(^|-)([a-z])/g, (_, sep, c) => c.toUpperCase())
-  return createElement(icons[key], { class: 'folio-icon' }).outerHTML
+  return createElement(icons[key], { class: 'wikicrew-icon' }).outerHTML
 }
 export const refresh = () => createIcons({ icons })
 export const $ = (s) => document.querySelector(s)

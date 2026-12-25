@@ -220,12 +220,8 @@ main,
   background: #dfefe8;
   font-weight: 650;
 }
-#side > small {
-  padding: 20px 10px 0;
-  border-top: 1px solid var(--line);
-}
 #app #recent {
-  margin-top: -12px;
+  max-height: 20vh;
   overflow: auto;
 }
 #app #recent span,
@@ -495,7 +491,7 @@ main,
 #app #tools small {
   padding: 0 9px;
 }
-#app .folio-md {
+#app .wikicrew-md {
   outline: none;
   min-height: 45vh;
   overflow-wrap: anywhere;
@@ -506,7 +502,7 @@ main,
 /* Own the vertical spacing here. The Starlight prose rules otherwise add
    margins to cell paragraphs, task bodies and nested list wrappers. */
 #app
-  .folio-md
+  .wikicrew-md
   > :where(
     p,
     h1,
@@ -524,39 +520,39 @@ main,
   ) {
   margin-block: 1em;
 }
-#app .folio-md > :first-child {
+#app .wikicrew-md > :first-child {
   margin-top: 0;
 }
-#app .folio-md :is(ul, ol) {
+#app .wikicrew-md :is(ul, ol) {
   padding-inline-start: 1.4em;
 }
-#app .folio-md li + li,
-#app .folio-md li :is(ul, ol),
-#app .folio-md :is(blockquote, li, td, th) p + p {
+#app .wikicrew-md li + li,
+#app .wikicrew-md li :is(ul, ol),
+#app .wikicrew-md :is(blockquote, li, td, th) p + p {
   margin-top: 0.25em;
 }
-#app .folio-md :is(p, li, td, th) {
+#app .wikicrew-md :is(p, li, td, th) {
   scroll-margin-top: 220px;
 }
-#app .folio-md blockquote {
+#app .wikicrew-md blockquote {
   padding: 0.3em 1em;
   border-inline-start: 3px solid #96c6b2;
   color: #485e56;
 }
-#app .folio-md :is(img, video) {
+#app .wikicrew-md :is(img, video) {
   max-height: 75vh;
   max-width: 100%;
   display: block;
   border-radius: 8px;
 }
-#app .folio-md .table-wrapper {
+#app .wikicrew-md .table-wrapper {
   max-width: 100%;
   overflow-x: auto;
   overscroll-behavior-inline: contain;
   border: 1px solid #d5dfda;
   border-radius: 8px;
 }
-#app .folio-md table {
+#app .wikicrew-md table {
   width: 100%;
   display: table;
   table-layout: auto;
@@ -567,7 +563,7 @@ main,
   line-height: 1.55;
   color: var(--ink);
 }
-#app .folio-md :is(td, th) {
+#app .wikicrew-md :is(td, th) {
   min-width: 106px;
   padding: 9px 12px;
   border: none;
@@ -579,25 +575,25 @@ main,
   overflow-wrap: anywhere;
   white-space: normal;
 }
-#app .folio-md tr:last-child > :is(td, th) {
+#app .wikicrew-md tr:last-child > :is(td, th) {
   border-bottom: none;
 }
-#app .folio-md tr > :last-child {
+#app .wikicrew-md tr > :last-child {
   border-inline-end: none;
 }
-#app .folio-md :is(th, td) > p {
+#app .wikicrew-md :is(th, td) > p {
   margin: 0;
   min-height: 1.55em;
   white-space: pre-wrap;
 }
-#app .folio-md th {
+#app .wikicrew-md th {
   background: #f1f6f3;
   font-weight: 650;
 }
-#app .folio-md :is(th, td).current-cell {
+#app .wikicrew-md :is(th, td).current-cell {
   box-shadow: inset 0 0 0 2px #0d9068;
 }
-#app .folio-md :is(th, td).selectedCell {
+#app .wikicrew-md :is(th, td).selectedCell {
   background: #dcf2e8;
 }
 #app pre {
@@ -913,25 +909,25 @@ body.drag-files iframe {
 #app #surface {
   position: relative;
 }
-#app .folio-md ul:has(> li[data-checked]) {
+#app .wikicrew-md ul:has(> li[data-checked]) {
   list-style: none;
   padding-inline-start: 0;
 }
-#app .folio-md li[data-checked] {
+#app .wikicrew-md li[data-checked] {
   display: flex;
   gap: 7px;
   align-items: flex-start;
   padding: 0;
 }
-#app .folio-md li[data-checked] > div {
+#app .wikicrew-md li[data-checked] > div {
   flex: 1;
   margin: 0;
   min-width: 0;
 }
-#app .folio-md li[data-checked] > div > p:first-child {
+#app .wikicrew-md li[data-checked] > div > p:first-child {
   margin: 0;
 }
-#app .folio-md li[data-checked] > label {
+#app .wikicrew-md li[data-checked] > label {
   display: flex;
   flex: 0 0 24px;
   align-items: center;
@@ -942,7 +938,7 @@ body.drag-files iframe {
   margin: 0;
   cursor: pointer;
 }
-#app .folio-md input[type='checkbox'] {
+#app .wikicrew-md input[type='checkbox'] {
   width: 18px;
   height: 18px;
   padding: 0;
@@ -950,11 +946,11 @@ body.drag-files iframe {
   cursor: inherit;
   accent-color: var(--green);
 }
-#app .folio-md[contenteditable='false'] li[data-checked] > label {
+#app .wikicrew-md[contenteditable='false'] li[data-checked] > label {
   cursor: default;
   pointer-events: none;
 }
-#app .folio-md li[data-checked='true'] > div > p {
+#app .wikicrew-md li[data-checked='true'] > div > p {
   color: var(--muted);
   text-decoration: line-through;
 }
@@ -987,7 +983,7 @@ body.drag-files iframe {
   #app #titlebar {
     padding-inline: 5px;
   }
-  #app .folio-md {
+  #app .wikicrew-md {
     padding-left: 5px;
   }
 }
@@ -1037,21 +1033,21 @@ body.drag-files iframe {
   cursor: grab;
 }
 @media (min-width: 721px) {
-  #app .folio-md[contenteditable='true'] {
+  #app .wikicrew-md[contenteditable='true'] {
     padding-left: 28px;
   }
 }
-#app .folio-md[contenteditable='true'] .milkdown-table-block {
+#app .wikicrew-md[contenteditable='true'] .milkdown-table-block {
   --controls: 40px;
   position: relative;
 }
 @media (max-width: 770px), (min-width: 851px) and (max-width: 1100px) {
-  #app .folio-md[contenteditable='true'] .milkdown-table-block {
+  #app .wikicrew-md[contenteditable='true'] .milkdown-table-block {
     --controls: 76px;
   }
 }
 #app
-  .folio-md[contenteditable='true']
+  .wikicrew-md[contenteditable='true']
   .milkdown-table-block:not(:has(#tableTools:not([hidden])))::before {
   display: block;
   content: '셀을 눌러 행과 열 편집';
@@ -1063,13 +1059,13 @@ body.drag-files iframe {
 }
 :lang(en)
   #app
-  .folio-md[contenteditable='true']
+  .wikicrew-md[contenteditable='true']
   .milkdown-table-block:not(:has(#tableTools:not([hidden])))::before {
   content: 'Select a cell to edit rows and columns';
 }
 :lang(ja)
   #app
-  .folio-md[contenteditable='true']
+  .wikicrew-md[contenteditable='true']
   .milkdown-table-block:not(:has(#tableTools:not([hidden])))::before {
   content: 'セルを選択して行と列を編集';
 }
@@ -1086,45 +1082,45 @@ body.drag-files iframe {
 #app .milkdown-table-block .drag-preview {
   pointer-events: none;
 }
-#app .folio-md .block pre,
-#app .folio-md .block pre code {
+#app .wikicrew-md .block pre,
+#app .wikicrew-md .block pre code {
   max-height: none;
   overflow: visible;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   word-break: break-word;
 }
-#app .folio-md .block pre code {
+#app .wikicrew-md .block pre code {
   padding: 0;
   background: none;
   font-size: inherit;
 }
-#app .folio-md .embed-preview {
+#app .wikicrew-md .embed-preview {
   max-width: 100%;
   user-select: none;
 }
-#app .folio-md .embed-preview iframe {
+#app .wikicrew-md .embed-preview iframe {
   max-height: none;
   pointer-events: none;
 }
-#app .folio-md .embed-preview .katex-display {
+#app .wikicrew-md .embed-preview .katex-display {
   overflow-x: auto;
   padding: 0.5em 0;
 }
-#app .folio-md .block,
-#app .folio-md .media-block {
+#app .wikicrew-md .block,
+#app .wikicrew-md .media-block {
   display: block;
   max-width: 100%;
   position: relative;
 }
-#app .folio-md .media-block .caption {
+#app .wikicrew-md .media-block .caption {
   display: block;
   color: var(--muted);
   font-size: 14px;
   line-height: 1.5;
   padding: 5px 0;
 }
-#app .folio-md .object-tools {
+#app .wikicrew-md .object-tools {
   display: flex;
   align-items: center;
   gap: 2px;
@@ -1139,7 +1135,7 @@ body.drag-files iframe {
   font: 500 13px/1.45 system-ui;
   padding: 3px 0;
 }
-#app .folio-md .object-tools b {
+#app .wikicrew-md .object-tools b {
   color: var(--ink);
   padding-inline: 4px;
   margin-right: auto;
@@ -1147,29 +1143,29 @@ body.drag-files iframe {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#app .folio-md .object-tools button {
+#app .wikicrew-md .object-tools button {
   padding: 4px 7px;
   min-height: 32px;
   font-size: 13px;
   gap: 4px;
 }
-#app .folio-md .object-tools button:hover {
+#app .wikicrew-md .object-tools button:hover {
   color: var(--green);
   background: var(--mint);
 }
-#app .folio-md .object-tools .danger:hover {
+#app .wikicrew-md .object-tools .danger:hover {
   color: #922f26;
   background: #ffe8e7;
 }
-#app .folio-md .media-block + .media-block {
+#app .wikicrew-md .media-block + .media-block {
   margin-top: 1em;
 }
-#app .folio-md img.ProseMirror-separator {
+#app .wikicrew-md img.ProseMirror-separator {
   display: inline;
   max-height: 0;
 }
 
-#app .milkdown .milkdown-slash-menu li svg.folio-icon {
+#app .milkdown .milkdown-slash-menu li svg.wikicrew-icon {
   fill: none;
 }
 #app
@@ -1196,10 +1192,10 @@ body.drag-files iframe {
 #app .milkdown .milkdown-slash-menu .tab-group {
   font-size: 13px;
 }
-#app .folio-md .embed-preview iframe {
+#app .wikicrew-md .embed-preview iframe {
   margin-inline: auto;
 }
-#app .folio-md .embed-preview[role='button'] {
+#app .wikicrew-md .embed-preview[role='button'] {
   cursor: zoom-in;
 }
 #app .diagram-viewer iframe {
@@ -1302,7 +1298,7 @@ body.drag-files iframe {
   flex: 1;
   min-height: 0;
 }
-#app .folio-md .board-embed {
+#app .wikicrew-md .board-embed {
   border-radius: 12px;
   overflow: hidden;
   margin-block: 1em;
@@ -1423,5 +1419,194 @@ body.drag-files iframe {
   #app .board-people span {
     font-size: 11px;
     padding-inline: 6px;
+  }
+}
+
+#app #side {
+  padding: 17px 13px;
+  gap: 12px;
+}
+#app #side .brand {
+  font-size: 21px;
+  letter-spacing: -0.85px;
+}
+#app #side .brand img {
+  width: 28px;
+  height: 28px;
+}
+#app #side .language select {
+  max-width: 82px;
+  padding-inline: 3px;
+}
+#app #side nav button,
+#app #recent button {
+  min-height: 33px;
+  padding: 6px 10px;
+  font-size: 14px;
+}
+#app #page-tree {
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+  display: flex;
+  flex-direction: column;
+  min-height: 135px;
+  flex: 1;
+}
+#app #page-tree.folded {
+  flex: none;
+  min-height: 0;
+}
+#app #tree-tools {
+  display: flex;
+  align-items: center;
+  margin-bottom: 5px;
+}
+#app #tree-tools button,
+#app .tree-row button {
+  min-height: 30px;
+  font-size: 13px;
+  padding: 5px;
+  gap: 6px;
+  color: #50645d;
+}
+#app #tree-toggle {
+  flex: 1;
+  justify-content: start;
+  font-weight: 700;
+}
+#app #tree-pages {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding-bottom: 5px;
+}
+#app #tree-pages small {
+  padding: 10px;
+}
+#app .tree-row {
+  display: grid;
+  grid-template-columns: 24px minmax(110px, 1fr);
+  align-items: center;
+  padding-inline-start: calc(var(--depth) * 16px);
+  width: 100%;
+  min-width: calc(var(--depth) * 16px + 134px);
+  background: repeating-linear-gradient(
+      90deg,
+      transparent 0 11px,
+      #dbe5e0 11px 12px,
+      transparent 12px 16px
+    )
+    left center / calc(var(--depth) * 16px) 100% no-repeat;
+}
+#app #page-tree button:hover {
+  background: #e6efea;
+}
+#app .tree-row .tree-link {
+  justify-content: start;
+  min-width: 0;
+  padding-block: 6px;
+  font-size: 14px;
+}
+#app .tree-row .tree-link span {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+#app .tree-row:has([aria-current]) {
+  background-color: #dcefe6;
+  border-radius: 6px;
+}
+#app .tree-row .tree-link[aria-current] {
+  color: #075d45;
+  font-weight: 650;
+}
+#app #page-tree svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+#app #page-tree [aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+#app #recent-group {
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+#app #recent-group summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-weight: 600;
+  padding-left: 10px;
+  font-size: 13px;
+}
+@media (min-width: 851px) {
+  #app #workspace:not(.shared) #menu {
+    display: inline-flex;
+  }
+  #app #workspace.compact #side {
+    display: none;
+  }
+  #app #workspace.compact #desk {
+    margin-left: 0;
+  }
+}
+
+#app .style-preview iframe {
+  height: clamp(125px, 26vh, 230px);
+  width: 100%;
+  pointer-events: none;
+  display: block;
+  border: 0;
+}
+#app .style-preview {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+#app .diagram-options {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 6px;
+}
+#app .diagram-options button {
+  font-size: 13px;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 1px;
+}
+#app .diagram-options [aria-pressed='true'] {
+  border-color: var(--green);
+  background: #effaf5;
+  color: #096644;
+  box-shadow: inset 0 0 0 1px var(--green);
+}
+#app .diagram-options [data-theme]::before {
+  content: '';
+  background: var(--swatch, #efefef);
+  border: 1px solid var(--stroke, #888);
+  border-radius: 5px;
+  height: 20px;
+  width: 60%;
+}
+#app .diagram-options [data-theme='default'] {
+  --swatch: #ececff;
+  --stroke: #9370db;
+}
+#app .diagram-options [data-theme='forest'] {
+  --swatch: #cdf4cb;
+  --stroke: #328e50;
+}
+#app .diagram-options [data-theme='dark'] {
+  --swatch: #28323b;
+  --stroke: #182122;
+}
+@media (max-width: 520px) {
+  #app .wikicrew-md .object-tools button {
+    padding-inline: 4px;
+  }
+  #app .wikicrew-md .object-tools .style-diagram span {
+    display: none;
   }
 }

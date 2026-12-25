@@ -16,7 +16,7 @@ with tarfile.open(fileobj=archive, mode="w:gz") as tar:
         "dist",
     ]:
         tar.add(path)
-tag = "folio-wiki:" + sys.argv[1]
+tag = "wikicrew:" + sys.argv[1]
 print("Building", tag, flush=True)
 with request(docker + "build?rm=1&t=" + tag, archive.getvalue()) as stream:
     for line in stream:

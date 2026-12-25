@@ -268,7 +268,7 @@ export async function markdown(ctx, content, editable) {
       .addFeature(blockEdit, {
         blockHandle: { getOffset: () => 8 },
         buildMenu(builder) {
-          const group = builder.addGroup('folio', t('삽입'))
+          const group = builder.addGroup('wikicrew', t('삽입'))
           for (const [label, icon, action, id] of objects) {
             group.addItem(id, {
               label:
@@ -326,7 +326,7 @@ export async function markdown(ctx, content, editable) {
       )
   await crepe.create()
   view = crepe.editor.action((c) => c.get(editorViewCtx))
-  view.dom.classList.add('folio-md')
+  view.dom.classList.add('wikicrew-md')
   if (editable && host.isConnected) {
     const more = btn(
       t('삽입'),

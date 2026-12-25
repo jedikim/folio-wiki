@@ -38,7 +38,7 @@ const title = $('#title'),
   visual = $('#visual'),
   preview = $('#preview'),
   surface = $('#surface')
-const session = () => localStorage.folio || ''
+const session = () => localStorage.wikicrew || ''
 const fmt = (ms) =>
   new Date(ms).toLocaleString(lang, {
     dateStyle: 'medium',
@@ -67,7 +67,7 @@ async function api(path, method = 'GET', data) {
   if (!res.ok) {
     const msg = (await res.json().catch(() => ({}))).error
     if (res.status === 401 && !publicView && path !== 'login') {
-      delete localStorage.folio
+      delete localStorage.wikicrew
       if (!changed) location.reload()
     }
     throw Error(t(msg) || t('서버 응답 오류 ') + res.status)
@@ -98,7 +98,7 @@ function settings() {
             name: name?.value,
             password: pass.value,
           })
-          if (!add) localStorage.folio = r.token
+          if (!add) localStorage.wikicrew = r.token
           close()
           toast(
             add
@@ -126,8 +126,8 @@ function settings() {
           ),
         ),
       )
-      field('FOLIO_URL', location.origin).readOnly = true
-      const t = field('FOLIO_TOKEN', token)
+      field('WIKICREW_URL', location.origin).readOnly = true
+      const t = field('WIKICREW_TOKEN', token)
       t.readOnly = true
       t.select()
     }),
@@ -141,7 +141,7 @@ function settings() {
     btn(t('로그아웃'), 'log-out', async () => {
       if (!leave()) return
       await api('logout', 'POST')
-      delete localStorage.folio
+      delete localStorage.wikicrew
       changed = false
       location.replace('/')
     }),
@@ -165,14 +165,37 @@ $('#signin').onsubmit = guard(async (e) => {
     'POST',
     Object.fromEntries(new FormData(e.target)),
   )
-  localStorage.folio = token
+  localStorage.wikicrew = token
   location.reload()
 })
 function sidebar(show = false) {
   $('#side').classList.toggle('open', show)
   $('#shade').hidden = !show
+  menuState()
 }
-$('#menu').onclick = () => sidebar(true)
+const mobile = matchMedia('(max-width:850px)')
+function menuState() {
+  $('#menu').setAttribute(
+    'aria-expanded',
+    String(
+      mobile.matches
+        ? $('#side').classList.contains('open')
+        : !$('#workspace').classList.contains('compact'),
+    ),
+  )
+}
+$('#menu').onclick = () => {
+  if (mobile.matches) sidebar(true)
+  else {
+    const compact = $('#workspace').classList.toggle('compact')
+    localStorage.setItem(
+      'wikicrew-sidebar:' + me.name,
+      compact ? 'hidden' : 'open',
+    )
+    menuState()
+  }
+}
+mobile.onchange = () => sidebar()
 $('#shade').onclick = () => sidebar()
 function leave() {
   return (
@@ -218,6 +241,7 @@ function clear() {
 }
 async function reloadList() {
   docs = await api('docs')
+  organizer().tree(doc?.id, kindIcon)
   $('#recent').replaceChildren(
     ...docs
       .slice(0, 12)
@@ -311,7 +335,7 @@ async function home(next = 'all', push = true) {
   $('#trail').textContent = ''
   $('#library').hidden = false
   $('#document').hidden = true
-  document.title = t('Folio · 팀 문서함')
+  document.title = t('WikiCrew · 팀 문서함')
   $('#finder input').value = ''
   await reloadList()
   library()
@@ -341,7 +365,7 @@ function choose(parent = null) {
     const text =
       kind === 'md'
         ? ''
-        : `<!doctype html>\n<html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Folio</title></head><body><h1>${t('새 페이지')}</h1><p>${t('내용을 입력하세요.')}</p></body></html>`
+        : `<!doctype html>\n<html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WikiCrew</title></head><body><h1>${t('새 페이지')}</h1><p>${t('내용을 입력하세요.')}</p></body></html>`
     close()
     ++seq
     clear()
@@ -607,12 +631,13 @@ async function open(id, push = true) {
 }
 async function display(data, edit) {
   doc = data
+  if (!publicView) organizer().tree(doc.id, kindIcon, true)
   selected = doc.entry
-  document.title = doc.title + ' · Folio'
+  document.title = doc.title + ' · WikiCrew'
   $('#library').hidden = true
   $('#document').hidden = false
   $('#trail').textContent = publicView
-    ? t('Folio   /   공유 문서')
+    ? t('WikiCrew   /   공유 문서')
     : '/   ' + (doc.kind === 'html' ? 'HTML' : 'Markdown')
   title.value = doc.title
   if (doc.id) markClean()
@@ -634,7 +659,7 @@ async function display(data, edit) {
 let initial, visualLoaded
 function cleanVisual(d) {
   const node = d.documentElement.cloneNode(true)
-  node.querySelector('base[data-folio]')?.remove()
+  node.querySelector('base[data-wikicrew]')?.remove()
   if (doc.id)
     for (const attr of ['src', 'href', 'poster']) {
       for (const asset of node.querySelectorAll('[' + attr + ']')) {
@@ -701,7 +726,7 @@ async function render(next) {
       const base = location.origin + doc.base + encode(selected)
       const parsed = new DOMParser().parseFromString(text, 'text/html')
       const ref = el('base')
-      ref.dataset.folio = ''
+      ref.dataset.wikicrew = ''
       ref.href = base
       if (!parsed.querySelector('base')) parsed.head.prepend(ref)
       if (doc.id)
@@ -1059,9 +1084,26 @@ guard(async () => {
       return
     }
     me = await api('me')
+    $('#workspace').classList.toggle(
+      'compact',
+      localStorage.getItem('wikicrew-sidebar:' + me.name) === 'hidden',
+    )
+    menuState()
     inbox(api, async (id, comment) => {
-      if (doc?.id !== id || !removeReview) {
-        if (!(await open(id))) return false
+      // A reply may follow an MCP edit while the reviewer still has the old page open.
+      await reloadList()
+      const samePage = doc?.id === id
+      if (
+        !samePage ||
+        !removeReview ||
+        docs.find((d) => d.id === id)?.revision !== doc.revision
+      ) {
+        if (
+          $('.review-panel textarea')?.value.trim() &&
+          !confirm(t('작성 중인 댓글을 버릴까요?'))
+        )
+          return false
+        if (!(await open(id, !samePage))) return false
       }
       return await removeReview?.focusComment(comment)
     })

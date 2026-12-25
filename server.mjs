@@ -18,7 +18,7 @@ import { z } from 'zod'
 
 const root = process.env.DATA_DIR || 'data'
 mkdirSync(root, { recursive: true, mode: 0o700 })
-const db = new DatabaseSync(resolve(root, 'folio.sqlite'))
+const db = new DatabaseSync(resolve(root, 'wikicrew.sqlite'))
 db.exec(`
 PRAGMA journal_mode=WAL;
 PRAGMA foreign_keys=ON;
@@ -135,7 +135,17 @@ const changes = z
     remove: z.array(pathSchema).max(3000).default([]),
   })
   .strict()
-const reviews = review({ db, one, all, run, transaction, check, hash, getDoc })
+const reviews = review({
+  db,
+  one,
+  all,
+  run,
+  transaction,
+  check,
+  hash,
+  getDoc,
+  save,
+})
 const collab = boards({ one, all, run, transaction, check, hash, titleSchema })
 const fields = 'id, owner, title, kind, entry, revision, modified'
 function getDoc(id) {
@@ -172,7 +182,7 @@ function describe(d, user) {
     share: user?.kind === 'web' && user.name === d.owner ? share : undefined,
   }
 }
-function save(d, input, user) {
+function save(d, input, user, onSaved) {
   const patch = changes.parse(input)
   if (!d && patch.kind === 'board') {
     check(!patch.files.length && !patch.remove.length && !patch.entry)
@@ -246,6 +256,7 @@ function save(d, input, user) {
       '시작 파일이 필요합니다.',
     )
     if (kind === 'md') {
+      onSaved?.()
       reviews.refreshSource(id)
       reviews.snapshot(
         getDoc(id),
@@ -374,7 +385,9 @@ function api(path, method, body, token) {
   if (path === 'mentions' && method === 'GET' && kind === 'web')
     return reviews.members()
   const reviewRoute =
-    /^review\/([a-f0-9-]+)\/(comments|versions|source)(?:\/(\d+))?$/.exec(path)
+    /^review\/([a-f0-9-]+)\/(comments|versions|source|feedback)(?:\/(\d+))?$/.exec(
+      path,
+    )
   if (reviewRoute) return reviews.route(reviewRoute, user, method, body)
   const boardRoute = /^boards\/([a-f0-9-]+)\/settings$/.exec(path)
   if (boardRoute && ['GET', 'POST'].includes(method))
@@ -561,7 +574,7 @@ const server = createServer(async (req, res) => {
     if (path === '/diagram.html') {
       res.setHeader(
         'Content-Security-Policy',
-        `sandbox allow-scripts; frame-ancestors 'self'; default-src 'none'; script-src ${local('/mermaid.js')} 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:`,
+        `sandbox allow-scripts; frame-ancestors 'self'; default-src 'none'; script-src ${local('/mermaid.js')} ${local('/hand.js')} 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:`,
       )
       return sendFile(res, path, readFileSync('dist' + path))
     }
@@ -601,7 +614,7 @@ const server = createServer(async (req, res) => {
 }).listen(
   Number(process.env.PORT || 18740),
   process.env.HOST || '127.0.0.1',
-  () => console.log('Folio ready'),
+  () => console.log('WikiCrew ready'),
 )
 
 collab.attach(server)

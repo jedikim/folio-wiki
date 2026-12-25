@@ -1,5 +1,5 @@
 {
   "mcpServers": {
-    "folio": { "command": "node", "args": ["mcp.mjs"] }
+    "wikicrew": { "command": "node", "args": ["mcp.mjs"] }
   }
 }

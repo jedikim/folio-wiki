@@ -115,7 +115,10 @@
     "Start a page or import your files.",
     "ページを作成するか、ファイルをインポートしてください。"
   ],
-  "Folio · 팀 문서함": ["Folio · Team library", "Folio · チームライブラリ"],
+  "WikiCrew · 팀 문서함": [
+    "WikiCrew · Team library",
+    "WikiCrew · チームライブラリ"
+  ],
   "새 문서": ["New page", "新規ページ"],
   "문서 제목": ["Page title", "ページのタイトル"],
   "제목 없음": ["Untitled", "無題"],
@@ -154,9 +157,9 @@
   "공유": ["Share", "共有"],
   "파일 및 내보내기": ["Files and export", "ファイルとエクスポート"],
   "편집": ["Edit", "編集"],
-  "Folio   /   공유 문서": [
-    "Folio   /   Shared page",
-    "Folio   /   共有ページ"
+  "WikiCrew   /   공유 문서": [
+    "WikiCrew   /   Shared page",
+    "WikiCrew   /   共有ページ"
   ],
   "새 문서 · 저장하면 팀에 표시됩니다.": [
     "New page · Visible to the team after saving.",
@@ -447,5 +450,20 @@
   "손상된 CC 주석을 확인하세요.": [
     "Check the damaged CC annotation.",
     "Check the damaged CC annotation."
-  ]
+  ],
+  "문서 트리": ["Page tree", "ページツリー"],
+  "모두 펼치기": ["Expand all", "すべて展開"],
+  "모두 접기": ["Collapse all", "すべて折りたたむ"],
+  "Mermaid 설정을 원문에서 확인하세요.": [
+    "Check Mermaid configuration in the source.",
+    "ソースで Mermaid の設定を確認してください。"
+  ],
+  "Mermaid 스타일": ["Mermaid style", "Mermaid スタイル"],
+  "모노": ["Mono", "モノ"],
+  "라벤더": ["Lavender", "ラベンダー"],
+  "포레스트": ["Forest", "森林"],
+  "다크": ["Dark", "ダーク"],
+  "클래식": ["Classic", "クラシック"],
+  "손그림": ["Hand-drawn", "手描き"],
+  "스타일": ["Style", "スタイル"]
 }
