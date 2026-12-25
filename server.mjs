@@ -1,3 +1,4 @@
+import { review } from './review.mjs'
 import { boards, emptyScene } from './boards.mjs'
 import { mount } from './site.mjs'
 import { createServer } from 'node:http'
@@ -133,6 +134,7 @@ const changes = z
     remove: z.array(pathSchema).max(3000).default([]),
   })
   .strict()
+const reviews = review({ db, one, all, run, transaction, check, hash, getDoc })
 const collab = boards({ one, all, run, transaction, check, hash, titleSchema })
 const fields = 'id, owner, title, kind, entry, revision, modified'
 function getDoc(id) {
@@ -197,6 +199,7 @@ function save(d, input, user) {
   )
   const id = d?.id || randomUUID()
   transaction(() => {
+    reviews.baseline(d)
     if (d)
       run(
         'UPDATE docs SET title=?,entry=?,modified=?,revision=revision+1 WHERE id=?',
@@ -239,6 +242,12 @@ function save(d, input, user) {
       400,
       '시작 파일이 필요합니다.',
     )
+    if (kind === 'md')
+      reviews.snapshot(
+        getDoc(id),
+        user.kind,
+        patch.files.map((f) => f.path),
+      )
   })
   return describe(getDoc(id), user)
 }
@@ -356,6 +365,9 @@ function api(path, method, body, token) {
     })
     return {}
   }
+  const reviewRoute =
+    /^review\/([a-f0-9-]+)\/(comments|versions)(?:\/(\d+))?$/.exec(path)
+  if (reviewRoute) return reviews.route(reviewRoute, user, method, body)
   const boardRoute = /^boards\/([a-f0-9-]+)\/settings$/.exec(path)
   if (boardRoute && ['GET', 'POST'].includes(method))
     return collab.settings(boardRoute[1], user, method === 'POST' ? body : null)
@@ -483,6 +495,7 @@ const server = createServer(async (req, res) => {
     if (path.startsWith('/api/')) {
       const upload =
         path.startsWith('/api/docs') && ['POST', 'PUT'].includes(req.method)
+      const discussion = path.startsWith('/api/review/')
       const sync = path.startsWith('/api/collab/') && req.method === 'POST'
       if (upload || sync)
         check(
@@ -499,7 +512,13 @@ const server = createServer(async (req, res) => {
           ? {}
           : await read(
               req,
-              upload ? 180 * 1024 * 1024 : sync ? 33 * 1024 * 1024 : 8192,
+              upload
+                ? 180 * 1024 * 1024
+                : sync
+                  ? 33 * 1024 * 1024
+                  : discussion
+                    ? 65536
+                    : 8192,
             )
       const value = await api(
         path.slice(5),

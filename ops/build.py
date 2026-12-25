@@ -9,6 +9,7 @@ with tarfile.open(fileobj=archive, mode="w:gz") as tar:
         "package-lock.json",
         "server.mjs",
         "boards.mjs",
+        "review.mjs",
         "site.mjs",
         "dist",
     ]:

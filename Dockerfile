@@ -8,7 +8,7 @@ WORKDIR /app
 ENV HOST=0.0.0.0 NODE_ENV=production
 RUN mkdir data && chown node:node data
 COPY --from=deps /app/node_modules ./node_modules
-COPY site.mjs server.mjs boards.mjs ./
+COPY site.mjs server.mjs review.mjs boards.mjs ./
 COPY dist ./dist
 USER node
 EXPOSE 18740

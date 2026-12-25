@@ -304,12 +304,24 @@ export async function checkBoards(
     const md = a.url().split('/').pop()
     expect(md).not.toBe(id)
     created.push(md)
+    // Verify the newly saved view before reloading. The edit button can
+    // appear while WebKit is still importing the preview frame's module.
+    await expect(a.locator('.board-embed')).toContainText(title)
+    await wait(() => ink(a)).toBeGreaterThan(100)
     await a.reload()
     await expect(a.locator('.board-embed')).toContainText(title)
     await wait(() => ink(a)).toBeGreaterThan(100)
     const before = await ink(a)
     await draw(b, 'R', 800, 520, 105, 105)
     await wait(async () => (await read()).length).toBe(6)
+    // A shape is visible while still being resized. Wait for the final
+    // coordinates and the save acknowledgement before deleting this fixture.
+    await wait(async () =>
+      (await read()).some(
+        (e) => Math.round(e.width) === 105 && Math.round(e.height) === 105,
+      ),
+    ).toBe(true)
+    await connected(b)
     await wait(() => ink(a)).not.toBe(before)
     const data = await (
       await a.request.get('/api/docs/' + md, { headers })

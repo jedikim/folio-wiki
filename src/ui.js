@@ -1,6 +1,11 @@
 import {
   createIcons,
   createElement,
+  MessageSquare,
+  MessageSquarePlus,
+  Reply,
+  Send,
+  History,
   Star,
   Presentation,
   CalendarDays,
@@ -59,6 +64,11 @@ import {
   ExternalLink,
 } from 'lucide'
 const icons = {
+  MessageSquare,
+  MessageSquarePlus,
+  Reply,
+  Send,
+  History,
   Star,
   Presentation,
   CalendarDays,

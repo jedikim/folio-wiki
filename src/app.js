@@ -1,3 +1,4 @@
+import { reviewPage } from './review'
 import { boardPage } from './whiteboard'
 import { t, lang } from './i18n'
 import { outline } from './outline'
@@ -191,7 +192,10 @@ function markClean() {
     doc.revision +
     (doc.share ? t('   ·   링크 공개 중') : '')
 }
+let removeReview
 function reset() {
+  removeReview?.()
+  removeReview = null
   $('#document').classList.remove('whiteboard')
   editor?.destroy()
   editor = null
@@ -762,6 +766,19 @@ async function render(next) {
       }
       editor = nextEditor
       initial = editor.getMarkdown()
+      if (read && doc.kind === 'md' && doc.id && !publicView) {
+        const id = doc.id
+        removeReview = reviewPage({
+          doc,
+          me,
+          api,
+          root: editor.view.dom,
+          reopen: async () => {
+            await open(id, false)
+            await reloadList()
+          },
+        })
+      }
       if (!read) {
         tools.append(el('small', t('/ 블록 추가')))
         // WebKit can synchronously insert the trailing paragraph while focusing.

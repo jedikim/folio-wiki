@@ -344,5 +344,78 @@
   "화이트보드는 위키에서 관리하세요.": [
     "Manage the board in the wiki.",
     "Manage the board in the wiki."
+  ],
+  "댓글": ["Comments", "Comments"],
+  "댓글 달기": ["Add comment", "Add comment"],
+  "댓글 내용": ["Comment text", "Comment text"],
+  "팀원에게 댓글 남기기": [
+    "Leave a comment for your team",
+    "Leave a comment for your team"
+  ],
+  "답글": ["Reply", "Reply"],
+  "해결": ["Resolve", "Resolve"],
+  "해결됨": ["Resolved", "Resolved"],
+  "미해결": ["Open", "Open"],
+  "다시 열기": ["Reopen", "Reopen"],
+  "삭제된 댓글입니다.": ["Comment deleted.", "Comment deleted."],
+  "팀 전용": ["Team only", "Team only"],
+  "수정됨": ["Edited", "Edited"],
+  "댓글 삭제": ["Delete comment", "Delete comment"],
+  "내 댓글을 삭제할까요?": ["Delete your comment?", "Delete your comment?"],
+  "댓글 수정": ["Edit comment", "Edit comment"],
+  "등록": ["Post", "Post"],
+  "이미 해결된 댓글입니다.": [
+    "This thread has already been resolved.",
+    "This thread has already been resolved."
+  ],
+  "선택한 문장은 1,000자까지 가능합니다.": [
+    "Select up to 1,000 characters.",
+    "Select up to 1,000 characters."
+  ],
+  "원문 위치를 찾을 수 없습니다.": [
+    "The original passage could not be located.",
+    "The original passage could not be located."
+  ],
+  "작성 중인 댓글을 버릴까요?": [
+    "Discard your comment draft?",
+    "Discard your comment draft?"
+  ],
+  "해결된 댓글이 없습니다.": ["No resolved comments.", "No resolved comments."],
+  "문서 전체에 댓글을 남기거나 본문에서 문장을 선택하세요.": [
+    "Comment on the page or select a passage in the text.",
+    "Comment on the page or select a passage in the text."
+  ],
+  "버전 기록": ["Version history", "Version history"],
+  "파일 변경": ["File changes", "File changes"],
+  "1 MiB보다 큰 원문은 미리보기를 생략합니다.": [
+    "Preview unavailable for Markdown files larger than 1 MiB.",
+    "Preview unavailable for Markdown files larger than 1 MiB."
+  ],
+  "이 버전의 원문": ["Source for this version", "Source for this version"],
+  "본문 변경 없음": ["Page text unchanged", "Page text unchanged"],
+  "변경이 많아 원문만 표시합니다.": [
+    "Too many changes to compare. Source only.",
+    "Too many changes to compare. Source only."
+  ],
+  "변경 비교": ["Compare changes", "Compare changes"],
+  "복원": ["Restored", "Restored"],
+  "기존 문서": ["Initial snapshot", "Initial snapshot"],
+  "이 버전으로 복원": ["Restore this version", "Restore this version"],
+  "제목, 본문, 첨부 파일을 이 버전으로 복원해 새 버전을 만듭니다. 댓글은 유지됩니다.": [
+    "Restore the title, content and files as a new version? Comments will be preserved.",
+    "Restore the title, content and files as a new version? Comments will be preserved."
+  ],
+  "공개 링크에서도 복원한 파일을 볼 수 있습니다.": [
+    "Anyone with the public link will also have access to the restored files.",
+    "Anyone with the public link will also have access to the restored files."
+  ],
+  "새 버전으로 복원했습니다.": [
+    "Restored as a new version.",
+    "Restored as a new version."
+  ],
+  "현재 버전": ["Current", "Current"],
+  "문서가 변경됐습니다. 새로고침 후 다시 시도하세요.": [
+    "The page has changed. Refresh and try again.",
+    "The page has changed. Refresh and try again."
   ]
 }

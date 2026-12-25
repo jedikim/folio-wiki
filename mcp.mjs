@@ -25,7 +25,7 @@ const root =
   process.env.FOLIO_INBOX ||
   env.FOLIO_INBOX ||
   fileURLToPath(new URL('inbox/', import.meta.url))
-const server = new McpServer({ name: 'folio', version: '0.5.2' })
+const server = new McpServer({ name: 'folio', version: '0.6.0' })
 const id = z.string().uuid()
 const revision = z.number().int().positive()
 const path = z.string().min(1)
