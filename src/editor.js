@@ -34,6 +34,7 @@ import { t, lang } from './i18n'
 import { $, el, btn, pick, refresh, menuIcon, modal, close } from './ui'
 import { draw } from './draw'
 import { fence, media, embeds } from './embeds'
+import { floatingTools } from './floating'
 import { currentCell, headerOnly, tableControls, tabCell } from './table'
 
 const korean = {
@@ -142,7 +143,7 @@ function list(view, task) {
 export async function markdown(ctx, content, editable) {
   const host = el('div')
   $('#surface').append(host)
-  let view, update
+  let view, update, floating
   const crepe = new CrepeBuilder({
     root: host,
     defaultValue: content,
@@ -370,7 +371,9 @@ export async function markdown(ctx, content, editable) {
         ),
       ),
     )
-    update = tableControls(view)
+    const syncTable = tableControls(view)
+    floating = floatingTools(view)
+    update = () => floating.update(syncTable())
     update()
     refresh()
   }
@@ -387,6 +390,7 @@ export async function markdown(ctx, content, editable) {
     },
     getMarkdown: () => crepe.getMarkdown(),
     destroy() {
+      floating?.destroy()
       update = null
       host.remove()
       crepe.destroy()

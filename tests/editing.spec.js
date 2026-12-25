@@ -490,6 +490,7 @@ test('tall Mermaid and source fit the page, wheel scrolls the document, wide gra
   await tall.locator('[title="코드 숨기기"]').click()
   await p.setViewportSize({ width: 375, height: 770 })
   await fit(blocks.last())
+  await blocks.last().locator('.embed-preview').click()
   await blocks.last().locator('[title="크게 보기"]').click()
   const expanded = p.frameLocator('dialog iframe').locator('#preview > svg')
   await expect(expanded).toBeVisible()
@@ -518,6 +519,7 @@ test('edit and undo fenced embeds without losing other code or Markdown', async 
   const diagram = blocks.first(),
     math = blocks.nth(1)
   await expect(math.locator('.katex')).toBeVisible()
+  await diagram.locator('.embed-preview').hover()
   await diagram.locator('[title="코드 편집"]').click()
   await diagram.locator('code').click()
   await p.keyboard.press('Control+End')
@@ -530,6 +532,7 @@ test('edit and undo fenced embeds without losing other code or Markdown', async 
     diagram.frameLocator('iframe').locator('#preview > svg'),
   ).toContainText('Finish')
   await diagram.locator('[title="코드 숨기기"]').click()
+  await math.locator('.embed-preview').hover()
   await math.locator('[title="블록 삭제"]').click()
   await expect(p.locator('.katex')).toHaveCount(0)
   await p.click('#tools [title="실행 취소"]')

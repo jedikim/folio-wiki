@@ -58,7 +58,18 @@ export async function checkWorkspace(p, { user, password, evidence }) {
     const target = await create('출시 체크리스트', sub, source)
     const sibling = await create('회의록', root)
     await p.reload()
+    await expect(p.locator('#side')).not.toContainText('최근 수정')
+    await expect(p.locator('#side')).not.toContainText('문서 트리')
     await expect(link(target).locator('..')).toHaveAttribute('data-depth', '3')
+    await p.click('#mine-tree-toggle')
+    const mine = p.locator('#mine-tree-pages')
+    await expect(
+      mine.locator('[data-page="' + target + '"]').locator('..'),
+    ).toHaveAttribute('data-depth', '3')
+    await mine.locator('[data-tree-fold="' + middle + '"]').click()
+    await expect(mine.locator('[data-page="' + target + '"]')).toHaveCount(0)
+    await expect(link(target)).toBeVisible()
+    await p.click('#mine-tree-toggle')
     const x = async (id) => (await link(id).boundingBox()).x
     expect(await x(target)).toBeGreaterThan(await x(sub))
     await toggle(middle).click()
@@ -91,6 +102,7 @@ export async function checkWorkspace(p, { user, password, evidence }) {
         .locator('#side')
         .screenshot({ scale: 'css', path: evidence + '-tree.png' })
     await p.click('#actions [title=편집]')
+    await p.locator('.embed-preview').first().click()
     await p.locator('.style-diagram').first().click()
     await expect(preview.locator('svg')).toBeVisible()
     await p.click('[data-theme=forest]')
@@ -158,6 +170,7 @@ export async function checkWorkspace(p, { user, password, evidence }) {
       ])
     expect(Math.max(...extra)).toBeLessThanOrEqual(1)
     await p.click('#actions [title=Edit]')
+    await p.locator('.embed-preview').first().click()
     await p.locator('.style-diagram').first().click()
     await expect(p.locator('#modal [data-theme=dark]')).toHaveAttribute(
       'aria-pressed',

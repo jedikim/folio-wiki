@@ -115,6 +115,7 @@ export function tabCell(view, e) {
 export function tableControls(view) {
   const bar = el('div')
   bar.id = 'tableTools'
+  bar.hidden = true
   bar.contentEditable = 'false'
   bar.setAttribute('role', 'group')
   bar.setAttribute('aria-label', t('표 편집'))
@@ -160,7 +161,6 @@ export function tableControls(view) {
     const parent = rect
       ? view.nodeDOM(rect.tableStart - 1)
       : view.dom.querySelector('.milkdown-table-block')
-    bar.hidden = !rect
     if (parent && parent !== bar.parentNode) {
       parent.prepend(bar)
       refresh()
@@ -175,5 +175,6 @@ export function tableControls(view) {
     }
     back.disabled = !undoDepth(state)
     forward.disabled = !redoDepth(state)
+    return rect && parent ? bar : null
   }
 }

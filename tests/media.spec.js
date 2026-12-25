@@ -207,10 +207,13 @@ test('replace an image, caption it and remove the embed from its own toolbar', a
       .toBe(w)
   }
   await add(p.locator('#tools [title="이미지"]'), 230)
+  await media.locator('img').hover()
   await add(media.locator('[title="교체"]'), 305)
+  await media.locator('img').click()
   p.once('dialog', (d) => d.accept('설계안 “A”'))
   await media.locator('[title="설명"]').click()
   await expect(media.locator('.caption')).toHaveText('설계안 “A”')
+  await media.locator('img').click()
   await media.locator('[title="블록 삭제"]').click()
   await expect(media).toHaveCount(0)
   await p.click('#tools [title="실행 취소"]')

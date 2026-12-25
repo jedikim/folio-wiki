@@ -2,6 +2,12 @@ import { t } from './i18n'
 import { $, btn, el, icon, modal, close, guard, refresh } from './ui'
 
 const collapsed = new Set()
+export function matchesFilter(d, filter, account) {
+  if (filter === 'all') return true
+  if (filter === 'mine') return d.owner === account
+  if (filter === 'stars') return !!d.starred
+  return d.kind === filter
+}
 // Order a filtered subset without hiding children whose parent is filtered out.
 function hierarchy(items, fold = false) {
   const ids = new Set(items.map((d) => d.id))
@@ -234,24 +240,51 @@ export function outline({ docs, me, open, api, reload, create }) {
       editor.insertLink(target.title, location.origin + '/d/' + target.id)
     })
   }
-  function tree(active, kindIcon, reveal = false) {
-    const key = 'wikicrew-tree:' + me.name
-    const tools = $('#tree-tools'),
-      pages = $('#tree-pages')
+  function tree(active, kindIcon, reveal = false, expand) {
+    for (const label of document.querySelectorAll('#side [data-filter]')) {
+      const type = label.dataset.filter
+      const items = sorted.filter((d) => matchesFilter(d, type, me.name))
+      branch(label, items, active, kindIcon, reveal, expand === type)
+    }
+    refresh()
+  }
+  function branch(label, items, active, kindIcon, reveal, expand) {
+    const type = label.dataset.filter
+    const prefix = type === 'all' ? 'tree' : type + '-tree'
+    let section = label.closest('.nav-branch')
+    if (!section) {
+      section = el('div', null, 'nav-branch')
+      section.dataset.branch = type
+      const tools = el('div', null, 'branch-heading')
+      tools.id = prefix + '-tools'
+      const pages = el('div', null, 'tree-pages')
+      pages.id = prefix + '-pages'
+      pages.setAttribute('role', 'group')
+      pages.setAttribute('aria-label', label.textContent)
+      label.replaceWith(section)
+      section.append(tools, pages)
+      tools.append(label)
+    }
+    const tools = section.firstElementChild,
+      pages = section.lastElementChild
+    const key = 'wikicrew-tree:' + me.name + (type === 'all' ? '' : ':' + type)
     let state
     try {
       state = JSON.parse(localStorage.getItem(key))
     } catch {}
-    let hidden = !!state?.hidden
-    const parents = new Set(docs.map((d) => d.parent).filter(Boolean))
+    let hidden = expand ? false : (state?.hidden ?? type !== 'all')
+    const ids = new Set(items.map((d) => d.id))
+    const parents = new Set(
+      items.map((d) => d.parent).filter((id) => ids.has(id)),
+    )
     const folded = new Set(
       Array.isArray(state?.folded)
         ? state.folded.filter((id) => parents.has(id))
         : [],
     )
-    if (reveal) {
+    if (reveal && !hidden && ids.has(active)) {
       let parent = byId.get(active)?.parent
-      while (parent) {
+      while (ids.has(parent)) {
         folded.delete(parent)
         parent = byId.get(parent)?.parent
       }
@@ -259,17 +292,18 @@ export function outline({ docs, me, open, api, reload, create }) {
     function draw(focus) {
       localStorage.setItem(key, JSON.stringify({ hidden, folded: [...folded] }))
       const toggle = btn(
-        t('문서 트리'),
+        label.textContent + ' · ' + (hidden ? t('펼치기') : t('접기')),
         'chevron-right',
         () => {
           hidden = !hidden
           draw('toggle')
         },
-        'plain',
+        'plain branch-toggle',
+        true,
       )
-      toggle.id = 'tree-toggle'
+      toggle.id = prefix + '-toggle'
       toggle.setAttribute('aria-expanded', String(!hidden))
-      toggle.setAttribute('aria-controls', 'tree-pages')
+      toggle.setAttribute('aria-controls', pages.id)
       const all = (expand) => {
         hidden = false
         folded.clear()
@@ -290,13 +324,14 @@ export function outline({ docs, me, open, api, reload, create }) {
         'plain',
         true,
       )
-      tools.replaceChildren(toggle, expand, collapse)
-      $('#page-tree').classList.toggle('folded', hidden)
+      tools.replaceChildren(toggle, label)
+      if (!hidden && parents.size) tools.append(expand, collapse)
+      section.classList.toggle('folded', hidden)
       pages.hidden = hidden
       const fragment = document.createDocumentFragment()
       let target = { toggle, expand, collapse }[focus]
       if (!hidden)
-        for (const { doc: d, depth } of hierarchy(sorted, folded)) {
+        for (const { doc: d, depth } of hierarchy(items, folded)) {
           const line = el('div', null, 'tree-row')
           line.style.setProperty('--depth', depth)
           line.dataset.depth = depth
@@ -330,11 +365,11 @@ export function outline({ docs, me, open, api, reload, create }) {
           line.append(label)
           fragment.append(line)
         }
-      if (!docs.length) fragment.append(el('small', t('아직 문서가 없습니다')))
+      if (!items.length) fragment.append(el('small', t('아직 문서가 없습니다')))
       pages.replaceChildren(fragment)
-      refresh()
+      if (focus) refresh()
       target?.focus({ preventScroll: true })
-      if (reveal && !focus)
+      if (reveal && !focus && type === 'all')
         pages
           .querySelector('[aria-current]')
           ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })

@@ -39,6 +39,7 @@ export const embeds = {
 }
 function bar(label) {
   const tools = el('span', null, 'object-tools')
+  tools.hidden = true
   tools.contentEditable = 'false'
   tools.setAttribute('role', 'group')
   tools.setAttribute('aria-label', label)
@@ -160,6 +161,7 @@ export function fence(node, view, getPos) {
       ),
       remove(view, getPos),
     )
+    dom.tabIndex = 0
     dom.append(tools)
   }
   pre.hidden = !!plugin
@@ -264,6 +266,7 @@ export function media(ctx, node, view, getPos) {
       ),
       remove(view, getPos),
     )
+    dom.tabIndex = 0
     dom.append(tools)
   }
   dom.append(asset)

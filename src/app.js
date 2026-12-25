@@ -2,7 +2,7 @@ import { inbox } from './inbox'
 import { reviewPage } from './review'
 import { boardPage } from './whiteboard'
 import { t, lang } from './i18n'
-import { outline } from './outline'
+import { outline, matchesFilter } from './outline'
 import { enableDrop } from './drop'
 import {
   $,
@@ -239,14 +239,9 @@ function clear() {
   removed = new Set()
   sidebar()
 }
-async function reloadList() {
+async function reloadList(expand) {
   docs = await api('docs')
-  organizer().tree(doc?.id, kindIcon)
-  $('#recent').replaceChildren(
-    ...docs
-      .slice(0, 12)
-      .map((d) => btn(d.title, kindIcon(d), () => open(d.id), 'plain')),
-  )
+  organizer().tree(doc?.id, kindIcon, false, expand)
   refresh()
 }
 function organizer() {
@@ -291,12 +286,7 @@ function library() {
   const list = $('#list')
   const subset = docs.filter(
     (d) =>
-      (filter === 'all' ||
-        (filter === 'mine'
-          ? d.owner === me.name
-          : filter === 'stars'
-            ? d.starred
-            : d.kind === filter)) &&
+      matchesFilter(d, filter, me.name) &&
       ((d.title + ' ' + d.owner).toLowerCase().includes(search) ||
         matches.has(d.id)),
   )
@@ -307,7 +297,11 @@ function library() {
     el('span', t('수정 일시')),
   )
   list.replaceChildren(head)
-  organizer().rows(list, subset, filter === 'all' && !search)
+  organizer().rows(
+    list,
+    subset,
+    (filter === 'all' || filter === 'mine') && !search,
+  )
   if (!subset.length) {
     const empty = el('div', null, 'empty')
     empty.append(
@@ -320,7 +314,7 @@ function library() {
   }
   refresh()
 }
-async function home(next = 'all', push = true) {
+async function home(next = 'all', push = true, expand = false) {
   if (!leave()) return
   ++seq
   clear()
@@ -337,14 +331,14 @@ async function home(next = 'all', push = true) {
   $('#document').hidden = true
   document.title = t('WikiCrew · 팀 문서함')
   $('#finder input').value = ''
-  await reloadList()
+  await reloadList(expand ? next : undefined)
   library()
 }
 $('#finder input').oninput = searchBody
 $('#dropArea').onclick = () => $('.import').click()
 document
   .querySelectorAll('[data-filter]')
-  .forEach((b) => (b.onclick = guard(() => home(b.dataset.filter))))
+  .forEach((b) => (b.onclick = guard(() => home(b.dataset.filter, true, true))))
 document
   .querySelectorAll('.home')
   .forEach((b) => (b.onclick = guard(() => home())))

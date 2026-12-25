@@ -198,33 +198,14 @@ main,
 #side .create {
   flex: 1;
 }
-#app #side nav,
-#recent {
+#app #side nav {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-}
-#app #side :is(nav, #recent) button {
-  background: transparent;
-  border: 0;
-  justify-content: flex-start;
-  gap: 11px;
-  color: #54645f;
-  min-height: 40px;
-}
-#app #side :is(nav, #recent) button:hover {
-  background: #edf1ef;
-}
-#app #side nav button.active {
-  color: #076648;
-  background: #dfefe8;
-  font-weight: 650;
-}
-#app #recent {
-  max-height: 20vh;
+  gap: 4px;
+  min-height: 145px;
   overflow: auto;
+  scrollbar-width: thin;
 }
-#app #recent span,
 #app .columns span,
 #who {
   overflow: hidden;
@@ -421,11 +402,7 @@ main,
   display: flex;
   align-items: center;
   background: white;
-  border-radius: 8px;
-  position: sticky;
-  top: 116px;
-  z-index: 4;
-  height: var(--controls);
+  width: max-content;
   line-height: 1.35;
   user-select: none;
   gap: 2px;
@@ -463,6 +440,7 @@ main,
 }
 @media (max-width: 770px), (min-width: 851px) and (max-width: 1100px) {
   #app #tableTools {
+    width: min(412px, calc(100vw - 12px));
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.1fr) 36px;
   }
@@ -1037,37 +1015,8 @@ body.drag-files iframe {
     padding-left: 28px;
   }
 }
-#app .wikicrew-md[contenteditable='true'] .milkdown-table-block {
-  --controls: 40px;
+#app .wikicrew-md .milkdown-table-block {
   position: relative;
-}
-@media (max-width: 770px), (min-width: 851px) and (max-width: 1100px) {
-  #app .wikicrew-md[contenteditable='true'] .milkdown-table-block {
-    --controls: 76px;
-  }
-}
-#app
-  .wikicrew-md[contenteditable='true']
-  .milkdown-table-block:not(:has(#tableTools:not([hidden])))::before {
-  display: block;
-  content: '셀을 눌러 행과 열 편집';
-  color: var(--muted);
-  height: var(--controls);
-  font-size: 13px;
-  align-content: end;
-  padding-bottom: 6px;
-}
-:lang(en)
-  #app
-  .wikicrew-md[contenteditable='true']
-  .milkdown-table-block:not(:has(#tableTools:not([hidden])))::before {
-  content: 'Select a cell to edit rows and columns';
-}
-:lang(ja)
-  #app
-  .wikicrew-md[contenteditable='true']
-  .milkdown-table-block:not(:has(#tableTools:not([hidden])))::before {
-  content: 'セルを選択して行と列を編集';
 }
 #app .milkdown-table-block > div:not(#tableTools) {
   position: relative;
@@ -1109,9 +1058,13 @@ body.drag-files iframe {
 }
 #app .wikicrew-md .block,
 #app .wikicrew-md .media-block {
-  display: block;
   max-width: 100%;
   position: relative;
+}
+/* Inline media must share a line with the editor's zero-width boundary nodes. */
+#app .wikicrew-md .media-block {
+  display: inline-block;
+  vertical-align: top;
 }
 #app .wikicrew-md .media-block .caption {
   display: block;
@@ -1120,20 +1073,39 @@ body.drag-files iframe {
   line-height: 1.5;
   padding: 5px 0;
 }
+#app #tableTools,
+#app .wikicrew-md .object-tools {
+  position: fixed;
+  z-index: 10;
+  box-sizing: border-box;
+  max-width: calc(100vw - 12px);
+  margin: 0;
+  padding: 3px;
+  border: 1px solid #dce5e0;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow:
+    0 3px 14px #12352d1a,
+    0 1px 3px #12352d0c;
+  white-space: nowrap;
+}
 #app .wikicrew-md .object-tools {
   display: flex;
   align-items: center;
   gap: 2px;
-  position: sticky;
-  top: 116px;
-  z-index: 3;
   user-select: none;
-  background: white;
-  border-bottom: 1px solid var(--line);
+  width: max-content;
   color: var(--muted);
-  margin-bottom: 8px;
   font: 500 13px/1.45 system-ui;
-  padding: 3px 0;
+}
+#app .wikicrew-md .object-tools button {
+  flex: none;
+}
+#app
+  .wikicrew-md
+  :is(.block, .media-block, .board-embed)[tabindex]:focus-visible {
+  outline: 2px solid #52b697;
+  outline-offset: 2px;
 }
 #app .wikicrew-md .object-tools b {
   color: var(--ink);
@@ -1304,7 +1276,7 @@ body.drag-files iframe {
   margin-block: 1em;
   border: 1px solid var(--line);
 }
-#app .board-embed .board-head {
+#app .board-embed .board-head:not(.object-tools) {
   padding: 6px 10px;
 }
 #app .board-embed .board-frame {
@@ -1438,50 +1410,60 @@ body.drag-files iframe {
   max-width: 82px;
   padding-inline: 3px;
 }
-#app #side nav button,
-#app #recent button {
-  min-height: 33px;
-  padding: 6px 10px;
-  font-size: 14px;
+#app #side > :not(nav) {
+  flex-shrink: 0;
 }
-#app #page-tree {
-  border-top: 1px solid var(--line);
-  padding-top: 9px;
+#app .nav-branch {
   display: flex;
   flex-direction: column;
-  min-height: 135px;
-  flex: 1;
+  min-height: 80px;
 }
-#app #page-tree.folded {
+#app .nav-branch.folded {
   flex: none;
-  min-height: 0;
+  min-height: auto;
 }
-#app #tree-tools {
+#app .branch-heading {
   display: flex;
+  flex: none;
   align-items: center;
-  margin-bottom: 5px;
+  gap: 1px;
+  border-radius: 8px;
+  color: #475d55;
 }
-#app #tree-tools button,
+#app .branch-heading:has(.active) {
+  color: #076648;
+  background: #dfefe8;
+}
+#app .branch-heading button,
 #app .tree-row button {
-  min-height: 30px;
+  color: inherit;
+  border: 0;
+  background: transparent;
+  min-height: 32px;
   font-size: 13px;
-  padding: 5px;
+  padding: 4px;
   gap: 6px;
-  color: #50645d;
 }
-#app #tree-toggle {
+#app .branch-heading button[data-filter] {
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 36px;
+  padding-inline: 2px;
   flex: 1;
   justify-content: start;
-  font-weight: 700;
 }
-#app #tree-pages {
+#app .tree-pages {
   min-height: 0;
   overflow: auto;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
-  padding-bottom: 5px;
+  margin: 3px 0 4px 8px;
+  border-left: 1px solid #dbe5e0;
+  color: #50645d;
 }
-#app #tree-pages small {
-  padding: 10px;
+#app .tree-pages small {
+  display: block;
+  padding: 8px 12px;
 }
 #app .tree-row {
   display: grid;
@@ -1498,7 +1480,7 @@ body.drag-files iframe {
     )
     left center / calc(var(--depth) * 16px) 100% no-repeat;
 }
-#app #page-tree button:hover {
+#app #side nav button:hover {
   background: #e6efea;
 }
 #app .tree-row .tree-link {
@@ -1520,25 +1502,13 @@ body.drag-files iframe {
   color: #075d45;
   font-weight: 650;
 }
-#app #page-tree svg {
+#app #side nav svg {
   width: 15px;
   height: 15px;
   flex: none;
 }
-#app #page-tree [aria-expanded='true'] svg {
+#app #side nav [aria-expanded='true'] svg {
   transform: rotate(90deg);
-}
-#app #recent-group {
-  margin: 0;
-  border: 0;
-  padding: 0;
-}
-#app #recent-group summary {
-  cursor: pointer;
-  color: var(--muted);
-  font-weight: 600;
-  padding-left: 10px;
-  font-size: 13px;
 }
 @media (min-width: 851px) {
   #app #workspace:not(.shared) #menu {

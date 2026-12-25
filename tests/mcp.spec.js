@@ -117,7 +117,15 @@ test('MCP lifecycle, nested assets, conflict detection and team access', async (
           .evaluate((i) => i.naturalWidth),
       )
       .toBe(10)
-    // A page title in the recent list may also contain the word "편집".
+    // Only All pages should list the other account's document.
+    await page.click('#mine-tree-toggle')
+    await expect(page.locator('#mine-tree-pages')).toBeVisible()
+    await expect(
+      page.locator('#mine-tree-pages [data-page="' + id + '"]'),
+    ).toHaveCount(0)
+    await expect(
+      page.locator('#tree-pages [data-page="' + id + '"]'),
+    ).toHaveCount(1)
     await expect(
       page
         .locator('#actions')

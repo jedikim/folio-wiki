@@ -206,6 +206,7 @@ try {
     .locator('#preview > svg')
     .evaluate((e) => [innerHeight, e.getBoundingClientRect().height])
   assert(Math.abs(dimensions[0] - dimensions[1]) < 2)
+  await page.locator('.block .embed-preview').first().hover()
   await page.click('.block [title="크게 보기"]')
   await page.frameLocator('dialog iframe').locator('#preview > svg').waitFor()
   await page.click('dialog [title=확대]')

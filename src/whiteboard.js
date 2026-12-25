@@ -176,7 +176,13 @@ export function boardEmbed(node, remove) {
   dom.contentEditable = 'false'
   if (location.pathname.startsWith('/s/') || !/^[a-f0-9-]{36}$/.test(id)) {
     dom.append(el('span', t('팀 전용 화이트보드')))
-    if (remove) dom.append(remove)
+    if (remove) {
+      const row = el('div', null, 'object-tools')
+      row.hidden = true
+      row.append(remove)
+      dom.tabIndex = 0
+      dom.append(row)
+    }
     return { dom, ignoreMutation: () => true }
   }
   const frame = frameFor(id, true)
@@ -189,7 +195,12 @@ export function boardEmbed(node, remove) {
     'plain',
   )
   row.append(name, open)
-  if (remove) row.append(remove)
+  if (remove) {
+    row.classList.add('object-tools')
+    row.hidden = true
+    dom.tabIndex = 0
+    row.append(remove)
+  }
   const stop = listen(frame, id, (m) => {
     if (m.board) name.textContent = m.board.title
     if (m.status === 'missing') {
