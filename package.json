@@ -1,6 +1,6 @@
 {
   "name": "folio-wiki",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -22,27 +22,23 @@
   "devDependencies": {
     "@astrojs/markdown-remark": "^7.4.0",
     "@astrojs/starlight": "^0.43.4",
+    "@milkdown/crepe": "^7.27.0",
+    "@milkdown/kit": "^7.27.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@playwright/test": "^1.66.1",
-    "@tiptap/core": "^3.35.3",
-    "@tiptap/extension-code-block": "^3.35.3",
-    "@tiptap/extension-drag-handle": "^3.35.3",
-    "@tiptap/extension-image": "^3.35.3",
-    "@tiptap/extension-list": "^3.35.3",
-    "@tiptap/extension-paragraph": "^3.35.3",
-    "@tiptap/extension-table": "^3.35.3",
-    "@tiptap/markdown": "^3.35.3",
-    "@tiptap/pm": "^3.35.3",
-    "@tiptap/starter-kit": "^3.35.3",
     "astro": "^7.5.3",
     "cookie": "^2.0.2",
     "fflate": "^0.8.4",
+    "katex": "^0.19.1",
     "lucide": "^1.96.0",
     "mermaid": "^13.0.0",
     "prettier": "^3.10.3"
   },
   "overrides": {
     "css-what": "8.1.0",
-    "domutils": "4.1.2"
+    "domutils": "4.1.2",
+    "micromark-extension-math": {
+      "katex": "0.19.1"
+    }
   }
 }

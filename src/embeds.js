@@ -1,0 +1,249 @@
+import { TextSelection } from '@milkdown/kit/prose/state'
+import { closeHistory } from '@milkdown/kit/prose/history'
+import { el, btn, pick, refresh, toast } from './ui'
+import { t } from './i18n'
+import { draw } from './draw'
+
+import { diagram } from './diagram'
+
+function formula(container) {
+  let current
+  return {
+    async render(text) {
+      current = text
+      const { default: katex } = await import('katex')
+      await import('katex/dist/katex.min.css')
+      if (current !== text) return
+      katex.render(text, container, {
+        displayMode: true,
+        throwOnError: false,
+        trust: false,
+        maxSize: 20,
+        maxExpand: 500,
+      })
+    },
+  }
+}
+// Each plugin receives a non-editable host. The Markdown fence is the
+// source of truth, so an unknown extension still opens as editable code.
+export const embeds = {
+  mermaid: {
+    label: 'Mermaid',
+    icon: 'workflow',
+    sample: t('flowchart LR\n  A[시작] --> B[완료]'),
+    mount: diagram,
+  },
+  math: { label: t('수식'), icon: 'sigma', sample: 'E = mc^2', mount: formula },
+}
+function bar(label) {
+  const tools = el('span', null, 'object-tools')
+  tools.contentEditable = 'false'
+  tools.setAttribute('role', 'group')
+  tools.setAttribute('aria-label', label)
+  tools.append(el('b', label))
+  tools.onmousedown = (e) => e.preventDefault()
+  queueMicrotask(refresh)
+  return tools
+}
+function remove(view, getPos) {
+  return btn(
+    t('블록 삭제'),
+    'trash-2',
+    () => {
+      const pos = getPos()
+      if (pos == null) return
+      view.dispatch(
+        closeHistory(view.state.tr).delete(
+          pos,
+          pos + view.state.doc.nodeAt(pos).nodeSize,
+        ),
+      )
+      view.focus()
+    },
+    'plain danger',
+    true,
+  )
+}
+export function fence(node, view, getPos) {
+  const dom = el('div', null, 'block')
+  const pre = el('pre'),
+    contentDOM = el('code')
+  pre.append(contentDOM)
+  const language = node.attrs.language || ''
+  const key = language.toLowerCase()
+  const plugin = Object.hasOwn(embeds, key) ? embeds[key] : null
+  const preview = el('div', null, 'embed-preview')
+  preview.contentEditable = 'false'
+  const mounted = plugin?.mount(preview)
+  let timer
+  if (view.editable) {
+    const tools = bar(plugin?.label || language || t('코드 블록'))
+    if (plugin) {
+      const toggle = btn(
+        t('코드 편집'),
+        'code-xml',
+        () => {
+          pre.hidden = !pre.hidden
+          toggle.title = pre.hidden ? t('코드 편집') : t('코드 숨기기')
+          toggle.setAttribute('aria-label', toggle.title)
+          toggle.setAttribute('aria-expanded', String(!pre.hidden))
+          toggle.querySelector('span').textContent = toggle.title
+          const pos = getPos()
+          const sel = pre.hidden
+            ? TextSelection.near(view.state.doc.resolve(pos + node.nodeSize), 1)
+            : TextSelection.create(view.state.doc, pos + 1)
+          view.dispatch(view.state.tr.setSelection(sel))
+          if (!pre.hidden) view.focus()
+        },
+        'plain',
+      )
+      toggle.setAttribute('aria-expanded', 'false')
+      tools.append(toggle)
+      if (mounted?.expand)
+        tools.append(
+          btn(t('크게 보기'), 'maximize-2', mounted.expand, 'plain', true),
+        )
+    } else {
+      tools.append(
+        btn(
+          t('언어'),
+          'code-xml',
+          () => {
+            const name = prompt(t('코드 언어'), language)
+            if (name != null && /^[\w+#.-]*$/.test(name.trim()))
+              view.dispatch(
+                view.state.tr.setNodeMarkup(getPos(), null, {
+                  ...node.attrs,
+                  language: name.trim(),
+                }),
+              )
+          },
+          'plain',
+        ),
+      )
+    }
+    tools.append(
+      btn(
+        t('코드 복사'),
+        'copy',
+        async () => {
+          await navigator.clipboard.writeText(node.textContent)
+          toast(t('복사했습니다.'))
+        },
+        'plain',
+        true,
+      ),
+      remove(view, getPos),
+    )
+    dom.append(tools)
+  }
+  pre.hidden = !!plugin
+  dom.append(pre)
+  if (mounted) {
+    if (!view.editable && mounted.expand) {
+      preview.setAttribute('role', 'button')
+      preview.tabIndex = 0
+      preview.title = t('크게 보기')
+      preview.setAttribute('aria-label', 'Mermaid · ' + preview.title)
+      preview.onclick = mounted.expand
+      preview.onkeydown = (e) => {
+        if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault()
+          mounted.expand()
+        }
+      }
+    }
+    dom.append(preview)
+    mounted.render(node.textContent)
+  }
+  return {
+    dom,
+    contentDOM,
+    ignoreMutation: (m) =>
+      m.type !== 'selection' && !contentDOM.contains(m.target),
+    stopEvent: (e) => !!e.target.closest('.object-tools,.embed-preview'),
+    update(next) {
+      if (!next.sameMarkup(node)) return false
+      node = next
+      if (mounted) {
+        clearTimeout(timer)
+        timer = setTimeout(() => mounted.render(node.textContent), 250)
+      }
+      return true
+    },
+    destroy() {
+      clearTimeout(timer)
+      mounted?.destroy?.()
+    },
+  }
+}
+export function media(ctx, node, view, getPos) {
+  const { src, alt, title } = node.attrs
+  const video = /\.(mp4|mov|webm|ogv|m4v)([?#]|$)/i.test(src) || alt === 'video'
+  const drawing = src.endsWith('.drawio.png') && ctx.path(src)
+  const asset = el(video ? 'video' : 'img')
+  const dom = el('span', null, 'media-block')
+  dom.contentEditable = 'false'
+  asset.alt = alt || ''
+  if (title) asset.title = title
+  if (video) {
+    asset.controls = true
+    asset.preload = 'metadata'
+  }
+  const url = ctx.url(src)
+  if (url) asset.src = url
+  if (view.editable) {
+    const tools = bar(drawing ? 'draw.io' : video ? t('동영상') : t('이미지'))
+    const edit = (attrs) => {
+      const pos = getPos()
+      if (pos != null && !view.isDestroyed)
+        view.dispatch(
+          closeHistory(view.state.tr).setNodeMarkup(pos, null, {
+            ...node.attrs,
+            ...attrs,
+          }),
+        )
+    }
+    if (drawing) {
+      const reopen = () => draw(ctx, drawing.slice(0, -4))
+      asset.title = t('두 번 눌러 draw.io 편집')
+      asset.ondblclick = reopen
+      tools.append(btn(t('편집'), 'pencil', reopen, 'plain'))
+    } else {
+      tools.append(
+        btn(
+          t('교체'),
+          'upload',
+          () =>
+            pick({ accept: video ? 'video/*' : 'image/*' }, ([file]) => {
+              if (!file || view.isDestroyed || getPos() == null) return
+              const path = ctx.unique(file.name)
+              ctx.put(path, file)
+              edit({ src: ctx.relative(path) })
+            }),
+          'plain',
+        ),
+      )
+    }
+    tools.append(
+      btn(
+        t('설명'),
+        'type',
+        () => {
+          const caption = prompt(t('설명'), title || '')
+          if (caption != null) edit({ title: caption.trim() || null })
+        },
+        'plain',
+      ),
+      remove(view, getPos),
+    )
+    dom.append(tools)
+  }
+  dom.append(asset)
+  if (title) dom.append(el('span', title, 'caption'))
+  return {
+    dom,
+    stopEvent: (e) => !!e.target.closest('.object-tools,video'),
+    ignoreMutation: () => true,
+  }
+}

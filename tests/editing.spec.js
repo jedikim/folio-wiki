@@ -18,10 +18,10 @@ const fixture = `## 할 일
 const act = (p, action) =>
   p.locator('#tableTools [data-action="' + action + '"]')
 const cells = (p, row, col) =>
-  p.locator('.tiptap tr').nth(row).locator('th,td').nth(col)
+  p.locator('.folio-md tr').nth(row).locator('th,td').nth(col)
 const matrix = (p) =>
   p
-    .locator('.tiptap tr')
+    .locator('.folio-md tr')
     .evaluateAll((rows) =>
       rows.map((r) => [...r.cells].map((c) => c.textContent)),
     )
@@ -41,18 +41,18 @@ const start = async (p, text) => {
     await p.fill('#source', text)
     await p.click('#actions [title="화면 편집"]')
   }
-  await p.waitForSelector('.tiptap')
+  await p.waitForSelector('.folio-md')
 }
 const save = async (p) => {
   await p.click('#actions [title=저장]')
   await p.waitForSelector('#actions [title=편집]')
   await p.reload()
-  await p.waitForSelector('.tiptap[contenteditable=false]')
+  await p.waitForSelector('.folio-md[contenteditable=false]')
   await expect(p.locator('#tableTools')).toHaveCount(0)
 }
 const align = async (p) => {
   const metrics = await p
-    .locator('.tiptap li[data-checked]')
+    .locator('.folio-md li[data-checked]')
     .evaluateAll((items) =>
       items.map((li) => {
         const check = li.querySelector('input').getBoundingClientRect()
@@ -89,7 +89,7 @@ test('checklist aligns with first line in edit/read, nested, multiline and check
   await align(p)
   await p.setViewportSize({ width: 375, height: 800 })
   await align(p)
-  const boxes = p.locator('.tiptap input[type=checkbox]')
+  const boxes = p.locator('.folio-md input[type=checkbox]')
   await boxes.nth(1).click()
   await expect(boxes.nth(1)).toBeChecked()
   await align(p)
@@ -112,8 +112,8 @@ test('insert a table, edit on all four sides, remove row and column, undo and re
 }) => {
   await start(p)
   await p.click('#tools [title=표]')
-  await expect(p.locator('.tiptap tr')).toHaveCount(3)
-  await expect(p.locator('.tiptap th')).toHaveCount(3)
+  await expect(p.locator('.folio-md tr')).toHaveCount(3)
+  await expect(p.locator('.folio-md th')).toHaveCount(3)
   for (const item of [
     '과목',
     '월',
@@ -159,11 +159,11 @@ test('insert a table, edit on all four sides, remove row and column, undo and re
   await p.click('#actions [title=편집]')
   await cells(p, 1, 2).click()
   await act(p, 'deleteRow').click()
-  await expect(p.locator('.tiptap tr')).toHaveCount(4)
+  await expect(p.locator('.folio-md tr')).toHaveCount(4)
   await p.click('#tools [title="실행 취소"]')
   expect(await matrix(p)).toEqual(expanded)
   await p.click('#tools [title="다시 실행"]')
-  await expect(p.locator('.tiptap tr')).toHaveCount(4)
+  await expect(p.locator('.folio-md tr')).toHaveCount(4)
   await cells(p, 2, 2).click()
   await act(p, 'deleteRow').click()
   for (const i of [3, 1]) {
@@ -189,7 +189,7 @@ test('Markdown header round trip and deleting the entire table with undo', async
   await p.click('#actions [title=편집]')
   await cells(p, 0, 0).click()
   await act(p, 'deleteRow').click()
-  await expect(p.locator('.tiptap th')).toHaveCount(3)
+  await expect(p.locator('.folio-md th')).toHaveCount(3)
   await save(p)
   expect(await matrix(p)).toEqual(orig)
   await p.click('#actions [title=편집]')
@@ -199,25 +199,27 @@ test('Markdown header round trip and deleting the entire table with undo', async
   expect(await matrix(p)).toEqual(orig)
   p.once('dialog', (d) => d.accept())
   await act(p, 'deleteTable').click()
-  await expect(p.locator('.tiptap table')).toHaveCount(0)
+  await expect(p.locator('.folio-md table.children')).toHaveCount(0)
   await expect(p.locator('#tableTools')).toBeHidden()
   await p.click('#tools [title="실행 취소"]')
   expect(await matrix(p)).toEqual(orig)
   await p.click('#tools [title="다시 실행"]')
   await save(p)
-  await expect(p.locator('.tiptap table')).toHaveCount(0)
-  await expect(p.locator('.tiptap')).toContainText('다음 회의는 금요일입니다.')
-  await expect(p.locator('.tiptap input[type=checkbox]')).toHaveCount(4)
+  await expect(p.locator('.folio-md table.children')).toHaveCount(0)
+  await expect(p.locator('.folio-md')).toContainText(
+    '다음 회의는 금요일입니다.',
+  )
+  await expect(p.locator('.folio-md input[type=checkbox]')).toHaveCount(4)
 })
 
 test('slash table, tab growth and last cell guards', async ({ page: p }) => {
   await start(p)
-  await p.locator('.tiptap').pressSequentially('/table')
-  await p.click('#slash [title=표]')
+  await p.locator('.folio-md').pressSequentially('/table')
+  await p.click('.milkdown-slash-menu [data-index]:has-text("표")')
   await p.locator('td').last().click()
   await p.keyboard.press('Tab')
   await p.keyboard.insertText('새 줄')
-  await expect(p.locator('.tiptap tr')).toHaveCount(4)
+  await expect(p.locator('.folio-md tr')).toHaveCount(4)
   await expect(cells(p, 3, 0)).toHaveText('새 줄')
   await cells(p, 0, 0).click()
   await p.keyboard.insertText('남길 값')
@@ -244,11 +246,11 @@ test.describe('touch', () => {
     await act(p, 'addRowAfter').tap()
     await p.keyboard.insertText('모바일')
     for (let i = 0; i < 3; i++) await act(p, 'addColumnAfter').tap()
-    await expect(p.locator('.tiptap th')).toHaveCount(6)
+    await expect(p.locator('.folio-md th')).toHaveCount(6)
     await expect(cells(p, 2, 0)).toHaveText('모바일')
     expect(
       await p
-        .locator('.tableWrapper')
+        .locator('.table-wrapper')
         .evaluate((e) => e.scrollWidth > e.clientWidth),
     ).toBe(true)
     expect(
@@ -280,7 +282,7 @@ test('editing the second table leaves the first and adjacent lists intact across
     fixture +
       '\n\n- 첫 줄\n- 둘째 줄\n\n| 이름 | 소속 |\n| --- | --- |\n| 지우 | 개발 |',
   )
-  const tables = p.locator('.tiptap table')
+  const tables = p.locator('.folio-md table.children')
   await expect(tables).toHaveCount(2)
   const first = await tables.first().innerText()
   await tables.nth(1).locator('td').last().click()
@@ -304,7 +306,7 @@ test('editing the second table leaves the first and adjacent lists intact across
     '예정',
     '',
   ])
-  await expect(p.locator('.tiptap ul:not([data-type]) li > p')).toHaveText([
+  await expect(p.locator('.folio-md ul:not([data-type]) li > p')).toHaveText([
     '첫 줄',
     '둘째 줄',
   ])
@@ -348,7 +350,7 @@ test('English checklist and table actions work on a narrow screen and reopen in 
         ),
     ).toBe(true)
   }
-  await p.locator('.tiptap input[type=checkbox]').last().check()
+  await p.locator('.folio-md input[type=checkbox]').last().check()
   await cells(p, 1, 0).click()
   await p.click('#tableTools [title="Row below"]')
   await p.keyboard.insertText('QA 점검')
@@ -362,8 +364,8 @@ test('English checklist and table actions work on a narrow screen and reopen in 
   await p.selectOption('#side select', 'ko')
   await p.waitForSelector('#actions [title="편집"]')
   await expect(cells(p, 2, 0)).toHaveText('QA 점검')
-  await expect(p.locator('.tiptap input[type=checkbox]').last()).toBeChecked()
-  await expect(p.locator('.tiptap')).toContainText('Review the shared link')
+  await expect(p.locator('.folio-md input[type=checkbox]').last()).toBeChecked()
+  await expect(p.locator('.folio-md')).toContainText('Review the shared link')
   await align(p)
 })
 
@@ -374,7 +376,7 @@ test('a checklist at the very start can be clicked without moving the mouse firs
     p,
     '- [ ] 확인 항목\n- [x] 준비 완료\n\n| 작업 | 담당 |\n| --- | --- |\n| 설계 | 지민 |',
   )
-  const first = p.locator('.tiptap input[type=checkbox]').first()
+  const first = p.locator('.folio-md input[type=checkbox]').first()
   const hitTarget = () =>
     first.evaluate((el) => {
       const r = el.getBoundingClientRect()
@@ -389,8 +391,10 @@ test('a checklist at the very start can be clicked without moving the mouse firs
   await p.click('#actions [title=편집]')
   expect(await hitTarget()).toBe(true)
   await first.uncheck()
-  await p.locator('.tiptap li > div > p').first().hover()
-  const handle = p.locator('.drag-block')
+  await p.locator('.folio-md li > div > p').first().hover()
+  const handle = p.locator(
+    '.milkdown-block-handle[data-show=true] .operation-item:last-child',
+  )
   await expect(handle).toBeVisible()
   await expect
     .poll(async () => {
@@ -402,4 +406,191 @@ test('a checklist at the very start can be clicked without moving the mouse firs
   expect(await hitTarget()).toBe(true)
   await save(p)
   await expect(first).not.toBeChecked()
+})
+
+test('tools follow the selected table far down the page, never the global toolbar', async ({
+  page: p,
+}) => {
+  await start(p, fixture + '\n\n' + '긴 문서 본문\n\n'.repeat(18) + fixture)
+  const table = p.locator('.milkdown-table-block').last()
+  await table.locator('td').nth(1).click()
+  await expect(table.locator('#tableTools')).toBeVisible()
+  await expect(p.locator('#format #tableTools')).toHaveCount(0)
+  const gap = await table.evaluate(
+    (node) =>
+      node.querySelector('table.children').getBoundingClientRect().top -
+      node.querySelector('#tableTools').getBoundingClientRect().bottom,
+  )
+  expect(Math.abs(gap)).toBeLessThan(4)
+  await act(p, 'addColumnAfter').click()
+  await expect(table.locator('th')).toHaveCount(4)
+  await p.locator('.folio-md > p').last().click()
+  await expect(p.locator('#tableTools')).toBeHidden()
+})
+
+test('tall Mermaid and source fit the page, wheel scrolls the document, wide graphs resize', async ({
+  page: p,
+}) => {
+  const graph =
+    'flowchart TD\n' +
+    Array.from(
+      { length: 50 },
+      (_, i) => 'N' + i + '[Step ' + i + ']-->N' + (i + 1),
+    ).join('\n')
+  await start(
+    p,
+    '## 개요\n\n~~~mermaid\n' +
+      graph +
+      '\n~~~\n\n~~~mermaid\nflowchart LR\nA-->B-->C-->D-->E-->F-->G-->H-->I\n~~~\n\n끝',
+  )
+  const blocks = p.locator('.folio-md .block')
+  const tall = blocks.first()
+  const frame = tall.frameLocator('iframe')
+  const svg = frame.locator('#preview > svg')
+  await expect(svg).toBeVisible()
+  await expect
+    .poll(() => svg.evaluate((s) => s.getBoundingClientRect().height))
+    .toBeGreaterThan(4000)
+  const fit = async (block) => {
+    const body = block.frameLocator('iframe').locator('#preview')
+    await expect(body.locator('> svg')).toBeVisible()
+    await expect
+      .poll(() =>
+        body.evaluate((e) => {
+          const r = e.querySelector('svg').getBoundingClientRect()
+          return Math.max(
+            Math.abs(r.height - innerHeight),
+            r.width - innerWidth,
+            document.documentElement.scrollHeight - innerHeight,
+            document.documentElement.scrollWidth - innerWidth,
+          )
+        }),
+      )
+      .toBeLessThan(2)
+  }
+  await fit(tall)
+  await p.evaluate(() => scrollTo(0, 700))
+  const bounds = await tall.locator('iframe').boundingBox()
+  await p.mouse.move(bounds.x + bounds.width / 2, 400)
+  await p.mouse.wheel(0, 430)
+  await expect.poll(() => p.evaluate(() => scrollY)).toBeGreaterThan(820)
+  await tall.locator('[title="코드 편집"]').click()
+  const code = tall.locator('pre')
+  await expect(code).toBeVisible()
+  expect(
+    await code.evaluate(
+      (e) =>
+        e.clientHeight >= e.scrollHeight - 1 &&
+        e.scrollWidth <= e.clientWidth + 1,
+    ),
+  ).toBe(true)
+  await tall.locator('[title="코드 숨기기"]').click()
+  await p.setViewportSize({ width: 375, height: 770 })
+  await fit(blocks.last())
+  await blocks.last().locator('[title="크게 보기"]').click()
+  const expanded = p.frameLocator('dialog iframe').locator('#preview > svg')
+  await expect(expanded).toBeVisible()
+  const width = () => expanded.evaluate((e) => e.getBoundingClientRect().width)
+  const original = await width()
+  await p.locator('dialog [title=확대]').click()
+  await expect.poll(width).toBeGreaterThan(original * 1.4)
+  await p.locator('dialog [title="화면에 맞춤"]').click()
+  await expect.poll(width).toBeCloseTo(original, 0)
+  await p.click('#close')
+  await fit(tall)
+  await save(p)
+  await expect(p.locator('.object-tools')).toHaveCount(0)
+  await fit(blocks.first())
+  await fit(blocks.last())
+})
+
+test('edit and undo fenced embeds without losing other code or Markdown', async ({
+  page: p,
+}) => {
+  await start(
+    p,
+    '~~~mermaid\nflowchart LR\nA-->B\n~~~\n\n~~~math\nx^2 + y^2\n~~~\n\n~~~custom\npreserve this\n~~~\n\n끝',
+  )
+  const blocks = p.locator('.folio-md .block')
+  const diagram = blocks.first(),
+    math = blocks.nth(1)
+  await expect(math.locator('.katex')).toBeVisible()
+  await diagram.locator('[title="코드 편집"]').click()
+  await diagram.locator('code').click()
+  await p.keyboard.press('Control+End')
+  await diagram.locator('code').evaluate((e) => {
+    const sel = getSelection()
+    sel.collapse(e.firstChild, e.textContent.length)
+  })
+  await p.keyboard.insertText('-->Finish')
+  await expect(
+    diagram.frameLocator('iframe').locator('#preview > svg'),
+  ).toContainText('Finish')
+  await diagram.locator('[title="코드 숨기기"]').click()
+  await math.locator('[title="블록 삭제"]').click()
+  await expect(p.locator('.katex')).toHaveCount(0)
+  await p.click('#tools [title="실행 취소"]')
+  await expect(math.locator('.katex')).toBeVisible()
+  await p.click('#actions [title=원문]')
+  await expect(p.locator('#source')).toHaveValue(/A-->B-->Finish/)
+  await expect(p.locator('#source')).toHaveValue(
+    /~~~custom\npreserve this\n~~~/,
+  )
+  await p.click('#actions [title="화면 편집"]')
+  await save(p)
+  await expect(
+    diagram.frameLocator('iframe').locator('#preview > svg'),
+  ).toContainText('Finish')
+  await expect(math.locator('.katex')).toBeVisible()
+  await expect(blocks.last().locator('code')).toHaveText('preserve this')
+})
+
+test('checklist tool, native selection formatting and slash equation insert', async ({
+  page: p,
+}) => {
+  await start(p)
+  await p.click('#tools [title="체크리스트"]')
+  await p.keyboard.insertText('아침 회의')
+  await expect(p.locator('li[data-checked]')).toHaveText('아침 회의')
+  await p.locator('li[data-checked] input').check()
+  await p.locator('li[data-checked] p').dblclick({ position: { x: 6, y: 12 } })
+  const bar = p.locator('.milkdown-toolbar')
+  await expect(bar).toBeVisible()
+  await bar.locator('[data-toolbar-item="bold"]').click()
+  await expect(p.locator('strong')).toContainText('아침')
+  await p.locator('li[data-checked] p').click()
+  await p.keyboard.press('End')
+  await p.keyboard.press('Enter')
+  await p.keyboard.press('Enter')
+  await p.keyboard.type('/math')
+  await p
+    .locator('.milkdown-slash-menu [data-index]')
+    .filter({ hasText: '수식' })
+    .click()
+  await expect(p.locator('.katex')).toBeVisible()
+  await save(p)
+  await expect(p.locator('strong')).toContainText('아침')
+  await expect(p.locator('li[data-checked] input').first()).toBeChecked()
+  await expect(p.locator('.katex')).toBeVisible()
+})
+test('consecutive mobile insertions keep the caret outside collapsed code and in the first table cell', async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 375, height: 800 })
+  await start(p)
+  await p.click('#tools [title=삽입]')
+  await p.click('dialog [title=Mermaid]')
+  await p.keyboard.insertText('그림 아래 설명')
+  await p.click('#tools [title=삽입]')
+  await p.click('dialog [title=수식]')
+  await p.click('#tools [title=표]')
+  await p.keyboard.insertText('열 이름')
+  await expect(cells(p, 0, 0)).toHaveText('열 이름')
+  await expect(p.locator('.folio-md > p').first()).toHaveText('그림 아래 설명')
+  await save(p)
+  await expect(cells(p, 0, 0)).toHaveText('열 이름')
+  await expect(p.locator('.katex')).toBeVisible()
+  await expect(
+    p.frameLocator('iframe[title=Mermaid]').locator('#preview > svg'),
+  ).toBeVisible()
 })

@@ -35,16 +35,16 @@ test('mobile media upload, Markdown export, round trip and public video seeking'
     await p.click('#tools button[title=' + label + ']')
     await (await picker).setFiles({ name, mimeType, buffer })
     await expect(
-      p.locator('.tiptap ' + (label === '이미지' ? 'img[src]' : 'video')),
+      p.locator('.folio-md ' + (label === '이미지' ? 'img[src]' : 'video')),
     ).toBeVisible()
   }
   await p.click('#actions [title="저장"]')
   await p.waitForSelector('#actions [title="편집"]')
   await expect
-    .poll(() => p.locator('.tiptap img[src]').evaluate((i) => i.naturalWidth))
+    .poll(() => p.locator('.folio-md img[src]').evaluate((i) => i.naturalWidth))
     .toBe(1)
   await expect
-    .poll(() => p.locator('.tiptap video').evaluate((i) => i.duration))
+    .poll(() => p.locator('.folio-md video').evaluate((i) => i.duration))
     .toBeGreaterThan(0)
   await p.click('#actions [title="파일 및 내보내기"]')
   const pending = p.waitForEvent('download')
@@ -59,7 +59,7 @@ test('mobile media upload, Markdown export, round trip and public video seeking'
   const url = await p.locator('dialog input').inputValue()
   const guest = await browser.newPage()
   await guest.goto(url)
-  const src = await guest.locator('.tiptap video').evaluate((x) => x.src)
+  const src = await guest.locator('.folio-md video').evaluate((x) => x.src)
   const r = await guest.request.get(src, { headers: { Range: 'bytes=1-5' } })
   expect(r.status()).toBe(206)
   expect(await r.body()).toEqual(mp4.subarray(1, 6))
@@ -177,4 +177,48 @@ test('new drafts are private until saved and cancel leaves no documents', async 
     await p.waitForSelector('#library')
     await expect(p.locator('#list')).not.toContainText('cancel-only')
   }
+})
+
+test('replace an image, caption it and remove the embed from its own toolbar', async ({
+  page: p,
+}) => {
+  await signIn(p)
+  await p.click('#library .create')
+  await p.click('dialog [title=Markdown]')
+  const media = p.locator('.folio-md .media-block')
+  const add = async (button, w) => {
+    const pick = p.waitForEvent('filechooser')
+    await button.click()
+    await (
+      await pick
+    ).setFiles({
+      name: 'icon-' + w + '.svg',
+      mimeType: 'image/svg+xml',
+      buffer: Buffer.from(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="' +
+          w +
+          '" height="120"><rect width="100%" height="120" fill="teal"/></svg>',
+      ),
+    })
+    await expect
+      .poll(() => media.locator('img').evaluate((e) => e.naturalWidth))
+      .toBe(w)
+  }
+  await add(p.locator('#tools [title="이미지"]'), 230)
+  await add(media.locator('[title="교체"]'), 305)
+  p.once('dialog', (d) => d.accept('설계안 “A”'))
+  await media.locator('[title="설명"]').click()
+  await expect(media.locator('.caption')).toHaveText('설계안 “A”')
+  await media.locator('[title="블록 삭제"]').click()
+  await expect(media).toHaveCount(0)
+  await p.click('#tools [title="실행 취소"]')
+  await expect(media).toBeVisible()
+  await p.click('#actions [title=저장]')
+  await p.waitForSelector('#actions [title=편집]')
+  await p.reload()
+  await expect(media.locator('.caption')).toHaveText('설계안 “A”')
+  await expect(media.locator('.object-tools')).toHaveCount(0)
+  await expect
+    .poll(() => media.locator('img').evaluate((e) => e.naturalWidth))
+    .toBe(305)
 })

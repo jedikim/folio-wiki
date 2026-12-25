@@ -11,7 +11,7 @@ async function create(p, name, text) {
   await p.click('#library .create')
   await p.fill('dialog input', name)
   await p.click('dialog [title=Markdown]')
-  await p.locator('.tiptap').fill(text)
+  await p.locator('.folio-md').fill(text)
   await p.click('#actions [title=저장]')
   await p.waitForSelector('#actions [title=편집]')
 }
@@ -27,14 +27,14 @@ test('languages on mobile, account and editor text, unchanged user content', asy
   await p.click('#library .create')
   await p.fill('dialog input', '새 문서')
   await p.click('dialog [title=Markdown]')
-  await p.locator('.tiptap').fill('제목')
+  await p.locator('.folio-md').fill('제목')
   await p.click('[title=Save]')
   await p.waitForSelector('[title=Edit]')
   await p.click('#menu')
   await p.selectOption('#side select', 'ja')
   await p.waitForSelector('[title=編集]')
   await expect(p.locator('#title')).toHaveValue('새 문서')
-  await expect(p.locator('.tiptap')).toHaveText('제목')
+  await expect(p.locator('.folio-md')).toHaveText('제목')
   await p.click('#actions [title=編集]')
   await expect(p.locator('#tools [title=チェックリスト]')).toBeAttached()
   expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
@@ -43,23 +43,21 @@ test('file and ZIP drops, inline media drop, checklist round trip', async ({
   page: p,
 }) => {
   await signIn(p)
-  await p
-    .locator('#dropArea')
-    .drop({
-      files: {
-        name: 'notes.md',
-        mimeType: 'text/markdown',
-        buffer: Buffer.from('# Dragged notes'),
-      },
-    })
+  await p.locator('#dropArea').drop({
+    files: {
+      name: 'notes.md',
+      mimeType: 'text/markdown',
+      buffer: Buffer.from('# Dragged notes'),
+    },
+  })
   await p.click('dialog button[title=가져오기]')
-  await expect(p.locator('.tiptap h1')).toHaveText('Dragged notes')
+  await expect(p.locator('.folio-md h1')).toHaveText('Dragged notes')
   await p.click('#actions [title=편집]')
-  const ed = p.locator('.tiptap')
+  const ed = p.locator('.folio-md')
   await ed.press('Control+End')
   await ed.press('Enter')
   await ed.pressSequentially('/task')
-  await p.click('#slash [title=체크리스트]')
+  await p.click('.milkdown-slash-menu [data-index]:has-text("체크리스트")')
   await p.keyboard.type('Inspect drawing')
   await ed.locator('input[type=checkbox]').first().click()
   await ed.drop({
@@ -80,24 +78,22 @@ test('file and ZIP drops, inline media drop, checklist round trip', async ({
     .poll(() => ed.locator('img[src]').evaluate((x) => x.naturalWidth))
     .toBe(41)
   await p.click('#crumb')
-  await p
-    .locator('#dropArea')
-    .drop({
-      files: {
-        name: 'site.zip',
-        mimeType: 'application/zip',
-        buffer: Buffer.from(
-          zipSync({
-            'index.html': Buffer.from(
-              '<h1>Drop</h1><script src="nested/file.js"></script>',
-            ),
-            'nested/file.js': Buffer.from(
-              "document.querySelector('h1').textContent='ZIP active'",
-            ),
-          }),
-        ),
-      },
-    })
+  await p.locator('#dropArea').drop({
+    files: {
+      name: 'site.zip',
+      mimeType: 'application/zip',
+      buffer: Buffer.from(
+        zipSync({
+          'index.html': Buffer.from(
+            '<h1>Drop</h1><script src="nested/file.js"></script>',
+          ),
+          'nested/file.js': Buffer.from(
+            "document.querySelector('h1').textContent='ZIP active'",
+          ),
+        }),
+      ),
+    },
+  })
   await p.click('dialog [title=가져오기]')
   await expect(p.frameLocator('#preview').locator('h1')).toHaveText(
     'ZIP active',
@@ -122,7 +118,7 @@ test('page tree, favorites, body search, link, drag reparent and cycle preventio
   await p.click('#actions [title=저장]')
   await p.waitForSelector('#actions [title=편집]')
   const childID = p.url().split('/').pop()
-  await expect(p.locator('.tiptap a')).toHaveAttribute(
+  await expect(p.locator('.folio-md a')).toHaveAttribute(
     'href',
     new RegExp(parentID + '$'),
   )
@@ -187,14 +183,18 @@ test('block handle drag reorders paragraphs and saves Markdown', async ({
   await signIn(p)
   await p.click('#library .create')
   await p.click('dialog [title=Markdown]')
-  const ed = p.locator('.tiptap')
+  const ed = p.locator('.folio-md')
   await ed.fill('Alpha')
   for (const txt of ['Bravo', 'Charlie']) {
     await ed.press('Enter')
     await p.keyboard.type(txt)
   }
   await ed.locator('p').nth(0).hover()
-  const handle = p.locator('.drag-block').first()
+  const handle = p
+    .locator(
+      '.milkdown-block-handle[data-show=true] .operation-item:last-child',
+    )
+    .first()
   await expect(handle).toBeVisible()
   const point = await handle.boundingBox(),
     to = await ed.locator('p').last().boundingBox()

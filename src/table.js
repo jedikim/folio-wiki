@@ -1,87 +1,132 @@
-import { Extension } from '@tiptap/core'
-import { Plugin, TextSelection } from '@tiptap/pm/state'
-import { Decoration, DecorationSet } from '@tiptap/pm/view'
-import { TableMap, isInTable, selectedRect } from '@tiptap/pm/tables'
-import { closeHistory } from '@tiptap/pm/history'
+import { Plugin, TextSelection } from '@milkdown/kit/prose/state'
+import { Decoration, DecorationSet } from '@milkdown/kit/prose/view'
+import {
+  TableMap,
+  isInTable,
+  selectedRect,
+  goToNextCell,
+} from '@milkdown/kit/prose/tables'
+import {
+  closeHistory,
+  undo,
+  redo,
+  undoDepth,
+  redoDepth,
+} from '@milkdown/kit/prose/history'
+import { tableSchema } from '@milkdown/kit/preset/gfm'
+import { $prose } from '@milkdown/kit/utils'
 import { t } from './i18n'
-import { $, btn, el } from './ui'
+import { $, btn, el, refresh } from './ui'
 
-// Keep the selected cell visible even when a toolbar button has keyboard focus.
-export const CurrentCell = Extension.create({
-  name: 'currentCell',
-  addProseMirrorPlugins() {
-    return [
-      new Plugin({
-        props: {
-          decorations(state) {
-            if (!isInTable(state) || state.selection.$anchorCell) return null
-            const { tableStart, map, top, left } = selectedRect(state)
-            const pos = tableStart + map.map[top * map.width + left]
-            const cell = state.doc.nodeAt(pos)
-            return DecorationSet.create(state.doc, [
-              Decoration.node(pos, pos + cell.nodeSize, {
-                class: 'current-cell',
-              }),
-            ])
-          },
+// GFM allows a header and separator without body rows.
+export const headerOnly = tableSchema.extendSchema((prev) => (ctx) => ({
+  ...prev(ctx),
+  content: 'table_header_row table_row*',
+}))
+export const currentCell = $prose(
+  () =>
+    new Plugin({
+      props: {
+        decorations(state) {
+          if (!isInTable(state) || state.selection.$anchorCell) return null
+          const { tableStart, map, top, left } = selectedRect(state)
+          const pos = tableStart + map.map[top * map.width + left]
+          const cell = state.doc.nodeAt(pos)
+          return DecorationSet.create(state.doc, [
+            Decoration.node(pos, pos + cell.nodeSize, {
+              class: 'current-cell',
+            }),
+          ])
         },
-      }),
-    ]
-  },
-})
+      },
+    }),
+)
 
-// Pipe tables have exactly one header. Without this, removing the first row
-// or inserting above it causes an extra empty row to appear after saving.
-function finishEdit(tr, rect, action) {
-  const { tableStart, top, left, bottom, right } = rect
-  const table = tr.doc.nodeAt(tableStart - 1)
-  const map = TableMap.get(table)
-  const { tableHeader, tableCell } = tr.doc.type.schema.nodes
-  table.forEach((row, offset, index) => {
-    const type = index === 0 ? tableHeader : tableCell
-    row.forEach((cell, colOffset) => {
-      if (cell.type !== type)
-        tr.setNodeMarkup(tableStart + offset + 1 + colOffset, type, cell.attrs)
-    })
-  })
-  const row = Math.min(action === 'addRowAfter' ? bottom : top, map.height - 1)
-  const col = Math.min(
-    action === 'addColumnAfter' ? right : left,
-    map.width - 1,
+// A pipe table has one header. Promote or demote rows in the same undo
+// step as insertion/deletion, retaining cell marks and column alignment.
+function change(view, action) {
+  const { state } = view
+  if (!isInTable(state)) return
+  const { table, tableStart, top, bottom, left, right, map } =
+    selectedRect(state)
+  const start = tableStart - 1
+  const tr = closeHistory(state.tr)
+  if (action === 'deleteTable') {
+    if (!confirm(t('표 전체를 삭제할까요?'))) return
+    view.dispatch(tr.delete(start, start + table.nodeSize).scrollIntoView())
+    view.focus()
+    return
+  }
+  const rows = table.content.content.map((row) => [...row.content.content])
+  const alignment = rows[0].map((cell) => cell.attrs.alignment)
+  let row = top,
+    col = left
+  if (action === 'deleteRow') rows.splice(top, bottom - top)
+  else if (action === 'deleteColumn') {
+    rows.forEach((r) => r.splice(left, right - left))
+    alignment.splice(left, right - left)
+  } else if (action.startsWith('addColumn')) {
+    if (action === 'addColumnAfter') col = right
+    rows.forEach((r) => r.splice(col, 0, null))
+    alignment.splice(col, 0, null)
+  } else {
+    if (action === 'addRowAfter' || action === 'tab') row = bottom
+    if (action === 'tab') col = 0
+    rows.splice(row, 0, Array(map.width).fill(null))
+  }
+  if (!rows.length || !alignment.length) return
+  const n = state.schema.nodes
+  const next = table.type.createChecked(
+    null,
+    rows.map((cells, i) => {
+      const cellType = i === 0 ? n.table_header : n.table_cell
+      const rowType = i === 0 ? n.table_header_row : n.table_row
+      return rowType.createChecked(
+        null,
+        cells.map((cell, j) =>
+          cell
+            ? cellType.createChecked(cell.attrs, cell.content)
+            : cellType.createAndFill({ alignment: alignment[j] }),
+        ),
+      )
+    }),
   )
-  const target = tableStart + map.map[row * map.width + col]
-  tr.setSelection(
-    TextSelection.near(tr.doc.resolve(target + 1)),
-  ).scrollIntoView()
+  tr.replaceWith(start, start + table.nodeSize, next)
+  const grid = TableMap.get(next)
+  const dest =
+    tableStart +
+    grid.map[
+      Math.min(row, grid.height - 1) * grid.width +
+        Math.min(col, grid.width - 1)
+    ]
+  tr.setSelection(TextSelection.near(tr.doc.resolve(dest + 1)))
+  view.dispatch(tr.scrollIntoView())
+  view.focus()
+}
+
+export function tabCell(view, e) {
+  if (e.key !== 'Tab' || e.isComposing || !isInTable(view.state)) return false
+  if (goToNextCell(e.shiftKey ? -1 : 1)(view.state, view.dispatch)) return true
+  if (e.shiftKey) return false
+  change(view, 'tab')
   return true
 }
 
-export function tableControls(editor) {
+export function tableControls(view) {
   const bar = el('div')
   bar.id = 'tableTools'
+  bar.contentEditable = 'false'
   bar.setAttribute('role', 'group')
   bar.setAttribute('aria-label', t('표 편집'))
+  bar.onmousedown = (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+  }
+  bar.onpointerdown = (e) => e.stopPropagation()
+  bar.onclick = (e) => e.stopPropagation()
   const controls = new Map()
   const tools = $('#tools')
-  tools.after(bar)
-  // Mouse clicks should preserve the range. Touch users can also scroll the bar.
-  bar.onmousedown = (event) => event.preventDefault()
-  function apply(action) {
-    if (!isInTable(editor.state)) return
-    const rect = selectedRect(editor.state)
-    if (action === 'deleteTable' && !confirm(t('표 전체를 삭제할까요?'))) return
-    const chain = editor
-      .chain()
-      .command(({ tr }) => {
-        closeHistory(tr)
-        return true
-      })
-      [action]()
-    if (action !== 'deleteTable')
-      chain.command(({ tr }) => finishEdit(tr, rect, action))
-    chain.run()
-    editor.view.focus()
-  }
+  const apply = (action) => change(view, action)
   for (const [action, label, icon] of [
     ['addRowBefore', t('위에 행 추가'), 'arrow-up'],
     ['addRowAfter', t('아래에 행 추가'), 'arrow-down'],
@@ -101,26 +146,25 @@ export function tableControls(editor) {
     bar.append(control)
     controls.set(action, control)
   }
-  const undo = btn(
-    t('실행 취소'),
-    'undo-2',
-    () => editor.chain().focus().undo().run(),
-    'plain',
-    true,
-  )
-  const redo = btn(
-    t('다시 실행'),
-    'redo-2',
-    () => editor.chain().focus().redo().run(),
-    'plain',
-    true,
-  )
-  tools.append(undo, redo)
+  const run = (command) => {
+    command(view.state, view.dispatch)
+    view.focus()
+  }
+  const back = btn(t('실행 취소'), 'undo-2', () => run(undo), 'plain', true)
+  const forward = btn(t('다시 실행'), 'redo-2', () => run(redo), 'plain', true)
+  tools.append(back, forward)
   const insert = tools.querySelector('[title="' + t('표') + '"]')
-  const update = () => {
-    const state = editor.state
+  return () => {
+    const { state } = view
     const rect = isInTable(state) ? selectedRect(state) : null
-    bar.hidden = !rect && !editor.view.dom.querySelector('table')
+    const parent = rect
+      ? view.nodeDOM(rect.tableStart - 1)
+      : view.dom.querySelector('.milkdown-table-block')
+    bar.hidden = !rect
+    if (parent && parent !== bar.parentNode) {
+      parent.prepend(bar)
+      refresh()
+    }
     insert.disabled = !!rect
     for (const [action, control] of controls) {
       control.disabled =
@@ -129,10 +173,7 @@ export function tableControls(editor) {
           rect.bottom - rect.top === rect.map.height) ||
         (action === 'deleteColumn' && rect.right - rect.left === rect.map.width)
     }
-    undo.disabled = !editor.can().undo()
-    redo.disabled = !editor.can().redo()
+    back.disabled = !undoDepth(state)
+    forward.disabled = !redoDepth(state)
   }
-  editor.on('transaction', update)
-  editor.on('destroy', () => bar.remove())
-  update()
 }

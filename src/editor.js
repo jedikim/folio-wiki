@@ -1,390 +1,383 @@
+import { CrepeBuilder } from '@milkdown/crepe/builder'
+import { table } from '@milkdown/crepe/feature/table'
+import { toolbar } from '@milkdown/crepe/feature/toolbar'
+import { cursor } from '@milkdown/crepe/feature/cursor'
+import { linkTooltip } from '@milkdown/crepe/feature/link-tooltip'
+import { blockEdit } from '@milkdown/crepe/feature/block-edit'
+import '@milkdown/crepe/theme/classic.css'
+import '@milkdown/crepe/theme/common/prosemirror.css'
+import '@milkdown/crepe/theme/common/table.css'
+import '@milkdown/crepe/theme/common/block-edit.css'
+import '@milkdown/crepe/theme/common/toolbar.css'
+import '@milkdown/crepe/theme/common/cursor.css'
+import '@milkdown/crepe/theme/common/link-tooltip.css'
+import {
+  editorViewCtx,
+  editorViewOptionsCtx,
+  commandsCtx,
+} from '@milkdown/kit/core'
+import { $view, $prose } from '@milkdown/kit/utils'
+import { TextSelection, Plugin } from '@milkdown/kit/prose/state'
+import { toggleMark, setBlockType } from '@milkdown/kit/prose/commands'
+import { wrapInList, liftListItem } from '@milkdown/kit/prose/schema-list'
+import { isInTable, selectedRect } from '@milkdown/kit/prose/tables'
+import {
+  imageSchema,
+  listItemSchema,
+  codeBlockSchema,
+  clearTextInCurrentBlockCommand,
+} from '@milkdown/kit/preset/commonmark'
+import { createTable } from '@milkdown/kit/preset/gfm'
 import { t, lang } from './i18n'
-import { DragHandle } from '@tiptap/extension-drag-handle'
-import { TaskList, TaskItem } from '@tiptap/extension-list'
-import { Editor } from '@tiptap/core'
-import StarterKit from '@tiptap/starter-kit'
-import { Markdown } from '@tiptap/markdown'
-import { Paragraph } from '@tiptap/extension-paragraph'
-import { Image } from '@tiptap/extension-image'
-import { CodeBlock } from '@tiptap/extension-code-block'
-import { CurrentCell, tableControls } from './table'
-import { TableKit } from '@tiptap/extension-table'
-import { $, el, btn, refresh, pick, modal, close, toast, guard } from './ui'
+import { $, el, btn, pick, refresh, menuIcon, modal, close } from './ui'
+import { draw } from './draw'
+import { fence, media, embeds } from './embeds'
+import { currentCell, headerOnly, tableControls, tabCell } from './table'
 
-// The stock paragraph unwraps a lone Markdown image as a block. Our media nodes are inline.
-const MediaParagraph = Paragraph.extend({
-  parseMarkdown(token, helpers) {
-    if (token.tokens?.length === 1 && token.tokens[0].type === 'image') {
-      return helpers.createNode(
-        'paragraph',
-        undefined,
-        helpers.parseInline(token.tokens),
-      )
-    }
-    return this.parent(token, helpers)
-  },
-})
-const diagrams = new Map()
-window.addEventListener('message', (e) => {
-  const item = diagrams.get(e.source)
-  if (!item) return
-  if (e.data === 'ready') item.send()
-  else if (Number.isFinite(e.data?.height))
-    item.frame.height = String(Math.min(4000, Math.max(40, e.data.height + 6)))
-})
-const Fences = CodeBlock.extend({
-  addNodeView() {
-    return ({ node, editor }) => {
-      const dom = el('div', null, 'block'),
-        pre = el('pre'),
-        contentDOM = el('code')
-      pre.append(contentDOM)
-      dom.append(pre)
-      const isGraph = node.attrs.language === 'mermaid'
-      const frame = el('iframe')
-      let timer, win
-      function send() {
-        win?.postMessage(node.textContent, '*')
-      }
-      if (isGraph) {
-        frame.setAttribute('sandbox', 'allow-scripts')
-        frame.contentEditable = 'false'
-        frame.title = 'Mermaid'
-        frame.src = '/diagram.html#' + lang
-        dom.append(frame)
-        pre.hidden = !editor.isEditable
-        queueMicrotask(() => {
-          win = frame.contentWindow
-          if (win) diagrams.set(win, { frame, send })
-        })
-      }
-      return {
-        dom,
-        contentDOM,
-        ignoreMutation: (m) =>
-          m.type !== 'selection' && !contentDOM.contains(m.target),
-        update(next) {
-          if (
-            next.type !== node.type ||
-            node.attrs.language !== next.attrs.language
-          )
-            return false
-          node = next
-          if (isGraph) {
-            clearTimeout(timer)
-            timer = setTimeout(send, 350)
-          }
-          return true
-        },
-        destroy() {
-          clearTimeout(timer)
-          diagrams.delete(win)
-        },
-      }
-    }
-  },
-})
-// Each row is also a slash command. Add one here to extend both keyboard and touch menus.
-export const commands = [
-  [
-    t('제목'),
-    'heading-2',
-    (c) => c.toggleHeading({ level: 2 }).run(),
-    'heading',
-  ],
-  [t('굵게'), 'bold', (c) => c.toggleBold().run(), 'bold'],
-  [t('기울임'), 'italic', (c) => c.toggleItalic().run(), 'italic'],
-  [t('목록'), 'list', (c) => c.toggleBulletList().run(), 'list'],
-  [
-    t('체크리스트'),
-    'list-checks',
-    (c) => c.toggleTaskList().run(),
-    'task checklist',
-  ],
-  [
-    t('표'),
-    'table-2',
-    (c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
-    'table',
-  ],
-  [t('문서 연결'), 'file-plus', (_, ctx) => ctx.link(ctx.editor), 'page wiki'],
-  [t('이미지'), 'image', (_, ctx) => ctx.media('image/*'), 'image'],
-  [t('동영상'), 'film', (_, ctx) => ctx.media('video/*'), 'video'],
-  [
-    'Mermaid',
-    'workflow',
-    (c) =>
-      c
-        .insertContent([
-          {
-            type: 'codeBlock',
-            attrs: { language: 'mermaid' },
-            content: [
-              { type: 'text', text: t('flowchart LR\n  A[시작] --> B[완료]') },
-            ],
-          },
-          { type: 'paragraph' },
-        ])
-        .run(),
-    'diagram',
-  ],
-  ['draw.io', null, (_, ctx) => draw(ctx), 'drawio'],
-  [t('인용문'), null, (c) => c.toggleBlockquote().run(), 'quote'],
-  [t('코드 블록'), null, (c) => c.toggleCodeBlock().run(), 'code'],
-  [t('구분선'), null, (c) => c.setHorizontalRule().run(), 'divider'],
-  [
-    t('링크'),
-    'link',
-    (c) => {
-      const href = prompt(t('링크 주소'))
-      if (href) c.extendMarkRange('link').setLink({ href }).run()
-    },
-    'link',
-  ],
-]
-function draw(ctx, existing) {
-  const body = modal('draw.io')
-  const frame = el('iframe')
-  frame.setAttribute('sandbox', 'allow-scripts allow-modals')
-  $('#modal').className = 'wide'
-  frame.title = 'draw.io'
-  frame.src =
-    '/draw/?offline=1&pwa=0&embed=1&proto=json&spin=1&noSaveBtn=1&saveAndExit=1&lang=' +
-    lang
-  body.append(frame)
-  let savedXML
-  const post = (msg) =>
-    frame.contentWindow.postMessage(JSON.stringify(msg), '*')
-  const insert = btn(
-    t('다이어그램 저장'),
-    'save',
-    () => post({ action: 'export', format: 'png', spin: 'PNG' }),
-    'primary',
-  )
-  insert.disabled = true
-  $('#close').before(insert)
-  refresh()
-  const listener = guard(async (e) => {
-    if (e.origin !== 'null' || e.source !== frame.contentWindow) return
-    let msg
-    try {
-      msg = JSON.parse(e.data)
-    } catch {
-      return
-    }
-    if (msg.event === 'init') {
-      const xml = existing ? await (await ctx.get(existing)).text() : ''
-      post({ action: 'load', xml, autosave: 0 })
-    }
-    if (msg.event === 'load') insert.disabled = false
-    if (msg.event === 'exit') close()
-    if (msg.event === 'save') {
-      savedXML = msg.xml
-      post({ action: 'export', format: 'png', xml: msg.xml, spin: 'PNG' })
-    }
-    if (msg.event === 'export') {
-      const path = existing || ctx.unique('drawing.drawio')
-      const image = path + '.png'
-      if (!/^data:image\/png;base64,/.test(msg.data) || !(savedXML || msg.xml))
-        throw Error(t('다이어그램을 저장할 수 없습니다.'))
-      const blob = await (await fetch(msg.data)).blob()
-      ctx.put(path, new Blob([savedXML || msg.xml]))
-      ctx.put(image, blob)
-      if (!existing) ctx.insert(image, 'draw.io')
-      else ctx.redraw()
-      close()
-    }
-  })
-  window.addEventListener('message', listener)
-  $('#modal').addEventListener(
-    'close',
-    () => {
-      window.removeEventListener('message', listener)
-      frame.remove()
-      insert.remove()
-    },
-    { once: true },
-  )
+const korean = {
+  'common.confirm': '확인',
+  'format.bold': '굵게',
+  'format.italic': '기울임',
+  'format.strikethrough': '취소선',
+  'format.inlineCode': '인라인 코드',
+  'format.link': '링크',
+  'format.footnote': '각주',
+  'block.paragraph': '문단',
+  'block.quote': '인용문',
+  'block.divider': '구분선',
+  'block.table': '표 · Table',
+  'slashMenu.textGroup': '텍스트',
+  'slashMenu.listGroup': '목록',
+  'slashMenu.advancedGroup': '고급',
+  'slashMenu.text': '일반 텍스트',
+  'slashMenu.bulletList': '글머리 목록',
+  'slashMenu.orderedList': '번호 목록',
+  'slashMenu.taskList': '체크리스트 · Task',
+  'slashMenu.codeBlock': '코드 블록 · Code',
+  'blockHandle.add': '블록 추가',
+  'link.placeholder': '링크 붙여넣기',
+  'link.copy': '링크 복사',
+  'link.edit': '링크 편집',
+  'link.remove': '링크 삭제',
+  'table.addRow': '행 추가',
+  'table.addColumn': '열 추가',
+  'table.deleteRow': '행 삭제',
+  'table.deleteColumn': '열 삭제',
+  'table.alignLeft': '왼쪽 정렬',
+  'table.alignCenter': '가운데 정렬',
+  'table.alignRight': '오른쪽 정렬',
+  'footnote.goToDefinition': '각주로 이동',
+  'footnote.goToReference': '본문으로 이동',
+  'footnote.addDefinition': '각주 추가',
+  'footnote.removeReference': '참조 삭제',
+  'footnote.removeDefinition': '사용하지 않는 각주 삭제',
+  'footnote.missing': '각주가 비었습니다.',
+  'footnote.content': '각주 내용',
+  'footnote.menu': '각주',
 }
-export function markdown(ctx, content, editable) {
-  const menu = $('#slash')
-  let range,
-    active = 0,
-    rows = []
-  function hide() {
-    menu.hidden = true
-    range = null
-  }
-  function execute(row) {
-    if (row[3] === 'table' && editor.isActive('table')) return
-    if (range) editor.commands.deleteRange(range)
-    hide()
-    // Give keyboard input a target synchronously, even on the first keystroke
-    // after the user pressed a toolbar button.
-    editor.view.focus()
-    row[2](editor.chain(), ctx)
-  }
-  function show(from, to, term = '') {
-    const inTable = editor.isActive('table')
-    rows = commands.filter(
-      (row) =>
-        (!inTable || row[3] !== 'table') &&
-        (row[0] + ' ' + row[3]).toLowerCase().includes(term.toLowerCase()),
-    )
-    if (!rows.length) return hide()
-    range = { from, to }
-    active = 0
-    menu.replaceChildren(
-      ...rows.map((row) => btn(row[0], row[1], () => execute(row), 'plain')),
-    )
-    menu.children[0].classList.add('chosen')
-    menu.hidden = false
-    menu.scrollTop = 0
-    const { left, bottom, top } = editor.view.coordsAtPos(to)
-    menu.style.left = Math.max(5, Math.min(innerWidth - 210, left)) + 'px'
-    menu.style.top =
-      (bottom + 260 < innerHeight ? bottom + 5 : Math.max(5, top - 255)) + 'px'
-    refresh()
-  }
-  function update() {
-    ctx.dirty()
-    const { $from, empty } = editor.state.selection
-    const m =
-      empty &&
-      $from.parent.isTextblock &&
-      !$from.parent.type.spec.code &&
-      /(?:^|\s)\/([^\s/]*)$/.exec(
-        $from.parent.textBetween(0, $from.parentOffset),
-      )
-    if (m) show($from.pos - m[1].length - 1, $from.pos, m[1])
-    else hide()
-  }
-  const Media = Image.extend({
-    addNodeView() {
-      return ({ node }) => {
-        const src = node.attrs.src || ''
-        const video =
-          /\.(mp4|mov|webm|ogv|m4v)([?#]|$)/i.test(src) ||
-          node.attrs.alt === 'video'
-        const dom = el(video ? 'video' : 'img')
-        dom.alt = node.attrs.alt || ''
-        dom.controls = true
-        dom.src = ctx.url(src)
-        if (editable && src.endsWith('.drawio.png')) {
-          dom.title = t('두 번 눌러 draw.io 편집')
-          dom.ondblclick = () => draw(ctx, ctx.path(src).slice(0, -4))
-        }
-        return { dom }
-      }
-    },
-  })
-  const editor = new Editor({
-    element: $('#surface'),
-    editable,
-    content,
-    contentType: 'markdown',
-    extensions: [
-      ...(editable
-        ? [
-            CurrentCell,
-            DragHandle.configure({
-              render: () => {
-                const handle = el('div', '⠿', 'drag-block')
-                handle.title = t('블록 이동')
-                // The plugin only positions the handle on first hover. Until
-                // then the top-left corner belongs to the first block.
-                handle.style.visibility = 'hidden'
-                return handle
-              },
-            }),
-          ]
-        : []),
-      TaskList,
-      TaskItem.configure({
-        nested: true,
-        a11y: {
-          checkboxLabel: (node) =>
-            node.firstChild?.textContent || t('체크리스트'),
-        },
+for (let i = 1; i <= 6; i++) korean['block.heading' + i] = '제목 ' + i
+
+function listItem(node, view, getPos) {
+  const dom = el('li')
+  if (node.attrs.checked == null) return { dom, contentDOM: dom }
+  const label = el('label'),
+    input = el('input'),
+    contentDOM = el('div')
+  input.type = 'checkbox'
+  input.checked = node.attrs.checked
+  input.disabled = !view.editable
+  input.setAttribute(
+    'aria-label',
+    node.firstChild?.textContent || t('체크리스트'),
+  )
+  dom.dataset.checked = String(input.checked)
+  label.contentEditable = 'false'
+  label.append(input)
+  dom.append(label, contentDOM)
+  input.onchange = () => {
+    const pos = getPos()
+    const current = view.state.doc.nodeAt(pos)
+    view.dispatch(
+      view.state.tr.setNodeMarkup(pos, null, {
+        ...current.attrs,
+        checked: input.checked,
       }),
-      MediaParagraph,
-      StarterKit.configure({
-        paragraph: false,
-        codeBlock: false,
-        link: {
-          openOnClick: !editable,
-          HTMLAttributes: { rel: 'noreferrer noopener', target: '_blank' },
-        },
-      }),
-      Fences,
-      Markdown,
-      Media.configure({ inline: true }),
-      TableKit.configure({ table: { cellMinWidth: 100 } }),
-    ],
-    onUpdate: update,
-    onSelectionUpdate: ({ editor: e }) => {
-      if (range && e.state.selection.from !== range.to) hide()
-    },
-    editorProps: {
-      handleKeyDown(view, e) {
-        if (menu.hidden || e.isComposing) return false
-        if (e.key === 'Escape') {
-          hide()
-          return true
-        }
-        if (e.key === 'Enter') {
-          execute(rows[active])
-          return true
-        }
-        if (!['ArrowDown', 'ArrowUp'].includes(e.key)) return false
-        menu.children[active].classList.remove('chosen')
-        active =
-          (active + rows.length + (e.key === 'ArrowDown' ? 1 : -1)) %
-          rows.length
-        menu.children[active].classList.add('chosen')
-        menu.children[active].scrollIntoView({ block: 'nearest' })
-        return true
-      },
-      handlePaste(view, e) {
-        const files = [...e.clipboardData.files].filter((f) =>
-          /^(image|video)\//.test(f.type),
-        )
-        if (!editable || !files.length) return false
-        files.forEach((f) => ctx.attach(f))
-        return true
-      },
-    },
+    )
+  }
+  return {
+    dom,
+    contentDOM,
+    stopEvent: (e) => label.contains(e.target),
+    ignoreMutation: (m) => m.type !== 'selection' && label.contains(m.target),
+  }
+}
+function list(view, task) {
+  const { state, dispatch } = view
+  const { list_item, bullet_list } = state.schema.nodes
+  const { $from } = state.selection
+  for (let d = $from.depth; d > 0; d--) {
+    const item = $from.node(d)
+    if (item.type !== list_item) continue
+    if (!task && item.attrs.checked == null)
+      return liftListItem(list_item)(state, dispatch)
+    const checked = task && item.attrs.checked == null ? false : null
+    dispatch(
+      state.tr.setNodeMarkup($from.before(d), null, { ...item.attrs, checked }),
+    )
+    return
+  }
+  wrapInList(bullet_list)(state, (tr) => {
+    if (task) {
+      const { $from, $to } = tr.selection
+      tr.doc.nodesBetween($from.pos, $to.pos, (item, pos) => {
+        if (item.type === list_item)
+          tr.setNodeMarkup(pos, null, { ...item.attrs, checked: false })
+      })
+    }
+    dispatch(tr)
   })
-  ctx.insert = (path, alt) =>
-    editor
-      .chain()
-      .focus()
-      .setImage({ src: ctx.relative(path), alt })
-      .run()
-  ctx.attach = (file) => {
+}
+export async function markdown(ctx, content, editable) {
+  const host = el('div')
+  $('#surface').append(host)
+  let view, update
+  const crepe = new CrepeBuilder({
+    root: host,
+    defaultValue: content,
+    preserveSource: true,
+    ariaLabel: 'Markdown',
+    locale: lang === 'ko' ? korean : {},
+  })
+  const insert = (node) => {
+    const { state } = view
+    const tr = state.tr
+    if (node.isBlock && isInTable(state)) {
+      const { tableStart, table } = selectedRect(state)
+      tr.insert(tableStart - 1 + table.nodeSize, node)
+    } else tr.replaceSelectionWith(node, false)
+    if (node.isBlock) {
+      // A folded code block must never receive the next keystroke.
+      // Resolve the caret before dispatch, including on an empty last line.
+      tr.doc.descendants((child, pos) => {
+        if (child !== node) return true
+        if (node.type === state.schema.nodes.table) {
+          tr.setSelection(TextSelection.near(tr.doc.resolve(pos + 1)))
+        } else {
+          const end = pos + child.nodeSize
+          if (tr.doc.nodeAt(end)?.type !== state.schema.nodes.paragraph)
+            tr.insert(end, state.schema.nodes.paragraph.create())
+          tr.setSelection(TextSelection.create(tr.doc, end + 1))
+        }
+        return false
+      })
+    }
+    view.dispatch(tr.scrollIntoView())
+    view.focus()
+  }
+  const insertLink = (label, href) => {
+    const { schema, selection, tr } = view.state
+    const link = schema.marks.link.create({ href })
+    if (label || selection.empty) insert(schema.text(label || href, [link]))
+    else view.dispatch(tr.addMark(selection.from, selection.to, link))
+  }
+  const insertFence = (name, plugin) => {
+    const { schema } = view.state
+    insert(
+      schema.nodes.code_block.create(
+        { language: name },
+        schema.text(plugin.sample),
+      ),
+    )
+  }
+  const attachMedia = (file) => {
+    if (view.isDestroyed) return
     const path = ctx.unique(file.name)
     ctx.put(path, file)
     ctx.insert(path, file.type.startsWith('video/') ? 'video' : 'image')
   }
-  ctx.editor = editor
-  editor.attachMedia = ctx.attach
-  ctx.media = (accept) => pick({ accept }, (files) => files.forEach(ctx.attach))
-  if (editable) {
-    $('#tools').append(
-      btn(
-        t('블록 추가'),
-        'plus',
-        () => show(editor.state.selection.from, editor.state.selection.to),
-        'plain',
-        true,
-      ),
-      ...commands
-        .filter((r) => r[1])
-        .map((row) => btn(row[0], row[1], () => execute(row), 'plain', true)),
-      btn('draw.io', null, () => draw(ctx), 'plain'),
+  ctx.insert = (path, alt) =>
+    insert(
+      view.state.schema.nodes.image.create({ src: ctx.relative(path), alt }),
     )
-    tableControls(editor)
-    menu.onmousedown = (e) => e.preventDefault()
+  const upload = (accept) =>
+    pick({ accept, multiple: true }, (files) => files.forEach(attachMedia))
+  const objects = [
+    [t('문서 연결'), 'file-plus', () => ctx.link({ insertLink }), 'page'],
+    [t('이미지'), 'image', () => upload('image/*'), 'image'],
+    [t('동영상'), 'film', () => upload('video/*'), 'video'],
+    ...Object.entries(embeds).map(([key, plugin]) => [
+      plugin.label,
+      plugin.icon,
+      () => insertFence(key, plugin),
+      key,
+    ]),
+    ['draw.io', null, () => draw(ctx), 'drawio'],
+  ]
+  const run = (command) => command(view.state, view.dispatch)
+  const toggleHeading = () => {
+    const { nodes } = view.state.schema
+    run(
+      view.state.selection.$from.parent.type === nodes.heading
+        ? setBlockType(nodes.paragraph)
+        : setBlockType(nodes.heading, { level: 2 }),
+    )
   }
-  return editor
+  const buttons = [
+    [t('제목'), 'heading-2', toggleHeading],
+    [t('굵게'), 'bold', () => run(toggleMark(view.state.schema.marks.strong))],
+    [
+      t('기울임'),
+      'italic',
+      () => run(toggleMark(view.state.schema.marks.emphasis)),
+    ],
+    [t('목록'), 'list', () => list(view, false)],
+    [t('체크리스트'), 'list-checks', () => list(view, true)],
+    [
+      t('표'),
+      'table-2',
+      () => insert(crepe.editor.action((c) => createTable(c, 3, 3))),
+    ],
+    ...objects,
+    [
+      t('링크'),
+      'link',
+      () => {
+        const href = prompt(t('링크 주소'))
+        if (href) insertLink(null, href)
+      },
+    ],
+  ]
+  crepe.addFeature(table, { selectCellOnClick: false })
+  if (editable) {
+    crepe
+      .addFeature(cursor)
+      .addFeature(linkTooltip)
+      .addFeature(toolbar)
+      .addFeature(blockEdit, {
+        blockHandle: { getOffset: () => 8 },
+        buildMenu(builder) {
+          const group = builder.addGroup('folio', t('삽입'))
+          for (const [label, icon, action, id] of objects) {
+            group.addItem(id, {
+              label:
+                lang === 'ko' && id !== 'mermaid' && id !== 'drawio'
+                  ? label + ' · ' + id
+                  : label,
+              icon: menuIcon(icon || 'pencil'),
+              onRun: (c) => {
+                c.get(commandsCtx).call(clearTextInCurrentBlockCommand.key)
+                action()
+              },
+            })
+          }
+        },
+      })
+  }
+  crepe.setReadonly(!editable)
+  crepe.editor
+    .use(headerOnly)
+    .use($view(listItemSchema.node, () => listItem))
+    .use($view(codeBlockSchema.node, () => fence))
+    .use(
+      $view(imageSchema.node, () => (node, v, pos) => media(ctx, node, v, pos)),
+    )
+  if (editable)
+    crepe.editor
+      .use(currentCell)
+      .use(
+        $prose(
+          () =>
+            new Plugin({
+              view: () => ({
+                update(v, prev) {
+                  if (!update) return
+                  if (v.state.doc !== prev.doc) ctx.dirty()
+                  update()
+                },
+              }),
+            }),
+        ),
+      )
+      .config((c) =>
+        c.update(editorViewOptionsCtx, (options) => ({
+          ...options,
+          handleKeyDown: tabCell,
+          handlePaste(v, e) {
+            const files = [...e.clipboardData.files].filter((f) =>
+              /^(image|video)\//.test(f.type),
+            )
+            if (!files.length) return false
+            files.forEach(attachMedia)
+            return true
+          },
+        })),
+      )
+  await crepe.create()
+  view = crepe.editor.action((c) => c.get(editorViewCtx))
+  view.dom.classList.add('folio-md')
+  if (editable && host.isConnected) {
+    const more = btn(
+      t('삽입'),
+      'plus',
+      () => {
+        const body = modal(t('삽입'))
+        const grid = el('div', null, 'insert-grid')
+        for (const [label, icon, action] of buttons.slice(3)) {
+          const control = btn(
+            label,
+            icon || 'pencil',
+            () => {
+              close()
+              view.focus()
+              action()
+            },
+            'plain',
+          )
+          if (icon === 'table-2') control.disabled = isInTable(view.state)
+          grid.append(control)
+        }
+        body.append(grid)
+        refresh()
+      },
+      'plain insert-menu',
+      true,
+    )
+    $('#tools').append(
+      more,
+      ...buttons.map(([label, icon, action]) =>
+        btn(
+          label,
+          icon,
+          () => {
+            view.focus()
+            if (icon === 'table-2' && isInTable(view.state)) return
+            action()
+          },
+          'plain',
+          !!icon,
+        ),
+      ),
+    )
+    update = tableControls(view)
+    update()
+    refresh()
+  }
+  return {
+    view,
+    attachMedia,
+    select(pos) {
+      const { doc, tr } = view.state
+      const next = TextSelection.near(
+        doc.resolve(pos),
+        pos === doc.content.size ? -1 : 1,
+      )
+      view.dispatch(tr.setSelection(next))
+    },
+    getMarkdown: () => crepe.getMarkdown(),
+    destroy() {
+      update = null
+      host.remove()
+      crepe.destroy()
+    },
+  }
 }

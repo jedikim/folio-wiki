@@ -1,20 +1,146 @@
-<!doctype html><html lang="ko">
-<meta charset="utf-8">
-<style>body{margin:0;text-align:center;font:14px system-ui;color:#8b4444}svg{max-width:100%;height:auto}</style>
-<body><div></div><script src="/mermaid.js"></script>
-<script>
-mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:'neutral',suppressErrorRendering:true})
-let count=0
-const lang = ['en','ja'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'ko'
-document.documentElement.lang=lang
-window.onmessage=async({source,data})=>{
- if(source!==parent||typeof data!=='string')return
- const id=++count, box=document.querySelector('div')
- try{
-  const {svg}=await mermaid.render('graph'+id,data)
-  if(id===count)box.innerHTML=svg
- }catch{box.textContent=({ko:'Mermaid 문법을 확인하세요.',en:'Check your Mermaid syntax.',ja:'Mermaid の構文を確認してください。'})[lang]}
-}
-new ResizeObserver(()=>parent.postMessage({height:document.body.offsetHeight},'*')).observe(document.body)
-parent.postMessage('ready','*')
-</script></body></html>
+<!doctype html>
+<html lang="ko">
+  <meta charset="utf-8" />
+  <style>
+    html,
+    body {
+      margin: 0;
+      overflow: hidden;
+    }
+    body {
+      text-align: center;
+      font: 14px system-ui;
+      color: #8b4444;
+    }
+    #preview > svg {
+      display: block;
+      margin: auto;
+      max-width: 100%;
+      height: auto;
+    }
+
+    #preview.large {
+      height: 100vh;
+      display: grid;
+      place-items: center;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+    #preview.large:active {
+      cursor: grabbing;
+    }
+    #preview.large > svg {
+      pointer-events: none;
+    }
+  </style>
+  <body>
+    <div id="preview"></div>
+    <script src="/mermaid.js"></script>
+    <script>
+      window.mermaid?.initialize({
+        startOnLoad: false,
+        securityLevel: 'strict',
+        theme: 'neutral',
+        suppressErrorRendering: true,
+      })
+      const box = document.getElementById('preview')
+      const lang = ['en', 'ja'].includes(location.hash.slice(1))
+        ? location.hash.slice(1)
+        : 'ko'
+      document.documentElement.lang = lang
+      const large = location.search === '?expand'
+      let count = 0,
+        last,
+        zoom = 1,
+        x = 0,
+        y = 0,
+        pan
+      function paint() {
+        const svg = box.querySelector('svg')
+        if (!svg) return
+        const clamp = (n, max) => Math.min(max, Math.max(-max, n))
+        x = clamp(x, Math.max(0, (svg.clientWidth * zoom - innerWidth) / 2))
+        y = clamp(y, Math.max(0, (svg.clientHeight * zoom - innerHeight) / 2))
+        svg.style.transform =
+          'translate(' + x + 'px,' + y + 'px) scale(' + zoom + ')'
+      }
+      if (large) {
+        box.className = 'large'
+        box.onpointerdown = (e) => {
+          box.setPointerCapture(e.pointerId)
+          pan = { x: e.clientX - x, y: e.clientY - y }
+        }
+        box.onpointermove = (e) => {
+          if (!pan) return
+          x = e.clientX - pan.x
+          y = e.clientY - pan.y
+          paint()
+        }
+        box.onlostpointercapture = () => {
+          pan = null
+        }
+        window.onresize = paint
+      }
+      window.onmessage = async ({ source, data }) => {
+        if (source !== parent) return
+        if (large && data?.action) {
+          const before = zoom
+          zoom =
+            data.action === 'fit'
+              ? 1
+              : Math.max(
+                  1,
+                  Math.min(64, zoom * (data.action === 'in' ? 1.6 : 1 / 1.6)),
+                )
+          x *= zoom / before
+          y *= zoom / before
+          paint()
+          return
+        }
+        if (typeof data !== 'string' || last === data) return
+        if (!window.mermaid) {
+          box.textContent = {
+            ko: 'Mermaid를 불러오지 못했습니다. 새로고침해 주세요.',
+            en: 'Mermaid could not load. Reload the page.',
+            ja: 'Mermaid を読み込めません。再読み込みしてください。',
+          }[lang]
+          return
+        }
+        last = data
+        const id = ++count
+        try {
+          const { svg } = await window.mermaid.render('graph' + id, data)
+          if (id !== count) return
+          box.innerHTML = svg
+          const graph = box.querySelector('svg')
+          const { width, height } = graph.viewBox.baseVal
+          if (width && height) {
+            graph.style.maxWidth = large
+              ? 'min(100vw, ' + (100 * width) / height + 'vh)'
+              : width + 'px'
+            graph.style.width = '100%'
+            graph.style.height = 'auto'
+            graph.style.aspectRatio = width + '/' + height
+            parent.postMessage({ width, height }, '*')
+          }
+        } catch {
+          if (id === count)
+            box.textContent = {
+              ko: 'Mermaid 문법을 확인하세요.',
+              en: 'Check your Mermaid syntax.',
+              ja: 'Mermaid の構文を確認してください。',
+            }[lang]
+        }
+      }
+      new ResizeObserver(() => {
+        if (!large && !box.querySelector('svg')?.viewBox.baseVal.width)
+          parent.postMessage(
+            { height: box.getBoundingClientRect().height },
+            '*',
+          )
+      }).observe(box)
+      parent.postMessage('ready', '*')
+    </script>
+  </body>
+</html>

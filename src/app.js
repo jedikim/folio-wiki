@@ -188,7 +188,6 @@ function reset() {
   editor?.destroy()
   editor = null
   surface.replaceChildren()
-  $('#slash').hidden = true
   $('#tools').replaceChildren()
   visual.onload = null
   visual.removeAttribute('srcdoc')
@@ -715,7 +714,7 @@ async function render(next) {
         )
       tools.append(el('small', t('편집 중에는 스크립트가 멈춥니다.')))
     } else {
-      editor = markdown(
+      const nextEditor = await markdown(
         {
           put,
           get,
@@ -730,13 +729,18 @@ async function render(next) {
         text,
         !read,
       )
+      if (key !== seq || !nextEditor.view.dom.isConnected) {
+        nextEditor.destroy()
+        return
+      }
+      editor = nextEditor
       initial = editor.getMarkdown()
       if (!read) {
         tools.append(el('small', t('/ 블록 추가')))
         // WebKit can synchronously insert the trailing paragraph while focusing.
         // Finish that transaction before setting the selection.
         editor.view.focus()
-        editor.commands.setTextSelection(editor.state.doc.content.size)
+        editor.select(editor.view.state.doc.content.size)
       }
     }
   }
@@ -875,7 +879,7 @@ enableDrop({
       files.every((f) => /^(image|video)\//.test(f.type))
     ) {
       const point = editor.view.posAtCoords(coords)
-      if (point) editor.commands.setTextSelection(point.pos)
+      if (point) editor.select(point.pos)
       for (const f of files) editor.attachMedia(f)
     } else await attachFiles(files)
   },
@@ -980,9 +984,6 @@ function route() {
   const id = location.pathname.split('/')[2]
   return id ? open(id, false) : home('all', false)
 }
-document.addEventListener('pointerdown', (e) => {
-  if (!e.target.closest('#slash')) $('#slash').hidden = true
-})
 document.addEventListener(
   'keydown',
   guard(async (e) => {

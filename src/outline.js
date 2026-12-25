@@ -223,20 +223,7 @@ export function outline({ docs, me, open, api, reload, create }) {
   function link(editor) {
     picker(t('문서 연결'), (target) => {
       close()
-      editor
-        .chain()
-        .focus()
-        .insertContent({
-          type: 'text',
-          text: target.title,
-          marks: [
-            {
-              type: 'link',
-              attrs: { href: location.origin + '/d/' + target.id },
-            },
-          ],
-        })
-        .run()
+      editor.insertLink(target.title, location.origin + '/d/' + target.id)
     })
   }
   return { rows, relations, link }

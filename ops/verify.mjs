@@ -65,12 +65,14 @@ try {
   await page.click('#actions [title=편집]')
   await page.locator('li[data-checked] input').first().check()
   await checkAlignment()
-  const table = page.locator('.tiptap table')
+  const table = page.locator('.folio-md table.children')
   const at = (row, col) =>
     table.locator('tr').nth(row).locator('td,th').nth(col)
   const edit = (action) =>
     page.click('#tableTools [data-action="' + action + '"]')
   await at(1, 0).click()
+  assert.equal(await page.locator('#format #tableTools').count(), 0)
+  await page.waitForSelector('.milkdown-table-block #tableTools')
   await edit('addRowAfter')
   await page.keyboard.insertText('개발')
   await edit('addColumnAfter')
@@ -163,12 +165,22 @@ try {
   await page.reload()
   await page.frameLocator('#preview').getByText('Edited module').waitFor()
   console.log('MCP HTML import, 2 MiB binary, JS module and file update passed')
+  const graph =
+    'flowchart TD\n' +
+    Array.from(
+      { length: 50 },
+      (_, i) => 'N' + i + '[Step ' + i + ']-->N' + (i + 1),
+    ).join('\n')
   const note = await call('create', {
     title,
     kind: 'md',
     entry: 'doc.md',
     files: [
-      { path: 'doc.md', text: '# Folio\n\n```mermaid\ngraph TD\nA-->B\n```' },
+      {
+        path: 'doc.md',
+        text:
+          '# Folio\n\n```mermaid\n' + graph + '\n```\n\n```math\nE=mc^2\n```',
+      },
     ],
   })
   created.push(note.id)
@@ -179,6 +191,23 @@ try {
     .first()
     .waitFor()
   await page.click('[title="편집"]')
+  await page.locator('.katex').waitFor()
+  await page
+    .frameLocator('.folio-md iframe')
+    .locator('#preview > svg')
+    .waitFor()
+  await page.waitForFunction(
+    () => document.querySelector('.folio-md iframe')?.clientHeight > 4000,
+  )
+  const dimensions = await page
+    .frameLocator('.folio-md iframe')
+    .locator('#preview > svg')
+    .evaluate((e) => [innerHeight, e.getBoundingClientRect().height])
+  assert(Math.abs(dimensions[0] - dimensions[1]) < 2)
+  await page.click('.block [title="크게 보기"]')
+  await page.frameLocator('dialog iframe').locator('#preview > svg').waitFor()
+  await page.click('dialog [title=확대]')
+  await page.click('#close')
   await page.click('button[title="draw.io"]')
   await page
     .frameLocator('dialog iframe')
@@ -189,8 +218,15 @@ try {
   await page.waitForSelector('img[alt="draw.io"]')
   await page.click('[title="저장"]')
   await page.waitForSelector('[title="공유"]')
-  assert((await call('read', { id: note.id })).text.includes('.drawio.png'))
-  console.log('Mermaid, draw.io, browser save and MCP read passed')
+  const content = (await call('read', { id: note.id })).text
+  assert(
+    content.includes('.drawio.png') &&
+      content.includes('E=mc^2') &&
+      content.includes(graph),
+  )
+  console.log(
+    'Tall Mermaid, zoom, KaTeX, draw.io, browser save and MCP read passed',
+  )
   await page.click('[title="공유"]')
   await page.click('[title="공개 링크 만들기"]')
   const url = await page.locator('dialog input').inputValue()
@@ -206,6 +242,8 @@ try {
     .locator('svg')
     .first()
     .waitFor()
+  await guest.locator('.katex').waitFor()
+  assert.equal(await guest.locator('.object-tools').count(), 0)
   const image = await guest.locator('img[alt="draw.io"]').evaluate((i) => i.src)
   assert.equal((await guest.request.get(image)).status(), 200)
   await page.click('[title="공유 해제"]')

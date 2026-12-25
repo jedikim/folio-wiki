@@ -1,6 +1,12 @@
 import {
   createIcons,
+  createElement,
   Star,
+  Sigma,
+  Copy,
+  Maximize2,
+  ZoomIn,
+  ZoomOut,
   CornerDownRight,
   FolderTree,
   ListChecks,
@@ -50,6 +56,11 @@ import {
 } from 'lucide'
 const icons = {
   Star,
+  Sigma,
+  Copy,
+  Maximize2,
+  ZoomIn,
+  ZoomOut,
   CornerDownRight,
   FolderTree,
   ListChecks,
@@ -96,6 +107,10 @@ const icons = {
   Type,
   Check,
   ExternalLink,
+}
+export function menuIcon(name) {
+  const key = name.replace(/(^|-)([a-z])/g, (_, sep, c) => c.toUpperCase())
+  return createElement(icons[key], { class: 'folio-icon' }).outerHTML
 }
 export const refresh = () => createIcons({ icons })
 export const $ = (s) => document.querySelector(s)
