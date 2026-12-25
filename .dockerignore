@@ -5,3 +5,4 @@
 !server.mjs
 !Dockerfile
 !site.mjs
+!boards.mjs

@@ -1,3 +1,4 @@
+import { boards, emptyScene } from './boards.mjs'
 import { mount } from './site.mjs'
 import { createServer } from 'node:http'
 import {
@@ -22,6 +23,7 @@ PRAGMA foreign_keys=ON;
 CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY, password TEXT NOT NULL, admin INTEGER);
 CREATE TABLE IF NOT EXISTS tokens(hash TEXT PRIMARY KEY, name TEXT REFERENCES users, kind TEXT, expiry INTEGER);
 CREATE TABLE IF NOT EXISTS docs(id TEXT PRIMARY KEY, owner TEXT REFERENCES users, title TEXT, kind TEXT, entry TEXT, revision INTEGER, modified INTEGER, share TEXT UNIQUE);
+CREATE TABLE IF NOT EXISTS board_access(doc TEXT PRIMARY KEY REFERENCES docs ON DELETE CASCADE,editors TEXT);
 CREATE TABLE IF NOT EXISTS files(doc TEXT REFERENCES docs ON DELETE CASCADE, path TEXT, content BLOB, PRIMARY KEY(doc,path));
 CREATE TABLE IF NOT EXISTS stars(name TEXT REFERENCES users, doc TEXT REFERENCES docs ON DELETE CASCADE, PRIMARY KEY(name,doc));
 CREATE TABLE IF NOT EXISTS outline(doc TEXT PRIMARY KEY REFERENCES docs ON DELETE CASCADE,parent TEXT REFERENCES docs ON DELETE SET NULL, ordering INTEGER);
@@ -122,7 +124,7 @@ const changes = z
     revision: version.optional(),
     parent: z.string().uuid().nullable().optional(),
     title: titleSchema.optional(),
-    kind: z.enum(['md', 'html']).optional(),
+    kind: z.enum(['md', 'html', 'board']).optional(),
     entry: pathSchema.optional(),
     files: z
       .array(z.object({ path: pathSchema, base64: z.string().base64() }))
@@ -131,6 +133,7 @@ const changes = z
     remove: z.array(pathSchema).max(3000).default([]),
   })
   .strict()
+const collab = boards({ one, all, run, transaction, check, hash, titleSchema })
 const fields = 'id, owner, title, kind, entry, revision, modified'
 function getDoc(id) {
   const d = one('SELECT * FROM docs WHERE id=?', id)
@@ -168,12 +171,27 @@ function describe(d, user) {
 }
 function save(d, input, user) {
   const patch = changes.parse(input)
+  if (!d && patch.kind === 'board') {
+    check(!patch.files.length && !patch.remove.length && !patch.entry)
+    patch.entry = 'board.excalidraw'
+    patch.files = [
+      {
+        path: patch.entry,
+        base64: Buffer.from(JSON.stringify(emptyScene())).toString('base64'),
+      },
+    ]
+  }
   const { kind, entry, title } = d ? { ...d, ...patch } : patch
   check(
     kind &&
       title &&
       entry &&
-      (kind === 'md' ? /\.(md|markdown)$/i : /\.html?$/i).test(entry),
+      (kind === 'board'
+        ? /^board\.excalidraw$/
+        : kind === 'md'
+          ? /\.(md|markdown)$/i
+          : /\.html?$/i
+      ).test(entry),
     400,
     '시작 파일의 확장자를 확인하세요.',
   )
@@ -265,8 +283,11 @@ function api(path, method, body, token) {
   const { name, admin, kind } = user
   if (path === 'me' && method === 'GET') return { name, admin }
   if (method === 'POST' && kind === 'web') {
+    if (/^collab\/[0-9a-f-]{36}$/.test(path))
+      return collab.http(path.slice(7), user, body)
     if (path === 'logout') {
       run('DELETE FROM tokens WHERE hash=?', user.hash)
+      collab.revoke()
       return {}
     }
     if (path === 'users' && admin) {
@@ -287,6 +308,7 @@ function api(path, method, body, token) {
       const { password } = login.parse({ name, password: body.password })
       run('UPDATE users SET password=? WHERE name=?', cred(password), name)
       run('DELETE FROM tokens WHERE name=?', name)
+      collab.revoke()
       return issue(name, 'web')
     }
     if (path === 'token') return issue(name, 'mcp')
@@ -334,6 +356,9 @@ function api(path, method, body, token) {
     })
     return {}
   }
+  const boardRoute = /^boards\/([a-f0-9-]+)\/settings$/.exec(path)
+  if (boardRoute && ['GET', 'POST'].includes(method))
+    return collab.settings(boardRoute[1], user, method === 'POST' ? body : null)
   if (path === 'docs') {
     if (method === 'GET')
       return all(
@@ -354,6 +379,12 @@ function api(path, method, body, token) {
     409,
     '최신 버전이 변경됐습니다. 내보내기로 초안을 보관한 뒤 다시 여세요.',
   )
+  if (d.kind === 'board')
+    check(
+      method === 'DELETE' && !match[2],
+      403,
+      '화이트보드는 위키에서 관리하세요.',
+    )
   if (match[2] && method === 'POST' && kind === 'web') {
     const share = body.enabled === true ? secret() : null
     run('UPDATE docs SET share=?,revision=revision+1 WHERE id=?', share, d.id)
@@ -361,6 +392,7 @@ function api(path, method, body, token) {
   }
   if (method === 'DELETE' && !match[2]) {
     run('DELETE FROM docs WHERE id=?', d.id)
+    if (d.kind === 'board') collab.remove(d.id)
     return {}
   }
   if (method === 'PUT' && !match[2]) {
@@ -451,7 +483,8 @@ const server = createServer(async (req, res) => {
     if (path.startsWith('/api/')) {
       const upload =
         path.startsWith('/api/docs') && ['POST', 'PUT'].includes(req.method)
-      if (upload)
+      const sync = path.startsWith('/api/collab/') && req.method === 'POST'
+      if (upload || sync)
         check(
           one(
             'SELECT 1 FROM tokens WHERE hash=? AND expiry>?',
@@ -464,8 +497,11 @@ const server = createServer(async (req, res) => {
       const body =
         req.method === 'GET'
           ? {}
-          : await read(req, upload ? 180 * 1024 * 1024 : 8192)
-      const value = api(
+          : await read(
+              req,
+              upload ? 180 * 1024 * 1024 : sync ? 33 * 1024 * 1024 : 8192,
+            )
+      const value = await api(
         path.slice(5),
         req.method,
         body,
@@ -502,6 +538,14 @@ const server = createServer(async (req, res) => {
       )
       return sendFile(res, path, readFileSync('dist' + path))
     }
+    if (path === '/board/index.html') {
+      res.setHeader('X-Frame-Options', 'SAMEORIGIN')
+      res.setHeader(
+        'Content-Security-Policy',
+        "frame-ancestors 'self'; object-src 'none'; base-uri 'none'; connect-src 'self' data: blob:; font-src 'self' data:; img-src 'self' data: blob:; frame-src 'none'",
+      )
+      return sendFile(res, path, readFileSync('dist' + path))
+    }
     res.setHeader('X-Frame-Options', 'DENY')
     res.setHeader(
       'Content-Security-Policy',
@@ -533,9 +577,13 @@ const server = createServer(async (req, res) => {
   () => console.log('Folio ready'),
 )
 
-process.once('SIGTERM', () =>
+collab.attach(server)
+process.once('SIGTERM', () => {
+  collab.close()
   server.close(() => {
     db.close()
     process.exit(0)
-  }),
-)
+  })
+  // An unused speculative HTTP connection can keep close() pending forever.
+  setTimeout(() => server.closeAllConnections(), 1500).unref()
+})

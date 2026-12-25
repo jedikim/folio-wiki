@@ -8,6 +8,9 @@ import {
 const { packages } = JSON.parse(readFileSync('package-lock.json'))
 const notices = [
   readFileSync('LICENSE', 'utf8'),
+  ...['Excalidraw', 'fonts', 'OFL'].map((name) =>
+    readFileSync('ops/licenses/' + name + '.txt', 'utf8'),
+  ),
   'draw.io v33.0.9 — https://github.com/jgraph/drawio — see /draw/LICENSE and the individual libraries under /draw/.',
 ]
 for (const [dir, meta] of Object.entries(packages)) {

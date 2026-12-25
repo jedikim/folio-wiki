@@ -294,5 +294,55 @@
   "화면에 맞춤": ["Fit to window", "画面に合わせる"],
   "확대": ["Zoom in", "拡大"],
   "축소": ["Zoom out", "縮小"],
-  "드래그하여 이동": ["Drag to pan", "ドラッグして移動"]
+  "드래그하여 이동": ["Drag to pan", "ドラッグして移動"],
+  "화이트보드": ["Whiteboard", "Whiteboard"],
+  "보드 열기": ["Open board", "Open board"],
+  "보드 설정": ["Board settings", "Board settings"],
+  "화이트보드 삽입": ["Embed whiteboard", "Embed whiteboard"],
+  "새 화이트보드": ["New whiteboard", "New whiteboard"],
+  "기존 보드 선택": ["Choose an existing board", "Choose an existing board"],
+  "보드 이름": ["Board name", "Board name"],
+  "팀 전용 화이트보드": ["Team-only whiteboard", "Team-only whiteboard"],
+  "저장됨": ["Saved", "Saved"],
+  "연결 중": ["Connecting", "Connecting"],
+  "재연결 중": ["Reconnecting", "Reconnecting"],
+  "저장 중": ["Saving", "Saving"],
+  "읽기 전용": ["View only", "View only"],
+  "삭제된 보드": ["Board removed", "Board removed"],
+  "로그인 필요": ["Sign in required", "Sign in required"],
+  "저장 실패": ["Save failed", "Save failed"],
+  "저장 한도 초과": ["Limit exceeded", "Limit exceeded"],
+  "팀원용 링크를 복사했습니다.": ["Team link copied.", "Team link copied."],
+  "편집 권한": ["Editing access", "Editing access"],
+  "모든 팀원 편집 가능": [
+    "All team members can edit",
+    "All team members can edit"
+  ],
+  "선택한 아이디만 편집 가능": [
+    "Only selected accounts can edit",
+    "Only selected accounts can edit"
+  ],
+  "작성자는 항상 편집할 수 있고, 나머지 팀원은 볼 수 있습니다.": [
+    "The owner can always edit. Other team members can view.",
+    "The owner can always edit. Other team members can view."
+  ],
+  "날짜 및 시간": ["Date and time", "Date and time"],
+  "이전 달": ["Previous month", "Previous month"],
+  "다음 달": ["Next month", "Next month"],
+  "시간 포함": ["Include time", "Include time"],
+  "날짜": ["Date", "Date"],
+  "시간": ["Time", "Time"],
+  "오늘": ["Today", "Today"],
+  "지금": ["Now", "Now"],
+  "상태": ["Status", "Status"],
+  "진행 중": ["In progress", "In progress"],
+  "대기": ["To do", "To do"],
+  "완료": ["Done", "Done"],
+  "검토 중": ["In review", "In review"],
+  "보류": ["On hold", "On hold"],
+  "적용": ["Apply", "Apply"],
+  "화이트보드는 위키에서 관리하세요.": [
+    "Manage the board in the wiki.",
+    "Manage the board in the wiki."
+  ]
 }

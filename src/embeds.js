@@ -1,3 +1,5 @@
+import { boardEmbed } from './whiteboard'
+import { inlineChip } from './chips'
 import { TextSelection } from '@milkdown/kit/prose/state'
 import { closeHistory } from '@milkdown/kit/prose/history'
 import { el, btn, pick, refresh, toast } from './ui'
@@ -65,6 +67,8 @@ function remove(view, getPos) {
   )
 }
 export function fence(node, view, getPos) {
+  if (node.attrs.language === 'whiteboard')
+    return boardEmbed(node, view.editable ? remove(view, getPos) : null)
   const dom = el('div', null, 'block')
   const pre = el('pre'),
     contentDOM = el('code')
@@ -178,6 +182,8 @@ export function fence(node, view, getPos) {
   }
 }
 export function media(ctx, node, view, getPos) {
+  const chip = inlineChip(node, view, getPos)
+  if (chip) return chip
   const { src, alt, title } = node.attrs
   const video = /\.(mp4|mov|webm|ogv|m4v)([?#]|$)/i.test(src) || alt === 'video'
   const drawing = src.endsWith('.drawio.png') && ctx.path(src)

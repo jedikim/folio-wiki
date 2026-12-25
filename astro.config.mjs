@@ -1,6 +1,28 @@
 import { defineConfig } from 'astro/config'
 import starlight from '@astrojs/starlight'
 export default defineConfig({
+  vite: {
+    plugins: [
+      {
+        name: 'folio-local-excalidraw-fonts',
+        enforce: 'pre',
+        transform(code, id) {
+          // The editor appends an esm.sh mirror even with an explicit asset
+          // path. Keep both font sources local, including in SVG export.
+          if (
+            !id.includes('/@excalidraw/excalidraw/dist/prod/') ||
+            !code.includes('ASSETS_FALLBACK_URL')
+          )
+            return
+          const local = code.replace(
+            /\x60https:\/\/esm\.sh\/\$\{[^;]+?\/dist\/prod\/\x60/,
+            "new URL('/board/',window.location.origin).href",
+          )
+          if (local !== code) return { code: local, map: null }
+        },
+      },
+    ],
+  },
   integrations: [
     starlight({
       title: 'Folio',

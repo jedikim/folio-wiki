@@ -1,3 +1,5 @@
+import { pickBoard } from './whiteboard'
+import { pickDate, pickStatus } from './chips'
 import { CrepeBuilder } from '@milkdown/crepe/builder'
 import { table } from '@milkdown/crepe/feature/table'
 import { toolbar } from '@milkdown/crepe/feature/toolbar'
@@ -201,7 +203,17 @@ export async function markdown(ctx, content, editable) {
     )
   const upload = (accept) =>
     pick({ accept, multiple: true }, (files) => files.forEach(attachMedia))
+  const chip = (attrs) => insert(view.state.schema.nodes.image.create(attrs))
   const objects = [
+    [
+      t('화이트보드'),
+      'presentation',
+      () =>
+        pickBoard(ctx.api, (id) => insertFence('whiteboard', { sample: id })),
+      'whiteboard',
+    ],
+    [t('날짜 및 시간'), 'calendar-days', () => pickDate(chip), 'date time'],
+    [t('상태'), 'circle-dot', () => pickStatus(chip), 'status'],
     [t('문서 연결'), 'file-plus', () => ctx.link({ insertLink }), 'page'],
     [t('이미지'), 'image', () => upload('image/*'), 'image'],
     [t('동영상'), 'film', () => upload('video/*'), 'video'],

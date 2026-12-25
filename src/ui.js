@@ -2,6 +2,10 @@ import {
   createIcons,
   createElement,
   Star,
+  Presentation,
+  CalendarDays,
+  CircleDot,
+  Clock,
   Sigma,
   Copy,
   Maximize2,
@@ -56,6 +60,10 @@ import {
 } from 'lucide'
 const icons = {
   Star,
+  Presentation,
+  CalendarDays,
+  CircleDot,
+  Clock,
   Sigma,
   Copy,
   Maximize2,

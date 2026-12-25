@@ -1,0 +1,40 @@
+html,
+body,
+#canvas {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #fff;
+}
+body {
+  font: 14px/1.5 system-ui;
+}
+#canvas .excalidraw {
+  --color-primary: #067652;
+  --color-primary-darker: #06593f;
+  --color-primary-light: #daf3e9;
+  --color-primary-contrast-offset: #126b51;
+  --color-surface-primary-container: #def5e9;
+}
+#canvas .excalidraw .main-menu-trigger {
+  cursor: pointer;
+}
+#notice:not(:empty):not([hidden]) {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: white;
+  color: #71361e;
+  padding: 12px 18px;
+  border-radius: 12px;
+  box-shadow: 0 2px 15px #19352b1c;
+  z-index: 1000;
+}
+.preview .layer-ui__wrapper,
+.preview .excalidraw .App-menu,
+.preview .excalidraw .App-toolbar,
+.preview .excalidraw .App-bottom-bar {
+  display: none !important;
+}

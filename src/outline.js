@@ -139,7 +139,15 @@ export function outline({ docs, me, open, api, reload, create }) {
         line.append(toggle)
       }
       const badge = el('span', null, 'badge ' + d.kind)
-      badge.append(icon(d.kind === 'md' ? 'file-text' : 'panels-top-left'))
+      badge.append(
+        icon(
+          d.kind === 'board'
+            ? 'presentation'
+            : d.kind === 'md'
+              ? 'file-text'
+              : 'panels-top-left',
+        ),
+      )
       row.firstChild.prepend(badge)
       row.firstChild.style.paddingInlineStart =
         'min(' + Math.min(depth, 7) * 18 + 'px,20vw)'

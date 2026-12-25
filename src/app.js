@@ -1,3 +1,4 @@
+import { boardPage } from './whiteboard'
 import { t, lang } from './i18n'
 import { outline } from './outline'
 import { enableDrop } from './drop'
@@ -44,7 +45,12 @@ const fmt = (ms) =>
 const encode = (p) => p.split('/').map(encodeURIComponent).join('/')
 const directory = (p) => p.slice(0, p.lastIndexOf('/') + 1)
 const html = (p) => /\.html?$/i.test(p)
-const kindIcon = (d) => (d.kind === 'md' ? 'file-text' : 'panels-top-left')
+const kindIcon = (d) =>
+  d.kind === 'board'
+    ? 'presentation'
+    : d.kind === 'md'
+      ? 'file-text'
+      : 'panels-top-left'
 async function api(path, method = 'GET', data) {
   const res = await fetch('/api/' + path, {
     method,
@@ -143,6 +149,7 @@ function settings() {
 $('#settings').onclick = settings
 $('#close').onclick = close
 $('#modal').addEventListener('close', () => {
+  if ($('#modal').open) return
   $('#app').append($('#toast'))
   $('#body').replaceChildren()
 })
@@ -185,6 +192,7 @@ function markClean() {
     (doc.share ? t('   ·   링크 공개 중') : '')
 }
 function reset() {
+  $('#document').classList.remove('whiteboard')
   editor?.destroy()
   editor = null
   surface.replaceChildren()
@@ -318,6 +326,12 @@ function choose(parent = null) {
   input.focus()
   const create = async (kind) => {
     const name = input.value.trim() || t('제목 없음')
+    if (kind === 'board') {
+      const data = await api('docs', 'POST', { title: name, kind, parent })
+      close()
+      await reloadList()
+      return open(data.id)
+    }
     const entry = kind === 'md' ? 'index.md' : 'index.html'
     const text =
       kind === 'md'
@@ -343,6 +357,7 @@ function choose(parent = null) {
   }
   b.append(
     btn('Markdown', 'file-text', () => create('md')),
+    btn(t('화이트보드'), 'presentation', () => create('board')),
     btn(t('HTML 사이트'), 'panels-top-left', () => create('html')),
   )
   input.onkeydown = guard((e) => {
@@ -596,7 +611,18 @@ async function display(data, edit) {
   title.value = doc.title
   if (doc.id) markClean()
   else $('#meta').textContent = t('새 문서 · 저장하면 팀에 표시됩니다.')
-  await render(edit ? 'visual' : 'view')
+  if (doc.kind === 'board') {
+    mode = 'view'
+    $('#document').classList.add('whiteboard')
+    $('#document').classList.remove('site')
+    $('#actions').replaceChildren()
+    $('#trail').textContent = '/   ' + t('화이트보드')
+    visual.hidden = preview.hidden = source.hidden = true
+    surface.hidden = false
+    editor = boardPage(doc, me, api, manage, (value) => {
+      changed = value
+    })
+  } else await render(edit ? 'visual' : 'view')
   window.scrollTo(0, 0)
 }
 let initial, visualLoaded
@@ -722,6 +748,7 @@ async function render(next) {
           url,
           unique,
           dirty,
+          api,
           link: (ed) => organizer().link(ed),
           relative: (p) => encode(p.slice(directory(doc.entry).length)),
           redraw: () => switchMode('visual'),
@@ -856,6 +883,7 @@ enableDrop({
     [seq, mode, selected, $('#modal').open, $('#modal').dataset.drop].join('/'),
   active: () =>
     !!me &&
+    doc?.kind !== 'board' &&
     !busy &&
     !publicView &&
     (!$('#modal').open || !!$('#modal').dataset.drop),
