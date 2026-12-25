@@ -145,8 +145,8 @@ Excalidraw 편집기와 글꼴을 위키에서 제공합니다. 자체 협업 �
 ```sh
 python3 ops/portainer.py
 npm run build
-python3 ops/build.py v0.8.1
-python3 ops/deploy.py v0.8.1
+python3 ops/build.py v0.8.2
+python3 ops/deploy.py v0.8.2
 ```
 
 빌드 대상은 지정된 소스 파일과 dist로 한정합니다. 최초 배포 시 `.env.admin`에 무작위 초기 암호를 만들고 서버에는 해시를 전달합니다. 이후 새 이미지 태그로 두 스크립트를 다시 실행합니다. `wikicrew` 스택의 기존 볼륨은 유지됩니다. 관리자 암호 변경은 계정 메뉴를 사용하세요.

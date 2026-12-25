@@ -73,6 +73,7 @@ export function fence(node, view, getPos) {
   const dom = el('div', null, 'block')
   const pre = el('pre'),
     contentDOM = el('code')
+  pre.spellcheck = false
   pre.append(contentDOM)
   const language = node.attrs.language || ''
   const key = language.toLowerCase()
@@ -98,7 +99,15 @@ export function fence(node, view, getPos) {
             ? TextSelection.near(view.state.doc.resolve(pos + node.nodeSize), 1)
             : TextSelection.create(view.state.doc, pos + 1)
           view.dispatch(view.state.tr.setSelection(sel))
-          if (!pre.hidden) view.focus()
+          if (!pre.hidden) {
+            view.focus()
+            // Opening a tall diagram from halfway down the preview can
+            // otherwise leave the first line behind the sticky controls.
+            const top = pre.getBoundingClientRect().top
+            const margin = parseFloat(getComputedStyle(pre).scrollMarginTop)
+            if (top < margin || top + 48 > innerHeight)
+              pre.scrollIntoView({ block: 'start' })
+          }
         },
         'plain',
       )

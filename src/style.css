@@ -1031,6 +1031,16 @@ body.drag-files iframe {
 #app .milkdown-table-block .drag-preview {
   pointer-events: none;
 }
+/* Milkdown draws the caret before the document's positioned blocks.
+   Keep it above their backgrounds and below selection and editing tools. */
+#app .wikicrew-md.ProseMirror-focused .prosemirror-virtual-cursor {
+  z-index: 2;
+  --prosemirror-virtual-cursor-color: #006b50;
+}
+#app .wikicrew-md[contenteditable='true'] .block pre {
+  cursor: text;
+  scroll-margin-top: 172px;
+}
 #app .wikicrew-md .block pre,
 #app .wikicrew-md .block pre code {
   max-height: none;

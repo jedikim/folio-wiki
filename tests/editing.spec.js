@@ -480,6 +480,13 @@ test('tall Mermaid and source fit the page, wheel scrolls the document, wide gra
   await tall.locator('[title="코드 편집"]').click()
   const code = tall.locator('pre')
   await expect(code).toBeVisible()
+  const cursor = p.locator('.prosemirror-virtual-cursor')
+  await expect(cursor).toBeInViewport()
+  expect((await cursor.boundingBox()).y).toBeGreaterThan(
+    await p
+      .locator('#format')
+      .evaluate((el) => el.getBoundingClientRect().bottom),
+  )
   expect(
     await code.evaluate(
       (e) =>
@@ -601,4 +608,82 @@ test('consecutive mobile insertions keep the caret outside collapsed code and in
   await expect(
     p.frameLocator('iframe[title=Mermaid]').locator('#preview > svg'),
   ).toBeVisible()
+})
+
+test('Mermaid caret is painted above the code at the actual click and arrow positions', async ({
+  page: p,
+}) => {
+  await start(
+    p,
+    '검토 절차\n\n~~~mermaid\nflowchart LR\n  A[시작] --> B[완료]\n~~~\n\n다음 단계',
+  )
+  const block = p.locator('.wikicrew-md .block')
+  const code = block.locator('pre code')
+  await block.frameLocator('iframe').locator('svg').first().waitFor()
+  await block.locator('.embed-preview').hover()
+  await block.locator('[title="코드 편집"]').click()
+  const paintedAt = async (offset) => {
+    await expect
+      .poll(() =>
+        code.evaluate((c, expected) => {
+          const s = getSelection()
+          if (
+            !s?.isCollapsed ||
+            !c.contains(s.anchorNode) ||
+            s.anchorOffset !== expected
+          )
+            return 'wrong selection'
+          const caret = c
+            .closest('.wikicrew-md')
+            .querySelector('.prosemirror-virtual-cursor')
+          if (!caret || !c.closest('.ProseMirror-focused')) return 'unfocused'
+          const box = caret.getBoundingClientRect()
+          const r = s.getRangeAt(0).getBoundingClientRect()
+          if (
+            box.height < 10 ||
+            (r.height &&
+              (Math.abs(r.left - box.left) > 2 ||
+                Math.abs(r.top - box.top) > 2))
+          )
+            return 'misplaced'
+          // A cursor can have the right coordinates and still be under an opaque block.
+          const css = caret.style.pointerEvents
+          caret.style.pointerEvents = 'auto'
+          try {
+            return document.elementFromPoint(
+              box.x + 1,
+              box.y + box.height / 2,
+            ) === caret
+              ? 'visible'
+              : 'covered'
+          } finally {
+            caret.style.pointerEvents = css
+          }
+        }, offset),
+      )
+      .toBe('visible')
+  }
+  await paintedAt(0)
+  const index = 'flowchart LR\n  A[시작] --> B['.length
+  const location = await code.evaluate((c, i) => {
+    const r = document.createRange()
+    r.setStart(c.firstChild, i)
+    r.setEnd(c.firstChild, i + 1)
+    const b = r.getBoundingClientRect()
+    return { x: b.left + b.width / 4, y: b.top + b.height / 2 }
+  }, index)
+  await p.mouse.click(location.x, location.y)
+  await paintedAt(index)
+  await p.keyboard.press('ArrowRight')
+  await paintedAt(index + 1)
+  await p.keyboard.press('ArrowLeft')
+  await p.keyboard.insertText('검토 ')
+  await paintedAt(index + 3)
+  await expect(block.frameLocator('iframe').locator('svg')).toContainText(
+    '검토 완료',
+  )
+  await save(p)
+  await expect(block.frameLocator('iframe').locator('svg')).toContainText(
+    '검토 완료',
+  )
 })
