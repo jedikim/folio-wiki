@@ -31,7 +31,7 @@ You need macOS or Linux and Docker. No Gemini key is required to start.
 
 ### 1. Start Docker
 
-On a Mac, install and launch [Docker Desktop](https://docs.docker.com/desktop/). On Linux, install [Docker Engine](https://docs.docker.com/engine/install/) with the [Compose plugin](https://docs.docker.com/compose/install/linux/). Check that both commands succeed in a terminal.
+On a Mac, install and launch either [Docker Desktop](https://docs.docker.com/desktop/) or [OrbStack](https://docs.orbstack.dev/quick-start). On Linux, install [Docker Engine](https://docs.docker.com/engine/install/) with the [Compose plugin](https://docs.docker.com/compose/install/linux/). Check that both commands succeed in a terminal.
 
 ```sh
 docker compose version

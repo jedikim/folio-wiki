@@ -35,7 +35,7 @@ macOS 또는 Linux에서 Docker로 Wikigent를 설치하는 방법입니다. **�
 
 ### 1. Docker 실행하기
 
-Mac에서는 [Docker Desktop](https://docs.docker.com/desktop/)을 설치하고 실행합니다. Linux에서는 [Docker Engine](https://docs.docker.com/engine/install/)과 [Docker Compose 플러그인](https://docs.docker.com/compose/install/linux/)을 설치합니다.
+Mac에서는 [Docker Desktop](https://docs.docker.com/desktop/)과 [OrbStack](https://docs.orbstack.dev/quick-start) 중 하나를 설치하고 실행합니다. Linux에서는 [Docker Engine](https://docs.docker.com/engine/install/)과 [Docker Compose 플러그인](https://docs.docker.com/compose/install/linux/)을 설치합니다.
 
 터미널에서 다음 두 명령어를 실행합니다. Compose 버전과 Docker 서버 정보가 오류 없이 표시되면 설치를 시작할 수 있습니다.
 
