@@ -1,6 +1,6 @@
 # <img src="public/favicon.svg" width="38" alt=""> Wikigent · Wiki for Agent
 
-[**한국어 README**](README.md) · **English** · [日本語](docs/ja/README.md)
+[**한국어 README**](README.md) · **English**
 
 **A self-hosted wiki where people work in a browser and AI agents use MCP to read and edit the same pages.** Leave a question on a sentence. An agent can find relevant sources, suggest or apply a change within your permissions, and reply in the thread.
 
@@ -23,7 +23,7 @@
 - **Live whiteboards** — account-based access, concurrent drawing, autosave, reconnect and Markdown embeds.
 - **Knowledge management** — collapsible trees, favorites, current page, all files and tag search, Markdown version comparison and restoration.
 - **S3 backup and recovery** — schedule encrypted full snapshots of the database and server key store with download verification. A separate SQLite clone is also available.
-- **한국어, English and 日本語** — switch at sign-in or in the sidebar. The default is Korean. Changing languages leaves your documents untouched.
+- **Interface language** — switch languages at sign-in or in the sidebar. The default is Korean. Changing the interface language leaves your documents untouched.
 
 ## Quick start
 
