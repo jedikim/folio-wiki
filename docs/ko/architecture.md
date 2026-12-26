@@ -1,137 +1,155 @@
-# 설계 구조와 데이터 흐름
+# 시스템 구조와 데이터 흐름
 
-[Wikigent](../../README.md) · [English](../en/architecture.md)
+[한국어 README](../../README.md) · [English](../en/architecture.md)
 
 ## 1. 서비스 구성
 
+하나의 Node.js 프로세스가 웹 앱, API, 화이트보드 협업 서버를 실행합니다. 브라우저에서 위키를 열면 웹 서버가 페이지와 관련 파일을 제공합니다. AI 에이전트는 로컬에서 실행되는 [MCP 서버](../../mcp.mjs)를 통해 같은 웹 API를 호출합니다.
+
 ```mermaid
 flowchart LR
-  U["Browser"] -->|"HTTPS"| P["Reverse proxy"]
-  C["Agent client"] -->|"stdio"| M["mcp.mjs"]
-  M -->|"HTTPS + MCP token"| P
+  U["브라우저"] -->|"HTTPS"| P["리버스 프록시"]
+  C["에이전트 클라이언트"] -->|"stdio"| M["mcp.mjs"]
+  M -->|"HTTPS + MCP 토큰"| P
   P -->|"HTTP / WebSocket"| S["Node.js · server.mjs"]
   S --> A["dist · Astro / Starlight"]
-  S --> R["API · session and page checks"]
+  S --> R["API · 세션과 문서 접근 권한 확인"]
   R --> D[("SQLite WAL · library")]
-  R --> B["Whiteboard rooms"]
+  R --> B["화이트보드별 협업 세션"]
   B --> D
-  R --> I["Analysis and indexing"]
+  R --> I["자료 분석과 검색 색인 생성"]
   I --> D
-  I --> K[("Server key volume")]
+  I --> K[("서버 키 볼륨")]
   I --> G["Gemini API"]
-  D --> X["Snapshot worker"]
+  D --> X["스냅샷 생성"]
   K --> X
-  X --> O["Private S3 bucket"]
+  X --> O["비공개 S3 버킷"]
 ```
 
-정적 앱과 API를 한 Node.js 프로세스가 제공합니다. [server.mjs](../../server.mjs)가 계정과 문서 접근 권한을 확인한 뒤 문서별 파일과 API를 제공합니다. SQLite WAL에는 계정, 토큰 해시, 문서, 파일 바이트, 버전, 토론과 색인이 들어갑니다. 기본 설치에는 별도의 벡터 DB, 외부 협업 서버 또는 로컬 LLM이 필요 없습니다. 서버를 한 인스턴스로 실행합니다.
+[server.mjs](../../server.mjs)는 세션과 문서 접근 권한을 확인한 뒤 요청한 파일이나 데이터를 반환합니다. SQLite는 미리 쓰기 로그(WAL) 모드로 작동하며 계정, 토큰 해시, 문서, 첨부 파일, 버전 기록, 댓글과 검색 색인을 저장합니다. 별도의 벡터 데이터베이스나 로컬 언어 모델을 설치할 필요가 없습니다.
 
-## 2. 편집, 저장과 충돌 처리
+## 2. 문서 저장과 버전 충돌 처리
+
+문서 하나는 시작 파일과 관련 파일로 구성됩니다. 브라우저와 MCP는 저장을 요청할 때 마지막으로 읽은 버전 번호를 함께 보냅니다.
 
 ```mermaid
 sequenceDiagram
-  participant E as Browser or MCP
-  participant A as Page API
+  participant E as 브라우저 또는 MCP
+  participant A as 문서 API
   participant D as SQLite
-  E->>A: Read page and current revision
-  A->>D: Check identity and visibility
-  D-->>E: Entry, files and revision N
-  E->>A: Save changed files with N
-  A->>D: Verify writer and current revision
-  alt Writer and revision match
-    A->>D: Commit files and new revision
-    A->>D: Update history and invalidate stale indexes
-    A-->>E: Updated page and revision
-  else Page changed
-    A-->>E: Reject stale write
-    E->>A: Read latest version before reconciliation
+  E->>A: 문서와 현재 버전 조회
+  A->>D: 계정과 공개 범위 확인
+  D-->>A: 문서와 버전 N 조회 결과
+  A-->>E: 시작 파일과 첨부 파일, 버전 N 반환
+  E->>A: 변경한 파일과 버전 N 전송
+  A->>D: 작성자와 최신 버전 확인
+  alt 작성자와 버전이 모두 일치
+    A->>D: 파일과 새 버전 저장
+    A->>D: 버전 기록 갱신 및 이전 색인 무효화
+    A-->>E: 수정된 문서와 새 버전 반환
+  else 다른 곳에서 문서 수정
+    A-->>E: 이전 버전에 대한 저장 요청 거절
+    E->>A: 변경 사항을 합치기 전에 최신 버전 확인
   end
 ```
 
-한 페이지의 시작 파일과 관련 파일을 하나의 묶음으로 관리합니다. [app.js](../../src/app.js)는 자동 저장 중 최신 버전을 추적합니다. 같은 본문을 다른 탭에서 바꾸면 원본을 덮어쓰지 않도록 저장을 거절합니다. Markdown 버전 처리와 구절 위치는 [review.mjs](../../review.mjs), [anchors.mjs](../../anchors.mjs), [cc.mjs](../../cc.mjs)를 참조하세요. 댓글 추가와 본문 버전 저장은 별개입니다. HTML은 [site.mjs](../../site.mjs)에서 문서 경로를 기준으로 제공합니다.
+[편집 화면](../../src/app.js)은 자동 저장할 때마다 최신 버전 번호를 확인합니다. 다른 탭에서 본문을 먼저 수정했다면 서버가 이전 버전의 저장 요청을 거절합니다. 사용자는 편집 중이던 내용을 비공개 사본으로 보관한 뒤 최신 문서와 비교할 수 있습니다.
 
-## 3. 공개 범위와 키 관리
+Markdown 본문과 댓글은 별도로 관리합니다. [버전과 댓글 관리](../../review.mjs), [인라인 댓글의 위치 추적](../../anchors.mjs), [주석이 포함된 Markdown 생성](../../cc.mjs)을 담당하는 모듈이 나뉘어 있습니다. HTML은 [site.mjs](../../site.mjs)가 문서별 경로에 맞춰 제공합니다.
+
+## 3. 접근 권한과 암호화
+
+문서를 열 수 있는 계정은 공개 범위에 따라 결정됩니다. 문서 전체를 암호화하면 서버에 저장되는 본문과 첨부 파일도 암호문으로 바뀝니다.
 
 ```mermaid
 flowchart TD
-  R["Read request"] --> V{"Authorized for page?"}
-  V -->|"No"| Z["No content"]
-  V -->|"Yes"| E{"Page encrypted?"}
-  E -->|"Yes"| L["Browser receives encrypted bundle"]
-  L --> K["Password + Argon2id worker"]
-  K --> P["Browser-only plaintext view"]
-  E -->|"No"| F["Ordinary page files"]
-  F --> T{"Team and analysis approved?"}
-  T -->|"Yes"| A["Eligible text or selected media"]
-  T -->|"No"| N["No Gemini indexing"]
-  C["API or S3 credential"] --> H["Browser creates encrypted envelope"]
-  H --> DB[("Database ciphertext")]
-  DB --> S["Server loads matching private key"]
-  S --> Q["Authenticate outbound request"]
+  R["문서 열람 요청"] --> V{"열람 권한이 있나요?"}
+  V -->|"아니요"| Z["접근 차단"]
+  V -->|"예"| E{"암호화된 문서인가요?"}
+  E -->|"예"| L["브라우저에서 암호화된 파일 수신"]
+  L --> K["비밀번호로 키 생성 · Argon2id"]
+  K --> P["브라우저에서만 원문 표시"]
+  E -->|"아니요"| F["일반 문서와 첨부 파일"]
+  F --> T{"분석을 승인한 팀 공개 자료인가요?"}
+  T -->|"예"| A["분석 대상 텍스트 또는 미디어"]
+  T -->|"아니요"| N["Gemini 분석 제외"]
+  C["Gemini 또는 S3 인증 정보"] --> H["브라우저에서 인증 정보 암호화"]
+  H --> DB[("데이터베이스에 암호문 저장")]
+  DB --> S["서버 개인 키로 복호화"]
+  S --> Q["외부 서비스 요청 인증"]
 ```
 
-공개 범위는 접근 가능한 계정을, 문서 암호화는 서버가 처리할 수 있는 내용을 결정합니다. [브라우저 금고](../../src/vault.js)는 암호화 문서를 로컬에서 엽니다. 태그와 제목 등 메타데이터는 남습니다. `/encrypt`는 해당 텍스트만 보호합니다. [서버 자격 증명](../../ai/credentials.mjs)은 외부 호출을 위해 서버가 복호화하므로 DB와 개인키를 함께 읽을 수 있는 운영자의 권한을 제한해야 합니다.
+- **문서 비밀번호** — [브라우저의 암호화 모듈](../../src/vault.js)이 문서와 첨부 파일을 복호화합니다. 제목과 태그는 메타데이터로 남습니다. `/encrypt`는 해당 블록의 텍스트만 보호합니다.
+- **Gemini와 S3 인증 정보** — [서버의 인증 정보 관리 모듈](../../ai/credentials.mjs)이 외부 서비스에 요청을 보낼 때 인증 정보를 복호화합니다. 데이터베이스와 서버 개인 키에 모두 접근할 수 있는 계정은 최소한으로 제한합니다.
 
-## 4. 분석과 검색
+## 4. 자료 분석과 검색
+
+[일반 파일 검색](../../search.mjs)과 AI 검색은 각각 다른 색인을 사용합니다. [자동 갱신 모듈](../../ai/refresh.mjs)은 작성자가 분석을 승인했는지, 파일 내용이 바뀌었는지 확인합니다.
 
 ```mermaid
 flowchart TB
-  W["Approved file or watched update"] --> C{"Eligible and changed?"}
-  C -->|"No"| X["Skip or reuse current analysis"]
-  C -->|"Yes"| F["Extract text or prepare supported media"]
-  F --> G["Gemini summary and passages"]
-  G --> E["Embedding 2 · 768 dimensions"]
-  E --> S[("SQLite index")]
-  U["Question"] --> Q["Query embedding"]
-  S --> A["Filter accessible sources"]
-  A --> V["Cosine ranking"]
+  W["분석 요청 또는 자동 갱신"] --> C{"새로 분석할 파일인가요?"}
+  C -->|"아니요"| X["건너뛰거나 기존 결과 재사용"]
+  C -->|"예"| F["텍스트 추출 또는 미디어 준비"]
+  F --> G["Gemini 요약 및 관련 본문 추출"]
+  G --> E["Gemini Embedding 2 · 768차원"]
+  E --> S[("SQLite 검색 색인")]
+  U["질문"] --> Q["검색어 임베딩"]
+  S --> A["열람 가능한 자료만 선택"]
+  A --> V["코사인 유사도 순위"]
   Q --> V
-  A --> L["Keyword ranking for hybrid"]
+  A --> L["키워드 순위 · 하이브리드 검색만 해당"]
   U --> L
-  L --> H["Reciprocal rank fusion"]
+  L --> H["순위 결합 · RRF"]
   V --> H
-  H --> D["Ranked passages"]
-  D --> M["Gemini generates cited paragraphs"]
-  M --> B["Validate source references and link pages"]
+  H --> D["관련성 순으로 정렬한 본문"]
+  D --> M["Gemini 답변과 출처 번호 생성"]
+  M --> B["인용 검증 및 문서 링크 생성"]
 ```
 
-[일반 파일 검색](../../search.mjs)과 AI 색인은 별도입니다. [갱신 작업](../../ai/refresh.mjs)은 승인 상태와 변경 여부를 확인합니다. [검색 모듈](../../ai/files.mjs)은 키워드와 의미 순위의 상위 후보를 결합합니다. 의미 검색은 키워드 순위를 제외합니다. [Gemini 응답](../../ai/gemini.mjs)의 인용 번호를 검증하고 [MCP](../../mcp.mjs)는 인용된 문서에만 현재 서버 주소의 링크를 만듭니다. 모델에 문서 URL 생성을 맡기지 않습니다.
+[검색 모듈](../../ai/files.mjs)은 의미 검색에서 검색어와 본문의 벡터가 얼마나 비슷한지 계산합니다. 하이브리드 검색에서는 키워드 검색 순위까지 반영해 최종 순위를 정합니다. 자료만 찾을 때는 검색 결과를 바로 보여 줍니다. 답변을 요청하면 관련 본문을 Gemini에 전송합니다.
+
+[Gemini 응답 처리 모듈](../../ai/gemini.mjs)은 모델이 제시한 출처 번호가 실제 검색 결과에 있는지 확인합니다. [MCP 서버](../../mcp.mjs)는 인용된 문서의 ID와 위키 주소를 조합해 링크를 만듭니다.
 
 ## 5. 화이트보드 동기화
 
+[화이트보드 클라이언트](../../src/board-client.js)는 [협업 서버](../../boards.mjs)의 `/collab/<id>` 경로로 WebSocket 연결을 시도합니다. 연결할 수 없으면 `/api/collab/<id>` 경로에서 HTTP 롱 폴링으로 전환합니다. 두 방식 모두 같은 보드에 연결되며 동일한 계정과 권한 검사를 거칩니다.
+
 ```mermaid
 sequenceDiagram
-  participant A as Account A
-  participant S as Board room
+  participant A as 사용자 A
+  participant S as 화이트보드 협업 서버
   participant D as SQLite
-  participant B as Account B
-  A->>S: Open board with session
-  B->>S: Open same board with session
-  S->>D: Check access and load state
-  S-->>A: Scene and rights
-  S-->>B: Scene and rights
-  A->>S: Changed elements
-  S->>D: Persist accepted updates
-  S-->>B: Broadcast changes
-  B->>S: Reconnect and reconcile pending edits
-  S-->>A: Merged scene updates
+  participant B as 사용자 B
+  A->>S: 로그인한 계정으로 보드 열기
+  B->>S: 다른 계정으로 같은 보드 열기
+  S->>D: 접근 권한 확인 및 보드 불러오기
+  S-->>A: 현재 보드와 권한 전달
+  S-->>B: 현재 보드와 권한 전달
+  A->>S: 변경된 도형 전송
+  S->>D: 변경 사항 저장
+  S-->>B: 다른 참여자에게 변경 사항 전송
+  B->>S: 재접속 후 전송하지 못한 변경 사항 병합
+  S-->>A: 병합한 결과 전송
 ```
 
-[보드 클라이언트](../../src/board-client.js)와 [협업 서버](../../boards.mjs)는 `/collab/<id>` WebSocket을 우선 사용하고 필요하면 `/api/collab/<id>` 롱 폴링으로 전환합니다. 두 경로는 같은 세션 인증과 보드 방을 공유합니다. 재연결 시 도형 버전과 변경 식별자를 비교합니다. 같은 도형을 동시에 바꾼 경우 한쪽 변경이 선택될 수 있습니다.
+다시 연결하면 도형별 버전과 변경 식별자를 비교해 수정 내용을 병합합니다. 여러 사람이 같은 도형을 동시에 바꾸면 한쪽 변경 사항만 남을 수 있습니다.
 
-## 6. 백업과 검증
+## 6. 백업과 복원
+
+[백업 모듈](../../ops/backup.mjs)은 데이터베이스 전체와 서버 키를 하나의 파일로 암호화합니다. S3에 업로드한 뒤 같은 파일을 다시 다운로드해 원본과 SHA-256 해시가 일치하는지 확인합니다.
 
 ```mermaid
 flowchart LR
-  D[("Live database")] --> B["SQLite online backup"]
-  B --> I["Integrity and foreign key checks"]
-  K["Server key"] --> E["Encrypted archive"]
+  D[("운영 데이터베이스")] --> B["SQLite 온라인 백업"]
+  B --> I["무결성과 외래 키 확인"]
+  K["서버 키"] --> E["암호화된 백업 파일"]
   I --> E
-  E --> S["S3 upload"]
-  S --> H["Download and compare SHA-256"]
-  S --> R["Recovery key and original password"]
-  R --> V["Authenticate and verify snapshot"]
-  V --> T["Fresh data and key directories"]
+  E --> S["S3 업로드"]
+  S --> H["다시 다운로드해 SHA-256 비교"]
+  S --> R["복구 키와 생성 당시의 비밀번호"]
+  R --> V["백업 파일 인증 및 검증"]
+  V --> T["새 데이터 폴더와 키 폴더로 복원"]
 ```
 
-[백업](../../ops/backup.mjs)은 실행 시점의 전체 DB와 서버 키를 묶습니다. [복원](../../ops/restore.mjs)은 새 디렉터리에서 검증 후 전환하며 S3 일정과 AI 자동 갱신을 중단합니다. 별도 [SQLite 복제](../../ops/clone-db.mjs)에는 서버 키가 포함되지 않습니다. [운영 절차](operations.md)에서 복구 연습 방법을 확인하세요.
+[복원 도구](../../ops/restore.mjs)는 새 폴더에서 백업 파일의 무결성을 검증합니다. 복원한 서버에서는 S3 자동 백업이 일시 정지되고 AI 자동 갱신 설정이 해제됩니다. [SQLite 복제본](../../ops/clone-db.mjs)에는 서버 키가 포함되지 않습니다. [설치 및 운영](operations.md)에서 두 방식의 복원 절차를 확인할 수 있습니다.

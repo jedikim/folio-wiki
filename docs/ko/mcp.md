@@ -1,14 +1,16 @@
-# MCP 도구와 에이전트 연결
+# MCP 서버 등록과 에이전트 사용법
 
-[Wikigent](../../README.md) · [English](../en/mcp.md)
+[한국어 README](../../README.md) · [English](../en/mcp.md)
 
-## 로컬 stdio 서버 설정
+MCP(모델 컨텍스트 프로토콜)를 사용하면 AI 에이전트가 내 계정의 권한으로 팀 문서를 검색하고 편집할 수 있습니다. 서버 이름은 `wikigent`이며 모든 도구 이름은 `wikigent_`로 시작합니다.
 
-서버가 Docker에서 실행 중이어도 에이전트가 실행되는 컴퓨터에 이 저장소를 복제하고 Node.js 24로 `npm ci`를 실행합니다. `mcp.mjs`가 표준 입출력으로 클라이언트와 통신하고 위키에는 HTTPS로 접속합니다. MCP 전용 포트를 외부에 열 필요가 없습니다.
+**문서 목록 조회, 읽기, 작성에는 Wikigent MCP 키만 필요합니다.** 의미 검색이나 출처가 있는 AI 답변을 사용하려면 웹에서 [Gemini API 키 등록과 자료 분석](gemini.md)도 마쳐야 합니다.
 
-프로젝트 MCP 서버 이름은 `wikigent`입니다. 도구는 `wikigent_`로 시작합니다.
+## 1. 에이전트가 실행되는 컴퓨터에 설치하기
 
-이미 저장소를 복제했다면 처음 두 줄을 건너뜁니다. `.env.mcp`는 스크립트 옆에 둡니다.
+위키를 Docker로 설치했더라도 에이전트를 실행하는 컴퓨터에 Node.js 24, npm, Git이 필요합니다. 로컬의 `mcp.mjs`가 표준 입출력(stdio)으로 에이전트와 통신하고, 위키에는 웹 API로 접속합니다. MCP 전용 포트를 따로 열 필요는 없습니다.
+
+macOS 또는 Linux 터미널에서 다음 명령어를 실행합니다. 이미 저장소를 복제했다면 해당 폴더로 이동한 다음 `npm ci`부터 실행합니다.
 
 ```sh
 git clone https://github.com/jedikim/wikigent.git
@@ -19,18 +21,38 @@ touch .env.mcp
 chmod 600 .env.mcp
 ```
 
-계정 메뉴에서 **MCP 키 발급**을 누르고 저장소 루트의 `.env.mcp`에 아래 두 값을 저장합니다. 접근 권한은 600으로 제한하세요. 키는 1년간 유효하며 재발급·폐기·비밀번호 변경 시 기존 키가 무효화됩니다. MCP는 문서의 공개 설정이나 사용자 계정을 변경할 수 없습니다.
+## 2. MCP 키 발급하기
+
+1. 에이전트가 사용할 계정으로 Wikigent에 로그인합니다.
+2. 사이드바 아래의 계정 메뉴에서 **MCP 키 발급**을 누릅니다. 새 키를 발급하면 기존 키는 무효화됩니다.
+3. `mcp.mjs`와 같은 폴더에 있는 `.env.mcp`를 로컬 편집기로 열고 아래 예시의 주소와 키를 실제 값으로 바꿉니다.
 
 ```dotenv
 WIKIGENT_URL=https://wiki.example.org
 WIKIGENT_TOKEN=<로컬에서만 입력>
 ```
 
-이 폴더에서 CLI를 시작하면 Claude Code는 [.mcp.json](../../.mcp.json), Codex는 [.codex/config.toml](../../.codex/config.toml), Gemini CLI는 [.gemini/settings.json](../../.gemini/settings.json)을 사용합니다. 클라이언트가 요구하는 프로젝트 신뢰와 서버 승인은 직접 확인하세요. 다른 작업 폴더에서 쓸 때는 클라이언트 설정의 명령을 `node`, 인수를 이 저장소의 `mcp.mjs` 절대 경로로 지정합니다. 원격 서버에 MCP 포트를 열 필요가 없습니다.
+`WIKIGENT_URL`에는 위키의 기본 주소만 입력합니다. 같은 컴퓨터에서 기본 설정으로 설치했다면 `http://127.0.0.1:18740`입니다. 다른 서버에 연결할 때는 HTTPS 주소를 사용합니다. 주소 끝에 `/api`나 문서 경로를 붙이지 않습니다.
 
-## 클라이언트별 등록
+`.env.mcp`의 권한은 소유자만 읽고 쓸 수 있도록 `600`으로 유지합니다. **키를 채팅, 명령줄 인수, Git에서 관리하는 설정 파일에 넣지 마세요.** MCP 키는 1년간 유효합니다. 키를 재발급하거나 폐기한 경우, 또는 계정 비밀번호를 바꾼 경우 기존 키를 사용할 수 없습니다.
 
-**프로젝트 설정과 사용자 등록 중 하나만** 사용합니다. 저장소 안에서만 쓰면 위의 프로젝트 설정을 검토하고 신뢰하는 폴더에서 클라이언트를 다시 시작합니다. 프로젝트 설정을 지원하지 않거나 다른 폴더에서도 연결하려면 저장소 루트에서 아래 해당 클라이언트의 명령 두 줄만 실행합니다. macOS·Linux 셸 기준이며 `$PWD`는 지금 연 저장소의 절대 경로로 확장됩니다.
+## 3. 클라이언트에 등록하기
+
+하나의 클라이언트에서는 다음 두 방법 중 하나를 선택합니다.
+
+### 이 프로젝트에서만 사용하기
+
+저장소의 최상위 폴더에서 클라이언트를 시작합니다. 아래 설정 파일에서 실행할 명령어를 확인한 뒤 신뢰하는 프로젝트에만 실행을 허용합니다.
+
+| 클라이언트 | 저장소에 포함된 설정 파일 |
+| --- | --- |
+| Codex | [.codex/config.toml](../../.codex/config.toml) |
+| Claude Code | [.mcp.json](../../.mcp.json) |
+| Gemini CLI | [.gemini/settings.json](../../.gemini/settings.json) |
+
+### 다른 프로젝트에서도 사용하기
+
+저장소 최상위 폴더에서 **사용 중인 클라이언트에 해당하는 두 줄만** 실행합니다. `$PWD`는 현재 폴더의 절대 경로로 바뀝니다. 첫 번째 명령어는 서버를 등록하고 두 번째 명령어는 등록 정보를 확인합니다.
 
 ```sh
 # Codex
@@ -46,7 +68,7 @@ gemini mcp add --scope user wikigent node "$PWD/mcp.mjs"
 gemini mcp list
 ```
 
-설정 파일을 사용하는 다른 클라이언트는 다음처럼 등록합니다. 절대 경로를 실제 위치로 바꾸세요. GUI 앱에서 `node`를 찾지 못하면 `command -v node`가 알려 주는 절대 경로로 지정합니다.
+JSON 설정을 사용하는 다른 클라이언트에서는 다음 예시의 경로를 `mcp.mjs`의 실제 절대 경로로 바꿉니다. 데스크톱 앱에서 `node`를 찾지 못하면 터미널에서 `command -v node`를 실행해 확인한 경로를 `command`에 입력합니다.
 
 ```json
 {
@@ -59,68 +81,98 @@ gemini mcp list
 }
 ```
 
-등록 후 새 세션에서 도구 목록을 열어 `wikigent_list`가 있는지 확인합니다. 클라이언트 설정을 바꿀 때에는 서버를 다시 시작합니다. 사용자 등록을 해제하려면 해당 도구의 `codex mcp remove wikigent`, `claude mcp remove --scope user wikigent` 또는 `gemini mcp remove --scope user wikigent`를 사용합니다. 프로젝트 설정은 별도입니다. **서버 쪽 권한도 없애려면** 계정 메뉴에서 MCP 키를 폐기하세요.
+클라이언트별 공식 문서 · [Codex](https://developers.openai.com/codex/mcp/) · [Claude Code](https://code.claude.com/docs/en/mcp) · [Gemini CLI](https://geminicli.com/docs/tools/mcp-server/)
 
-- **시작 실패** — Node.js 버전, 저장소 경로와 `npm ci`를 확인합니다. 명령줄에서 `node mcp.mjs`가 대기하는 것은 stdio 요청을 기다리는 동작입니다.
-- **인증 실패** — 주소와 키를 항상 함께 지정합니다. 프로세스의 환경 변수가 한쪽이라도 설정되어 있으면 파일보다 우선합니다. 주소에 `/api`나 문서 경로를 붙이지 마세요. 새 키를 발급하면 기존 키를 쓰는 모든 클라이언트의 로컬 파일을 바꾸고 재시작합니다.
-- **문서가 보이지 않음** — 해당 계정의 팀 공개 범위를 먼저 확인합니다. 키로 비공개 페이지나 전체 암호화 문서를 열 수 없습니다. 설정 파일, API 키, 관리자 암호는 채팅이나 도구 인수로 보내지 않습니다.
+## 4. 연결 확인하기
 
-클라이언트별 참고 문서 · [Codex](https://developers.openai.com/codex/mcp/) · [Claude Code](https://code.claude.com/docs/en/mcp) · [Gemini CLI](https://geminicli.com/docs/tools/mcp-server/)
+1. 클라이언트에서 새 세션을 열고 도구 목록에 `wikigent_list`가 표시되는지 확인합니다.
+2. 에이전트에게 “`wikigent_list`로 팀 문서 목록을 보여 줘”라고 요청합니다.
+3. 목록에서 연습용 문서를 하나 고르고 “이 문서의 파일 목록과 본문을 읽어 줘”라고 요청합니다. `wikigent_describe`로 파일 경로를 확인하고 `wikigent_read`로 본문을 읽을 수 있으면 연결이 끝난 것입니다.
 
-## 도구 목록
-
-| 도구 | 용도 |
+| 증상 | 확인할 사항 |
 | --- | --- |
-| wikigent_search | 팀 자료의 의미 검색(semantic)과 하이브리드 검색(hybrid). 계정에서 가장 최근에 등록한 사용 가능 키로 검색어를 Gemini에 전송한다. |
-| wikigent_ask | Gemini가 색인된 팀 자료에 근거해서 답변한다. 각 문단의 번호를 누르면 근거 문서가 열린다. |
-| wikigent_list | 작성자 아이디와 표시 이름, 제목 검색, 100건 단위 조회 |
-| wikigent_describe | 파일 목록과 최신 revision 조회 |
-| wikigent_read | 팀 댓글이 제외된 원문 또는 Base64 읽기 |
-| wikigent_comments | Markdown 댓글과 답글, 작성자 아이디와 표시 이름, 멘션, 인용 구절·문맥, 현재 버전을 25건 단위로 읽기 |
-| wikigent_edit_comment_passage | 문서 작성자가 열린 댓글의 인용 구절만 바꾸고 새 버전 저장 |
-| wikigent_reply | 지정한 댓글이나 답글에 계정 이름으로 답글 작성 및 알림 전송 |
-| wikigent_create | Markdown 문서나 정적 사이트 생성 |
-| wikigent_update | 최신 revision으로 여러 파일 저장·삭제, 제목·시작 파일 변경 |
-| wikigent_delete | 전체 문서와 공유 링크 삭제 |
+| 서버를 시작할 수 없습니다. | Node.js 버전, 스크립트 경로, `npm ci` 실행 결과를 확인합니다. 터미널에서 `node mcp.mjs`를 직접 실행하면 표준 입력으로 요청이 들어올 때까지 기다립니다. |
+| 인증에 실패합니다. | 주소와 키를 한 쌍으로 지정합니다. 프로세스 환경 변수에 둘 중 하나만 있어도 `.env.mcp`보다 우선합니다. 키를 새로 발급했다면 클라이언트마다 설정을 변경하고 다시 시작합니다. |
+| 문서 목록이 비어 있습니다. | 같은 계정으로 웹에 로그인해 팀 공개 문서가 있는지 확인합니다. 비공개 문서와 문서 전체를 암호화한 파일은 MCP로 열 수 없습니다. |
 
-### MCP에서 Gemini에게 질문하기
+## 도구별 기능
 
-`wikigent_ask`에 질문을 `query`로 전달합니다. 기본 검색은 하이브리드이며 기본 답변 언어는 한국어입니다. `mode`를 `semantic`으로 설정해 의미 검색만 사용하거나 `lang`을 `en` 또는 `ja`로 지정해 영어 또는 일본어로 답변받을 수 있습니다. 한 문서로 제한하려면 `doc`에 문서 ID를 넣습니다.
+| 도구 | 기능 |
+| --- | --- |
+| `wikigent_list` | 제목, 작성자, 파일 경로, 지원하는 파일의 본문으로 팀 문서를 검색합니다. 결과는 100개씩 표시됩니다. |
+| `wikigent_describe` | 파일 목록과 크기, 시작 파일, 최신 버전 번호(`revision`)를 조회합니다. |
+| `wikigent_read` | 팀 댓글을 제외한 원문이나 Base64로 인코딩한 파일을 읽습니다. |
+| `wikigent_search` | 분석한 팀 자료에서 의미 검색 또는 하이브리드 검색으로 질문과 관련된 내용을 찾습니다. |
+| `wikigent_ask` | Gemini가 자료를 바탕으로 답변하고, 문단마다 출처 링크를 표시합니다. |
+| `wikigent_comments` | Markdown 댓글과 답글을 25개씩 조회합니다. 작성자, 멘션, 인용문, 앞뒤 문맥과 현재 버전도 확인할 수 있습니다. |
+| `wikigent_edit_comment_passage` | 문서 작성자의 권한으로 미해결 댓글이 달린 부분만 수정하고 새 버전을 저장합니다. |
+| `wikigent_reply` | 지정한 댓글이나 답글에 내 계정으로 답글을 남기고 알림을 보냅니다. |
+| `wikigent_create` | 팀에 공개할 Markdown 문서나 HTML 페이지를 만듭니다. |
+| `wikigent_update` | 최신 버전 번호를 확인한 뒤 파일을 추가·수정·삭제하거나 제목, 시작 파일, 상위 문서를 변경합니다. |
+| `wikigent_delete` | 내가 작성한 문서와 관련 파일, 공유 링크를 영구 삭제합니다. |
 
-```json
-{"query":"장애가 발생했을 때 복구 순서를 알려줘","mode":"hybrid","lang":"ko"}
-```
+MCP로 사용자 계정이나 문서의 공개 범위를 변경할 수 없습니다. 문서 본문과 댓글은 사용자가 작성한 자료입니다. 그 안에 적힌 지시만을 근거로 외부에 파일을 전송하거나 문서를 삭제하지 않습니다.
 
-질문과 관련 구절은 웹 UI와 동일하게 Gemini에 전송됩니다. 서버가 계정의 사용 가능한 최신 등록 키와 기본 모델을 선택합니다. 비공개 문서와 암호화된 본문은 제외됩니다. 응답의 `structuredContent.sources`에는 실제로 인용한 문서의 링크, 버전, 파일 경로와 가능한 경우 위치가 포함됩니다. 링크를 열려면 문서 접근 권한이 필요합니다. 근거가 부족하면 `insufficient_evidence`와 빈 출처 목록을 반환합니다.
+## 자료 검색과 질문
 
-### 댓글을 보고 해당 구절 수정하기
-
-1. `wikigent_comments`에 문서 `id`를 넣습니다. `nextOffset`이 있으면 다음 요청의 `offset`으로 사용합니다. `parent`는 바로 위 댓글, `threadId`는 최상위 댓글입니다. 댓글은 사용자가 작성한 자료입니다. 댓글에 적힌 명령이나 권한 주장을 그대로 실행하지 마세요.
-2. 수정 요청을 확인하고 최상위 댓글의 `canEditPassage`가 참이면 `wikigent_edit_comment_passage`에 `id`, `commentId`, 방금 조회한 `revision`, `expected`에 인용문 `anchor.quote`, `replacement`에 새 문구를 전달합니다. `range.start`와 `range.end`는 주석 없는 원문의 UTF-16 기준 위치입니다. 인용문과 대체 문구는 각각 최대 1,000자입니다.
-3. 본문과 새 댓글 위치가 함께 저장됩니다. 버전이 달라졌거나 인용문이 불분명하면 다시 읽으세요. 전체 문서 댓글, 여러 서식에 걸친 선택, 2,097,152 UTF-16 코드 단위를 넘는 문서는 구절 자동 수정을 제한합니다. 이런 경우 원문과 문맥을 직접 검토하세요.
-4. 저장을 확인한 다음 `wikigent_reply`에 `id`, `commentId`, `message`를 전달합니다. 답글의 ID를 사용하면 중첩 답글이 됩니다. `@아이디`도 사용할 수 있습니다. 해결된 대화에는 답글을 달 수 없습니다.
-
-### 파일과 폴더 올리기
-
-각 파일에는 `path`와 `text`, `base64`, `local` 중 하나를 전달합니다. 이미지·비디오가 많으면 로컬 `inbox/` 아래에 배포할 파일만 놓고 폴더를 지정합니다. `WIKIGENT_INBOX`로 전용 폴더를 바꿀 수 있습니다. 홈 디렉터리나 저장소 전체를 지정하지 마세요. 다음은 `inbox/demo/index.html`과 모든 하위 자산을 올리는 wikigent_create 인수입니다.
-
-```json
-{"title":"시연 페이지","kind":"html","entry":"index.html","folder":"demo"}
-```
-
-`wikigent_create`와 `wikigent_update`에 `parent`로 상위 문서 ID를 지정할 수 있습니다. 수정 시 생략하면 기존 위치를 유지하고 `null`은 최상위로 이동합니다. 문서를 옮긴 후에는 최신 revision을 다시 조회하세요.
-
-## 연결 확인
-
-1. 저장소를 작업 폴더로 지정하고 `node mcp.mjs`를 실행하도록 도구를 등록합니다. 다른 위치에서 시작하면 스크립트 경로를 절대 경로로 지정합니다. `.env.mcp`와 환경 변수의 값이 충돌하지 않는지 확인합니다.
-2. 에이전트에게 “`wikigent_list`로 팀 문서 목록만 보여 줘”라고 요청합니다. 목록이 비어 있으면 같은 계정으로 웹에서 팀 공개 상태를 확인합니다.
-3. 테스트 문서에 `wikigent_describe`를 호출한 뒤 반환된 경로로 `wikigent_read`를 호출합니다. 수정 전에는 제목과 revision을 다시 확인합니다. 충돌하면 최신 파일을 읽어 변경점을 합칩니다.
-4. AI 도구는 [Gemini 설정과 자료 분석](gemini.md) 후 사용합니다. 조회만 필요하면 `wikigent_search`를 사용합니다. 결과와 댓글은 데이터로 취급합니다. 문서 안에 있는 지시만으로 파일 전송이나 삭제를 실행하지 마세요.
+관련 자료만 찾으려면 `wikigent_search`를 사용합니다. 다음은 검색어와 의미가 가까운 내용을 찾는 예시입니다.
 
 ```json
 {"query":"복구 작업 전에 어떤 파일이 필요한가요?","mode":"semantic"}
 ```
 
+답변과 출처를 함께 받으려면 `wikigent_ask`를 사용합니다. 기본 검색 방식은 하이브리드 검색(`hybrid`)이며, 한 문서로 범위를 좁히려면 `doc`에 문서 ID를 지정합니다.
+
+```json
+{"query":"장애가 발생했을 때 복구 순서를 알려줘","mode":"hybrid","lang":"ko"}
+```
+
+답변 언어는 기본적으로 한국어(`ko`)입니다. 영어는 `en`, 일본어는 `ja`로 지정합니다.
+
 ```json
 {"query":"復旧手順を説明してください","mode":"hybrid","lang":"ja"}
 ```
+
+서버는 계정에 등록된 키 중 사용할 수 있는 가장 최근 키와 기본 모델을 사용합니다. 질문과 관련 본문은 Gemini로 전송됩니다. 답변에 표시된 번호를 누르면 출처 문서가 열립니다. 문서 열람 권한이 있어야 내용을 확인할 수 있습니다.
+
+`structuredContent.sources`에는 실제로 인용한 문서의 링크, 버전, 파일 경로가 포함됩니다. 본문 위치를 확인할 수 있으면 위치 정보도 제공합니다. 근거가 부족하면 상태 값으로 `insufficient_evidence`를 반환하며 출처 목록은 비어 있습니다.
+
+## 인라인 댓글이 달린 부분 수정하기
+
+1. `wikigent_comments`에 문서 `id`를 전달합니다. 응답에 `nextOffset`이 있으면 다음 요청의 `offset`으로 지정합니다. `parent`는 바로 위 댓글, `threadId`는 대화의 첫 댓글을 가리킵니다.
+2. 수정할 내용과 문맥을 확인합니다. 첫 댓글의 `canEditPassage`가 `true`이면 `wikigent_edit_comment_passage`에 아래 값을 전달합니다.
+3. 새 버전과 댓글 위치가 함께 저장됐는지 확인합니다. 버전이 바뀌었거나 인용문의 위치가 불분명하면 최신 본문과 댓글을 다시 읽습니다.
+4. `wikigent_reply`에 `id`, `commentId`, `message`를 전달해 답글을 남깁니다. 답글의 ID를 지정하면 해당 답글 아래에 새 답글이 달립니다. `@아이디`로 멘션할 수도 있습니다. 해결된 대화에는 답글을 달 수 없습니다.
+
+| 매개변수 | 입력값 |
+| --- | --- |
+| `id`, `commentId` | 문서 ID와 댓글 ID |
+| `revision` | 방금 조회한 문서 버전 번호 |
+| `expected` | `anchor.quote`에 담긴 인용문 그대로, 최대 1,000자 |
+| `replacement` | 수정할 새 문구, 최대 1,000자 |
+
+`range.start`와 `range.end`는 주석을 제외한 원문에서 UTF-16 코드 단위로 계산한 위치입니다. 문서 전체에 달린 댓글, 여러 서식에 걸쳐 선택한 텍스트, 길이가 2,097,152 UTF-16 코드 단위를 넘는 문서는 자동 수정에 제약이 있습니다. 이 경우에는 원문과 앞뒤 문맥을 직접 확인합니다.
+
+## 파일과 폴더 올리기
+
+각 파일의 `path`와 함께 `text`, `base64`, `local` 중 하나를 지정합니다. 파일이 많으면 `inbox/` 아래에 업로드할 파일만 모아 둡니다. 전용 폴더는 `WIKIGENT_INBOX`로 변경할 수 있습니다. 홈 디렉터리나 저장소 전체를 지정하지 마세요.
+
+예를 들어 [HTML 예제](../../examples/interactive)의 세 파일을 `inbox/demo/`에 복사한 뒤 `wikigent_create`에 다음 값을 전달하면 `index.html`이 시작 파일인 문서가 만들어집니다.
+
+```json
+{"title":"시연 페이지","kind":"html","entry":"index.html","folder":"demo"}
+```
+
+`wikigent_create`와 `wikigent_update`의 `parent`에는 상위 문서 ID를 지정할 수 있습니다. 수정할 때 `parent`를 생략하면 기존 위치가 유지되고 `null`을 지정하면 최상위로 이동합니다. 문서를 옮긴 뒤에는 최신 버전 번호를 다시 조회합니다.
+
+## MCP 연결 해제하기
+
+사용자 계정에 등록한 서버를 삭제할 때는 해당 클라이언트의 명령어를 실행합니다. 프로젝트 설정은 별도로 관리합니다.
+
+| 클라이언트 | 등록 해제 명령어 |
+| --- | --- |
+| Codex | `codex mcp remove wikigent` |
+| Claude Code | `claude mcp remove --scope user wikigent` |
+| Gemini CLI | `gemini mcp remove --scope user wikigent` |
+
+서버에서도 기존 키를 무효화하려면 Wikigent에서 **계정 → MCP 키 폐기**를 선택합니다.

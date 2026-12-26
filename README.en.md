@@ -1,8 +1,10 @@
 # <img src="public/favicon.svg" width="38" alt=""> Wikigent · Wiki for Agent
 
+[**한국어 README**](README.md) · **English** · [日本語](docs/ja/README.md)
+
 **A self-hosted wiki where people work in a browser and AI agents use MCP to read and edit the same pages.** Leave a question on a sentence. An agent can find relevant sources, suggest or apply a change within your permissions, and reply in the thread.
 
-[한국어](README.md) · **English** · [日本語](docs/ja/README.md)
+[Quick start](#quick-start) · [Detailed guides](#detailed-guides) · [Gemini setup](docs/en/gemini.md) · [MCP registration](docs/en/mcp.md)
 
 ## Features
 
@@ -16,13 +18,13 @@
   - **Diagrams and code** — draw.io, styled Mermaid diagrams, Excalidraw boards, syntax-highlighted code blocks and KaTeX math.
   - **Media and files** — images, video, embedded YouTube, Vimeo, Loom, SoundCloud and Spotify players, a built-in PDF viewer on click and attachment cards for Word, PowerPoint, Excel and other files.
   - **Links and dates** — type `[[` for page links, add external URLs, schedule a date and time or insert a status.
-- **HTML and JavaScript** — edit with Jodit or in source mode. Agents can generate interactive DHTML such as filterable tables and charts. Encrypted HTML blocks script execution.
+- **HTML and JavaScript** — edit with Jodit or in source mode. Agents can generate interactive HTML pages such as filterable tables and charts. Encrypted HTML blocks script execution.
 - **Live whiteboards** — account-based access, concurrent drawing, autosave, reconnect and Markdown embeds.
 - **Knowledge management** — collapsible trees, favorites, current page, all files and tag search, Markdown versions, inline discussion, mentions and notifications.
 - **S3 backup and recovery** — schedule encrypted full snapshots of the database and server key store with download verification. A separate SQLite clone is also available.
 - **한국어, English and 日本語** — switch at sign-in or in the sidebar. The default is Korean. Changing languages leaves your documents untouched.
 
-## Install on your computer
+## Quick start
 
 You need macOS or Linux and Docker. No Gemini key is required to start.
 
@@ -53,7 +55,7 @@ Next time, start Docker and open the same address. If you stopped the container 
 
 For remote access, Portainer, alternative installs and recovery, see [Operations](docs/en/operations.md). To add AI tools, follow [Gemini](docs/en/gemini.md) and [register MCP](docs/en/mcp.md).
 
-## Manuals
+## Detailed guides
 
 | Task | English | 한국어 |
 | --- | --- | --- |
