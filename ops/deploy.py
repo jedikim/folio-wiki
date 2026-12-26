@@ -1,24 +1,26 @@
 """Deploy a previously built image. Never send the plaintext bootstrap password to Portainer."""
 
 import re, os, sys, secrets, subprocess
-from portainer import api, eid, host, pathlib, docker
+from portainer import api, eid, host, pathlib, docker, json
+
+legacy = json.loads((pathlib.Path(__file__).resolve().parents[1] / "compat.json").read_text())["previousName"].lower()
 
 tag = sys.argv[1]
 assert re.fullmatch("[A-Za-z0-9_.-]+", tag)
 name = "wikigent"
-port = int(os.getenv("WIKIGENT_PORT", os.getenv("WIKICREW_PORT", "18740")))
+port = int(os.getenv("WIKIGENT_PORT", os.getenv(legacy.upper()+"_PORT", "18740")))
 # New installations use Wikigent. Keep an existing stack's volume namespace.
 stacks = {s["Name"]:s for s in api("stacks") if s["EndpointId"] == eid}
-stack = stacks.get(name) or stacks.get("wikicrew")
+stack = stacks.get(name) or stacks.get(legacy)
 assert any(
     f"{name}:{tag}" in (i["RepoTags"] or []) for i in api(docker + "images/json")
 )
 if stack:
     old = api(f"stacks/{stack['Id']}/file")["StackFileContent"]
-    old = old.replace("# managed by wikicrew", "# managed by wikigent")
-    old = old.replace("WIKICREW_S3_HTTP_ORIGIN:", "WIKIGENT_S3_HTTP_ORIGIN:")
+    old = old.replace(f"# managed by {legacy}", "# managed by wikigent")
+    old = old.replace(legacy.upper()+"_S3_HTTP_ORIGIN:", "WIKIGENT_S3_HTTP_ORIGIN:")
     assert "# managed by wikigent" in old
-    compose = re.sub(r"image: (?:wikigent|wikicrew):[\w.-]+", f"image: {name}:{tag}", old)
+    compose = re.sub(rf"image: (?:wikigent|{legacy}):[\w.-]+", f"image: {name}:{tag}", old)
     assert compose != old
     result = api(
         f"stacks/{stack['Id']}?endpointId={eid}",

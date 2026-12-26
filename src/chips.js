@@ -1,3 +1,4 @@
+import { compatible } from '../compat.mjs'
 import { btn, el, modal, close, refresh } from './ui'
 import { lang, t } from './i18n'
 const pad = (n) => String(n).padStart(2, '0')
@@ -165,12 +166,12 @@ export function pickStatus(put) {
 }
 export function inlineChip(node, view, getPos) {
   const src = node.attrs.src || ''
-  const date = /^#(?:wikigent|wikicrew)-date-(\d{4}-\d\d-\d\d(?:T\d\d:\d\d)?)$/.exec(
-    src,
-  )?.[1]
-  const status = /^#(?:wikigent|wikicrew)-status-(todo|doing|review|done|hold)$/.exec(
-    src,
-  )?.[1]
+  const date = compatible(
+    /^#wikigent-date-(\d{4}-\d\d-\d\d(?:T\d\d:\d\d)?)$/,
+  ).exec(src)?.[1]
+  const status = compatible(
+    /^#wikigent-status-(todo|doing|review|done|hold)$/,
+  ).exec(src)?.[1]
   if (!date && !status) return
   function edit(attrs) {
     const pos = getPos()

@@ -1,9 +1,10 @@
+import { compatible, v1 } from './compat.mjs'
 import { anchorOffset, occurrence } from './anchors.mjs'
 import { fromMarkdown } from 'mdast-util-from-markdown'
 
 // Only the web review API serves the internal Markdown representation.
 // A single HTML comment holds the entire conversation as a tree.
-const markers = ['wikigent', 'wikicrew', 'folio'].map(
+const markers = ['wikigent', v1, 'folio'].map(
   (brand) => '<!-- [CC] {"' + brand + '":1,',
 )
 export function stripPrivate(bytes, check) {
@@ -11,7 +12,9 @@ export function stripPrivate(bytes, check) {
   const text = bytes
     .toString('utf8')
     .replace(
-      /<!-- \[CC\] \{"(?:wikigent|wikicrew|folio)":1,[^<>\r\n]*?\} \[\/CC\] -->/g,
+      compatible(
+        /<!-- \[CC\] \{"(?:wikigent|folio)":1,[^<>\r\n]*?\} \[\/CC\] -->/g,
+      ),
       '',
     )
   check(

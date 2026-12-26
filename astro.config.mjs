@@ -27,14 +27,14 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'Wikigent',
-      favicon: '/favicon.svg',
+      favicon: '/favicon.svg?v=wikigent',
       head: [
         {
           tag: 'link',
           attrs: {
             rel: 'apple-touch-icon',
             sizes: '180x180',
-            href: '/apple-touch-icon.png',
+            href: '/apple-touch-icon.png?v=wikigent',
           },
         },
         {
@@ -43,7 +43,7 @@ export default defineConfig({
             rel: 'icon',
             type: 'image/png',
             sizes: '32x32',
-            href: '/favicon-32.png',
+            href: '/favicon-32.png?v=wikigent',
           },
         },
         { tag: 'meta', attrs: { name: 'theme-color', content: '#00685e' } },

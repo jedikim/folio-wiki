@@ -1,3 +1,4 @@
+import { v1 } from '../compat.mjs'
 import { fromMarkdown } from 'mdast-util-from-markdown'
 import { isInTable } from '@milkdown/kit/prose/tables'
 import { closeHistory } from '@milkdown/kit/prose/history'
@@ -7,7 +8,7 @@ import { $, btn, el, refresh, toast } from './ui'
 
 export const blockLanguage = 'wikigent-encrypted'
 export const isLocked = (language) =>
-  language === blockLanguage || language === 'wikicrew-encrypted'
+  language === blockLanguage || language === v1 + '-encrypted'
 
 // Never mount decrypted content in the editor, its undo buffer, or the
 // review/annotation root. Only render inert text, even for remote images.

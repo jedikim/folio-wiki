@@ -1,3 +1,4 @@
+import { v1 } from '../compat.mjs'
 import { Plugin, PluginKey } from '@milkdown/kit/prose/state'
 import { Decoration, DecorationSet } from '@milkdown/kit/prose/view'
 import { $prose } from '@milkdown/kit/utils'
@@ -67,7 +68,7 @@ export const syntax = $prose(
                 'math',
                 'whiteboard',
                 'wikigent-encrypted',
-                'wikicrew-encrypted',
+                v1 + '-encrypted',
                 'text',
                 'plaintext',
                 'txt',

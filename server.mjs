@@ -1,3 +1,4 @@
+import { v1 } from './compat.mjs'
 import {
   fold,
   parseTags,
@@ -38,7 +39,7 @@ import { z } from 'zod'
 const root = process.env.DATA_DIR || 'data'
 mkdirSync(root, { recursive: true, mode: 0o700 })
 // Open an existing library in place, including its WAL and SHM sidecars.
-const legacy = resolve(root, 'wikicrew.sqlite')
+const legacy = resolve(root, v1 + '.sqlite')
 const primary = resolve(root, 'wikigent.sqlite')
 if (existsSync(primary) && existsSync(legacy))
   throw Error('Two library databases found. Mount only one library in DATA_DIR.')

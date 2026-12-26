@@ -1,3 +1,4 @@
+import { oldEnv } from './compat.mjs'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
@@ -17,10 +18,14 @@ const env = existsSync(config) ? parseEnv(readFileSync(config, 'utf8')) : {}
 // Keep each URL paired with the token from the same configuration.
 function credentials(source) {
   if (source.WIKIGENT_URL || source.WIKIGENT_TOKEN) return source
-  if (source.WIKICREW_URL || source.WIKICREW_TOKEN)
-    return { WIKIGENT_URL: source.WIKICREW_URL, WIKIGENT_TOKEN: source.WIKICREW_TOKEN }
+  if (oldEnv(source, 'URL') || oldEnv(source, 'TOKEN'))
+    return {
+      WIKIGENT_URL: oldEnv(source, 'URL'),
+      WIKIGENT_TOKEN: oldEnv(source, 'TOKEN'),
+    }
 }
-const { WIKIGENT_URL, WIKIGENT_TOKEN } = credentials(process.env) ?? credentials(env) ?? {}
+const { WIKIGENT_URL, WIKIGENT_TOKEN } =
+  credentials(process.env) ?? credentials(env) ?? {}
 if (!WIKIGENT_URL || !WIKIGENT_TOKEN)
   throw Error(
     'Set WIKIGENT_URL and WIKIGENT_TOKEN together in .env.mcp or the environment.',
@@ -28,11 +33,15 @@ if (!WIKIGENT_URL || !WIKIGENT_TOKEN)
 const origin = new URL(WIKIGENT_URL).origin
 const root =
   process.env.WIKIGENT_INBOX ||
-  process.env.WIKICREW_INBOX ||
+  oldEnv(process.env, 'INBOX') ||
   env.WIKIGENT_INBOX ||
-  env.WIKICREW_INBOX ||
+  oldEnv(env, 'INBOX') ||
   fileURLToPath(new URL('inbox/', import.meta.url))
-const server = new McpServer({ name: 'wikigent', title: 'Wikigent', version: '0.12.0' })
+const server = new McpServer({
+  name: 'wikigent',
+  title: 'Wikigent',
+  version: '0.12.0',
+})
 const id = z.string().uuid()
 const revision = z.number().int().positive()
 const path = z.string().min(1)

@@ -5,6 +5,8 @@
 !server.mjs
 !Dockerfile
 !site.mjs
+!compat.json
+!compat.mjs
 !boards.mjs
 !review.mjs
 !cc.mjs

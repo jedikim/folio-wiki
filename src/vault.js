@@ -1,3 +1,4 @@
+import { v1Name } from '../compat.mjs'
 import { t } from './i18n'
 import { $, el, btn, icon, refresh } from './ui'
 
@@ -50,7 +51,7 @@ const params = (id, role, iv) => ({
   iv,
   tagLength: 128,
   // Stable v1 associated data. A rename must not invalidate existing ciphertext.
-  additionalData: utf8.encode('WikiCrew/1/' + id + '/' + role),
+  additionalData: utf8.encode(v1Name + '/1/' + id + '/' + role),
 })
 async function seal({ id, key }, role, data) {
   const iv = random(12)

@@ -15,6 +15,8 @@ with tarfile.open(fileobj=archive, mode="w:gz") as tar:
         "cc.mjs",
         "anchors.mjs",
         "site.mjs",
+        "compat.mjs",
+        "compat.json",
         "ops/clone-db.mjs",
         "dist",
     ]:
