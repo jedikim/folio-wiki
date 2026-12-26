@@ -27,7 +27,7 @@ test('desktop owner to mobile reader with one shared document password and owner
     }
   }
   const submit = async (p) => {
-    await p.fill('.vault-pad input', 'Wiki Crew!')
+    await p.fill('.vault-pad input', 'Wikigent!!')
     const press = (s) => (p === owner ? p.click(s) : p.tap(s))
     for (const n of '0194') await press('.vault-pad [data-digit="' + n + '"]')
     await press('.vault-pad .primary')
