@@ -471,7 +471,7 @@ main,
 #app #tools small {
   padding: 0 9px;
 }
-#app .wikicrew-md {
+#app .wikigent-md {
   outline: none;
   min-height: 45vh;
   overflow-wrap: anywhere;
@@ -482,7 +482,7 @@ main,
 /* Own the vertical spacing here. The Starlight prose rules otherwise add
    margins to cell paragraphs, task bodies and nested list wrappers. */
 #app
-  .wikicrew-md
+  .wikigent-md
   > :where(
     p,
     h1,
@@ -500,39 +500,39 @@ main,
   ) {
   margin-block: 1em;
 }
-#app .wikicrew-md > :first-child {
+#app .wikigent-md > :first-child {
   margin-top: 0;
 }
-#app .wikicrew-md :is(ul, ol) {
+#app .wikigent-md :is(ul, ol) {
   padding-inline-start: 1.4em;
 }
-#app .wikicrew-md li + li,
-#app .wikicrew-md li :is(ul, ol),
-#app .wikicrew-md :is(blockquote, li, td, th) p + p {
+#app .wikigent-md li + li,
+#app .wikigent-md li :is(ul, ol),
+#app .wikigent-md :is(blockquote, li, td, th) p + p {
   margin-top: 0.25em;
 }
-#app .wikicrew-md :is(p, li, td, th) {
+#app .wikigent-md :is(p, li, td, th) {
   scroll-margin-top: 220px;
 }
-#app .wikicrew-md blockquote {
+#app .wikigent-md blockquote {
   padding: 0.3em 1em;
   border-inline-start: 3px solid #96c6b2;
   color: #485e56;
 }
-#app .wikicrew-md :is(img, video) {
+#app .wikigent-md :is(img, video) {
   max-height: 75vh;
   max-width: 100%;
   display: block;
   border-radius: 8px;
 }
-#app .wikicrew-md .table-wrapper {
+#app .wikigent-md .table-wrapper {
   max-width: 100%;
   overflow-x: auto;
   overscroll-behavior-inline: contain;
   border: 1px solid #d5dfda;
   border-radius: 8px;
 }
-#app .wikicrew-md table {
+#app .wikigent-md table {
   width: 100%;
   display: table;
   table-layout: auto;
@@ -543,7 +543,7 @@ main,
   line-height: 1.55;
   color: var(--ink);
 }
-#app .wikicrew-md :is(td, th) {
+#app .wikigent-md :is(td, th) {
   min-width: 106px;
   padding: 9px 12px;
   border: none;
@@ -555,25 +555,25 @@ main,
   overflow-wrap: anywhere;
   white-space: normal;
 }
-#app .wikicrew-md tr:last-child > :is(td, th) {
+#app .wikigent-md tr:last-child > :is(td, th) {
   border-bottom: none;
 }
-#app .wikicrew-md tr > :last-child {
+#app .wikigent-md tr > :last-child {
   border-inline-end: none;
 }
-#app .wikicrew-md :is(th, td) > p {
+#app .wikigent-md :is(th, td) > p {
   margin: 0;
   min-height: 1.55em;
   white-space: pre-wrap;
 }
-#app .wikicrew-md th {
+#app .wikigent-md th {
   background: #f1f6f3;
   font-weight: 650;
 }
-#app .wikicrew-md :is(th, td).current-cell {
+#app .wikigent-md :is(th, td).current-cell {
   box-shadow: inset 0 0 0 2px #0d9068;
 }
-#app .wikicrew-md :is(th, td).selectedCell {
+#app .wikigent-md :is(th, td).selectedCell {
   background: #dcf2e8;
 }
 #app pre {
@@ -912,28 +912,28 @@ body.drag-files iframe {
 #app #surface {
   position: relative;
 }
-#app .wikicrew-md ul:has(> li[data-checked]) {
+#app .wikigent-md ul:has(> li[data-checked]) {
   padding-inline-start: 0;
 }
-#app .wikicrew-md ul:has(> li[data-checked]) > li:not([data-checked]) {
+#app .wikigent-md ul:has(> li[data-checked]) > li:not([data-checked]) {
   margin-inline-start: 1.65em;
   list-style: disc;
 }
-#app .wikicrew-md li[data-checked] {
+#app .wikigent-md li[data-checked] {
   display: flex;
   gap: 7px;
   align-items: flex-start;
   padding: 0;
 }
-#app .wikicrew-md li[data-checked] > div {
+#app .wikigent-md li[data-checked] > div {
   flex: 1;
   margin: 0;
   min-width: 0;
 }
-#app .wikicrew-md li[data-checked] > div > p:first-child {
+#app .wikigent-md li[data-checked] > div > p:first-child {
   margin: 0;
 }
-#app .wikicrew-md li[data-checked] > label {
+#app .wikigent-md li[data-checked] > label {
   display: flex;
   flex: 0 0 24px;
   align-items: center;
@@ -944,7 +944,7 @@ body.drag-files iframe {
   margin: 0;
   cursor: pointer;
 }
-#app .wikicrew-md input[type='checkbox'] {
+#app .wikigent-md input[type='checkbox'] {
   width: 18px;
   height: 18px;
   padding: 0;
@@ -952,11 +952,11 @@ body.drag-files iframe {
   cursor: inherit;
   accent-color: var(--green);
 }
-#app .wikicrew-md[contenteditable='false'] li[data-checked] > label {
+#app .wikigent-md[contenteditable='false'] li[data-checked] > label {
   cursor: default;
   pointer-events: none;
 }
-#app .wikicrew-md li[data-checked='true'] > div > p {
+#app .wikigent-md li[data-checked='true'] > div > p {
   color: var(--muted);
   text-decoration: line-through;
 }
@@ -989,7 +989,7 @@ body.drag-files iframe {
   #app #titlebar {
     padding-inline: 5px;
   }
-  #app .wikicrew-md {
+  #app .wikigent-md {
     padding-left: 5px;
   }
 }
@@ -1039,11 +1039,11 @@ body.drag-files iframe {
   cursor: grab;
 }
 @media (min-width: 721px) {
-  #app .wikicrew-md[contenteditable='true'] {
+  #app .wikigent-md[contenteditable='true'] {
     padding-left: 28px;
   }
 }
-#app .wikicrew-md .milkdown-table-block {
+#app .wikigent-md .milkdown-table-block {
   position: relative;
 }
 #app .milkdown-table-block > div:not(#tableTools) {
@@ -1061,16 +1061,16 @@ body.drag-files iframe {
 }
 /* Milkdown draws the caret before the document's positioned blocks.
    Keep it above their backgrounds and below selection and editing tools. */
-#app .wikicrew-md.ProseMirror-focused .prosemirror-virtual-cursor {
+#app .wikigent-md.ProseMirror-focused .prosemirror-virtual-cursor {
   z-index: 2;
   --prosemirror-virtual-cursor-color: #006b50;
 }
-#app .wikicrew-md[contenteditable='true'] .block pre {
+#app .wikigent-md[contenteditable='true'] .block pre {
   cursor: text;
   scroll-margin-top: 172px;
 }
-#app .wikicrew-md .block pre,
-#app .wikicrew-md .block pre code {
+#app .wikigent-md .block pre,
+#app .wikigent-md .block pre code {
   max-height: none;
   overflow: visible;
   white-space: pre-wrap;
@@ -1094,34 +1094,34 @@ body.drag-files iframe {
   background: var(--mint);
   color: var(--green);
 }
-#app .wikicrew-md .block pre code {
+#app .wikigent-md .block pre code {
   padding: 0;
   background: none;
   font-size: inherit;
 }
-#app .wikicrew-md .embed-preview {
+#app .wikigent-md .embed-preview {
   max-width: 100%;
   user-select: none;
 }
-#app .wikicrew-md .embed-preview iframe {
+#app .wikigent-md .embed-preview iframe {
   max-height: none;
   pointer-events: none;
 }
-#app .wikicrew-md .embed-preview .katex-display {
+#app .wikigent-md .embed-preview .katex-display {
   overflow-x: auto;
   padding: 0.5em 0;
 }
-#app .wikicrew-md .block,
-#app .wikicrew-md .media-block {
+#app .wikigent-md .block,
+#app .wikigent-md .media-block {
   max-width: 100%;
   position: relative;
 }
 /* Inline media must share a line with the editor's zero-width boundary nodes. */
-#app .wikicrew-md .media-block {
+#app .wikigent-md .media-block {
   display: inline-block;
   vertical-align: top;
 }
-#app .wikicrew-md .media-block .caption {
+#app .wikigent-md .media-block .caption {
   display: block;
   color: var(--muted);
   font-size: 14px;
@@ -1129,7 +1129,7 @@ body.drag-files iframe {
   padding: 5px 0;
 }
 #app #tableTools,
-#app .wikicrew-md .object-tools {
+#app .wikigent-md .object-tools {
   position: fixed;
   z-index: 10;
   box-sizing: border-box;
@@ -1144,7 +1144,7 @@ body.drag-files iframe {
     0 1px 3px #12352d0c;
   white-space: nowrap;
 }
-#app .wikicrew-md .object-tools {
+#app .wikigent-md .object-tools {
   display: flex;
   align-items: center;
   gap: 2px;
@@ -1153,16 +1153,16 @@ body.drag-files iframe {
   color: var(--muted);
   font: 500 13px/1.45 system-ui;
 }
-#app .wikicrew-md .object-tools button {
+#app .wikigent-md .object-tools button {
   flex: none;
 }
 #app
-  .wikicrew-md
+  .wikigent-md
   :is(.block, .media-block, .board-embed)[tabindex]:focus-visible {
   outline: 2px solid #52b697;
   outline-offset: 2px;
 }
-#app .wikicrew-md .object-tools b {
+#app .wikigent-md .object-tools b {
   color: var(--ink);
   padding-inline: 4px;
   margin-right: auto;
@@ -1170,29 +1170,29 @@ body.drag-files iframe {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#app .wikicrew-md .object-tools button {
+#app .wikigent-md .object-tools button {
   padding: 4px 7px;
   min-height: 32px;
   font-size: 13px;
   gap: 4px;
 }
-#app .wikicrew-md .object-tools button:hover {
+#app .wikigent-md .object-tools button:hover {
   color: var(--green);
   background: var(--mint);
 }
-#app .wikicrew-md .object-tools .danger:hover {
+#app .wikigent-md .object-tools .danger:hover {
   color: #922f26;
   background: #ffe8e7;
 }
-#app .wikicrew-md .media-block + .media-block {
+#app .wikigent-md .media-block + .media-block {
   margin-top: 1em;
 }
-#app .wikicrew-md img.ProseMirror-separator {
+#app .wikigent-md img.ProseMirror-separator {
   display: inline;
   max-height: 0;
 }
 
-#app .milkdown .milkdown-slash-menu li svg.wikicrew-icon {
+#app .milkdown .milkdown-slash-menu li svg.wikigent-icon {
   fill: none;
 }
 #app
@@ -1234,10 +1234,10 @@ body.drag-files iframe {
   margin-left: auto;
   color: var(--muted);
 }
-#app .wikicrew-md .embed-preview iframe {
+#app .wikigent-md .embed-preview iframe {
   margin-inline: auto;
 }
-#app .wikicrew-md .embed-preview[role='button'] {
+#app .wikigent-md .embed-preview[role='button'] {
   cursor: zoom-in;
 }
 #app .diagram-viewer iframe {
@@ -1402,7 +1402,7 @@ body.drag-files iframe {
   flex: 1;
   min-height: 0;
 }
-#app .wikicrew-md .board-embed {
+#app .wikigent-md .board-embed {
   border-radius: 12px;
   overflow: hidden;
   margin-block: 1em;
@@ -1705,10 +1705,10 @@ body.drag-files iframe {
   --stroke: #182122;
 }
 @media (max-width: 520px) {
-  #app .wikicrew-md .object-tools button {
+  #app .wikigent-md .object-tools button {
     padding-inline: 4px;
   }
-  #app .wikicrew-md .object-tools .style-diagram span {
+  #app .wikigent-md .object-tools .style-diagram span {
     display: none;
   }
 }

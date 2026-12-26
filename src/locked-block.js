@@ -5,7 +5,9 @@ import { blockKey, sealBlock, openBlock } from './vault'
 import { t } from './i18n'
 import { $, btn, el, refresh, toast } from './ui'
 
-export const blockLanguage = 'wikicrew-encrypted'
+export const blockLanguage = 'wikigent-encrypted'
+export const isLocked = (language) =>
+  language === blockLanguage || language === 'wikicrew-encrypted'
 
 // Never mount decrypted content in the editor, its undo buffer, or the
 // review/annotation root. Only render inert text, even for remote images.

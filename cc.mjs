@@ -3,25 +3,26 @@ import { fromMarkdown } from 'mdast-util-from-markdown'
 
 // Only the web review API serves the internal Markdown representation.
 // A single HTML comment holds the entire conversation as a tree.
-const legacy = '<!-- [CC] {"folio":1,'
-const marker = '<!-- [CC] {"wikicrew":1,'
+const markers = ['wikigent', 'wikicrew', 'folio'].map(
+  (brand) => '<!-- [CC] {"' + brand + '":1,',
+)
 export function stripPrivate(bytes, check) {
-  if (!bytes.includes(marker) && !bytes.includes(legacy)) return bytes
+  if (!markers.some((marker) => bytes.includes(marker))) return bytes
   const text = bytes
     .toString('utf8')
     .replace(
-      /<!-- \[CC\] \{"(?:wikicrew|folio)":1,[^<>\r\n]*?\} \[\/CC\] -->/g,
+      /<!-- \[CC\] \{"(?:wikigent|wikicrew|folio)":1,[^<>\r\n]*?\} \[\/CC\] -->/g,
       '',
     )
   check(
-    !text.includes(marker) && !text.includes(legacy),
+    !markers.some((marker) => text.includes(marker)),
     400,
     '손상된 CC 주석을 확인하세요.',
   )
   return Buffer.from(text)
 }
 function serialize(data) {
-  const json = JSON.stringify({ wikicrew: 1, ...data })
+  const json = JSON.stringify({ wikigent: 1, ...data })
     .replaceAll('<', '\\u003c')
     .replaceAll('>', '\\u003e')
     .replaceAll('--', '\\u002d\\u002d')

@@ -1,3 +1,3 @@
-[mcp_servers.wikicrew]
+[mcp_servers.wikigent]
 command = "node"
 args = ["mcp.mjs"]

@@ -14,7 +14,7 @@ async function setup(p, lang = 'ko') {
   await p.click('#library .create')
   await p.fill('#new-title', 'Design notes')
   await p.click('#create-page')
-  return p.locator('.wikicrew-md')
+  return p.locator('.wikigent-md')
 }
 async function shot(p, selector, label) {
   if (process.env.SHOTS_BLOCKS)
@@ -113,7 +113,7 @@ for (const touch of [false, true])
       await action('#actions .mode')
       await p.waitForSelector('#source')
       const raw = await p.inputValue('#source')
-      expect(raw).toContain('wikicrew-encrypted')
+      expect(raw).toContain('wikigent-encrypted')
       expect(raw).not.toContain(secret)
       expect(raw).toContain('Public heading')
       await action('#actions .mode')
@@ -199,7 +199,7 @@ test('two independent passwords, search and a shared read-only preview', async (
   await p.waitForSelector('#actions .share')
   const id = p.url().split('/').at(-1)
   const headers = {
-    Authorization: 'Bearer ' + (await p.evaluate(() => localStorage.wikicrew)),
+    Authorization: 'Bearer ' + (await p.evaluate(() => localStorage.wikigent)),
   }
   const find = await p.request.post('/api/find', {
     headers,

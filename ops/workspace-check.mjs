@@ -7,7 +7,7 @@ export async function checkWorkspace(p, { user, password, evidence }) {
   p.on('pageerror', (e) => errors.push(e.name))
   await p.setViewportSize({ width: 1350, height: 884 })
   await p.goto('/')
-  await expect(p.locator('#login .brand')).toHaveText('WikiCrew')
+  await expect(p.locator('#login .brand')).toHaveText('Wikigent')
   await expect(p.locator('link[href="/favicon.svg"]')).toHaveCount(1)
   await expect
     .poll(() => p.locator('#login .brand img').evaluate((n) => n.naturalWidth))
@@ -17,7 +17,7 @@ export async function checkWorkspace(p, { user, password, evidence }) {
   await p.click('#signin button')
   await p.waitForSelector('#library')
   const headers = {
-    Authorization: 'Bearer ' + (await p.evaluate(() => localStorage.wikicrew)),
+    Authorization: 'Bearer ' + (await p.evaluate(() => localStorage.wikigent)),
   }
   const created = []
   const suffix = randomUUID().slice(0, 6)
@@ -52,7 +52,7 @@ export async function checkWorkspace(p, { user, password, evidence }) {
     fence +
     'flowchart LR\n A[고객] --> B[팀]\n~~~'
   try {
-    const root = await create('WikiCrew · ' + suffix)
+    const root = await create('Wikigent · ' + suffix)
     const middle = await create('서비스 기획', root)
     const sub = await create('사용자 경험', middle)
     const target = await create('출시 체크리스트', sub, source)

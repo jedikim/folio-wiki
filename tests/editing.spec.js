@@ -18,10 +18,10 @@ const fixture = `## 할 일
 const act = (p, action) =>
   p.locator('#tableTools [data-action="' + action + '"]')
 const cells = (p, row, col) =>
-  p.locator('.wikicrew-md tr').nth(row).locator('th,td').nth(col)
+  p.locator('.wikigent-md tr').nth(row).locator('th,td').nth(col)
 const matrix = (p) =>
   p
-    .locator('.wikicrew-md tr')
+    .locator('.wikigent-md tr')
     .evaluateAll((rows) =>
       rows.map((r) => [...r.cells].map((c) => c.textContent)),
     )
@@ -41,18 +41,18 @@ const start = async (p, text) => {
     await p.fill('#source', text)
     await p.click('#actions [title="화면 편집"]')
   }
-  await p.waitForSelector('.wikicrew-md')
+  await p.waitForSelector('.wikigent-md')
 }
 const save = async (p) => {
   await p.click('#actions [title=저장]')
   await p.waitForSelector('#actions [title=편집]')
   await p.reload()
-  await p.waitForSelector('.wikicrew-md[contenteditable=false]')
+  await p.waitForSelector('.wikigent-md[contenteditable=false]')
   await expect(p.locator('#tableTools')).toHaveCount(0)
 }
 const align = async (p) => {
   const metrics = await p
-    .locator('.wikicrew-md li[data-checked]')
+    .locator('.wikigent-md li[data-checked]')
     .evaluateAll((items) =>
       items.map((li) => {
         const check = li.querySelector('input').getBoundingClientRect()
@@ -89,7 +89,7 @@ test('checklist aligns with first line in edit/read, nested, multiline and check
   await align(p)
   await p.setViewportSize({ width: 375, height: 800 })
   await align(p)
-  const boxes = p.locator('.wikicrew-md input[type=checkbox]')
+  const boxes = p.locator('.wikigent-md input[type=checkbox]')
   await boxes.nth(1).click()
   await expect(boxes.nth(1)).toBeChecked()
   await align(p)
@@ -112,8 +112,8 @@ test('insert a table, edit on all four sides, remove row and column, undo and re
 }) => {
   await start(p)
   await p.click('#tools [title=표]')
-  await expect(p.locator('.wikicrew-md tr')).toHaveCount(3)
-  await expect(p.locator('.wikicrew-md th')).toHaveCount(3)
+  await expect(p.locator('.wikigent-md tr')).toHaveCount(3)
+  await expect(p.locator('.wikigent-md th')).toHaveCount(3)
   for (const item of [
     '과목',
     '월',
@@ -159,11 +159,11 @@ test('insert a table, edit on all four sides, remove row and column, undo and re
   await p.click('#actions [title=편집]')
   await cells(p, 1, 2).click()
   await act(p, 'deleteRow').click()
-  await expect(p.locator('.wikicrew-md tr')).toHaveCount(4)
+  await expect(p.locator('.wikigent-md tr')).toHaveCount(4)
   await p.click('#tools [title="실행 취소"]')
   expect(await matrix(p)).toEqual(expanded)
   await p.click('#tools [title="다시 실행"]')
-  await expect(p.locator('.wikicrew-md tr')).toHaveCount(4)
+  await expect(p.locator('.wikigent-md tr')).toHaveCount(4)
   await cells(p, 2, 2).click()
   await act(p, 'deleteRow').click()
   for (const i of [3, 1]) {
@@ -189,7 +189,7 @@ test('Markdown header round trip and deleting the entire table with undo', async
   await p.click('#actions [title=편집]')
   await cells(p, 0, 0).click()
   await act(p, 'deleteRow').click()
-  await expect(p.locator('.wikicrew-md th')).toHaveCount(3)
+  await expect(p.locator('.wikigent-md th')).toHaveCount(3)
   await save(p)
   expect(await matrix(p)).toEqual(orig)
   await p.click('#actions [title=편집]')
@@ -199,27 +199,27 @@ test('Markdown header round trip and deleting the entire table with undo', async
   expect(await matrix(p)).toEqual(orig)
   p.once('dialog', (d) => d.accept())
   await act(p, 'deleteTable').click()
-  await expect(p.locator('.wikicrew-md table.children')).toHaveCount(0)
+  await expect(p.locator('.wikigent-md table.children')).toHaveCount(0)
   await expect(p.locator('#tableTools')).toBeHidden()
   await p.click('#tools [title="실행 취소"]')
   expect(await matrix(p)).toEqual(orig)
   await p.click('#tools [title="다시 실행"]')
   await save(p)
-  await expect(p.locator('.wikicrew-md table.children')).toHaveCount(0)
-  await expect(p.locator('.wikicrew-md')).toContainText(
+  await expect(p.locator('.wikigent-md table.children')).toHaveCount(0)
+  await expect(p.locator('.wikigent-md')).toContainText(
     '다음 회의는 금요일입니다.',
   )
-  await expect(p.locator('.wikicrew-md input[type=checkbox]')).toHaveCount(4)
+  await expect(p.locator('.wikigent-md input[type=checkbox]')).toHaveCount(4)
 })
 
 test('slash table, tab growth and last cell guards', async ({ page: p }) => {
   await start(p)
-  await p.locator('.wikicrew-md').pressSequentially('/table')
+  await p.locator('.wikigent-md').pressSequentially('/table')
   await p.click('.milkdown-slash-menu [data-index]:has-text("표")')
   await p.locator('td').last().click()
   await p.keyboard.press('Tab')
   await p.keyboard.insertText('새 줄')
-  await expect(p.locator('.wikicrew-md tr')).toHaveCount(4)
+  await expect(p.locator('.wikigent-md tr')).toHaveCount(4)
   await expect(cells(p, 3, 0)).toHaveText('새 줄')
   await cells(p, 0, 0).click()
   await p.keyboard.insertText('남길 값')
@@ -246,7 +246,7 @@ test.describe('touch', () => {
     await act(p, 'addRowAfter').tap()
     await p.keyboard.insertText('모바일')
     for (let i = 0; i < 3; i++) await act(p, 'addColumnAfter').tap()
-    await expect(p.locator('.wikicrew-md th')).toHaveCount(6)
+    await expect(p.locator('.wikigent-md th')).toHaveCount(6)
     await expect(cells(p, 2, 0)).toHaveText('모바일')
     expect(
       await p
@@ -282,7 +282,7 @@ test('editing the second table leaves the first and adjacent lists intact across
     fixture +
       '\n\n- 첫 줄\n- 둘째 줄\n\n| 이름 | 소속 |\n| --- | --- |\n| 지우 | 개발 |',
   )
-  const tables = p.locator('.wikicrew-md table.children')
+  const tables = p.locator('.wikigent-md table.children')
   await expect(tables).toHaveCount(2)
   const first = await tables.first().innerText()
   await tables.nth(1).locator('td').last().click()
@@ -306,7 +306,7 @@ test('editing the second table leaves the first and adjacent lists intact across
     '예정',
     '',
   ])
-  await expect(p.locator('.wikicrew-md ul:not([data-type]) li > p')).toHaveText(
+  await expect(p.locator('.wikigent-md ul:not([data-type]) li > p')).toHaveText(
     ['첫 줄', '둘째 줄'],
   )
 })
@@ -349,7 +349,7 @@ test('English checklist and table actions work on a narrow screen and reopen in 
         ),
     ).toBe(true)
   }
-  await p.locator('.wikicrew-md input[type=checkbox]').last().check()
+  await p.locator('.wikigent-md input[type=checkbox]').last().check()
   await cells(p, 1, 0).click()
   await p.click('#tableTools [title="Row below"]')
   await p.keyboard.insertText('QA 점검')
@@ -364,9 +364,9 @@ test('English checklist and table actions work on a narrow screen and reopen in 
   await p.waitForSelector('#actions [title="편집"]')
   await expect(cells(p, 2, 0)).toHaveText('QA 점검')
   await expect(
-    p.locator('.wikicrew-md input[type=checkbox]').last(),
+    p.locator('.wikigent-md input[type=checkbox]').last(),
   ).toBeChecked()
-  await expect(p.locator('.wikicrew-md')).toContainText(
+  await expect(p.locator('.wikigent-md')).toContainText(
     'Review the shared link',
   )
   await align(p)
@@ -379,7 +379,7 @@ test('a checklist at the very start can be clicked without moving the mouse firs
     p,
     '- [ ] 확인 항목\n- [x] 준비 완료\n\n| 작업 | 담당 |\n| --- | --- |\n| 설계 | 지민 |',
   )
-  const first = p.locator('.wikicrew-md input[type=checkbox]').first()
+  const first = p.locator('.wikigent-md input[type=checkbox]').first()
   const hitTarget = () =>
     first.evaluate((el) => {
       const r = el.getBoundingClientRect()
@@ -394,7 +394,7 @@ test('a checklist at the very start can be clicked without moving the mouse firs
   await p.click('#actions [title=편집]')
   expect(await hitTarget()).toBe(true)
   await first.uncheck()
-  await p.locator('.wikicrew-md li > div > p').first().hover()
+  await p.locator('.wikigent-md li > div > p').first().hover()
   const handle = p.locator(
     '.milkdown-block-handle[data-show=true] .operation-item:last-child',
   )
@@ -427,7 +427,7 @@ test('tools follow the selected table far down the page, never the global toolba
   expect(Math.abs(gap)).toBeLessThan(4)
   await act(p, 'addColumnAfter').click()
   await expect(table.locator('th')).toHaveCount(4)
-  await p.locator('.wikicrew-md > p').last().click()
+  await p.locator('.wikigent-md > p').last().click()
   await expect(p.locator('#tableTools')).toBeHidden()
 })
 
@@ -446,7 +446,7 @@ test('tall Mermaid and source fit the page, wheel scrolls the document, wide gra
       graph +
       '\n~~~\n\n~~~mermaid\nflowchart LR\nA-->B-->C-->D-->E-->F-->G-->H-->I\n~~~\n\n끝',
   )
-  const blocks = p.locator('.wikicrew-md .block')
+  const blocks = p.locator('.wikigent-md .block')
   const tall = blocks.first()
   const frame = tall.frameLocator('iframe')
   const svg = frame.locator('#preview > svg')
@@ -522,7 +522,7 @@ test('edit and undo fenced embeds without losing other code or Markdown', async 
     p,
     '~~~mermaid\nflowchart LR\nA-->B\n~~~\n\n~~~math\nx^2 + y^2\n~~~\n\n~~~custom\npreserve this\n~~~\n\n끝',
   )
-  const blocks = p.locator('.wikicrew-md .block')
+  const blocks = p.locator('.wikigent-md .block')
   const diagram = blocks.first(),
     math = blocks.nth(1)
   await expect(math.locator('.katex')).toBeVisible()
@@ -599,7 +599,7 @@ test('consecutive mobile insertions keep the caret outside collapsed code and in
   await p.click('#tools [title=표]')
   await p.keyboard.insertText('열 이름')
   await expect(cells(p, 0, 0)).toHaveText('열 이름')
-  await expect(p.locator('.wikicrew-md > p').first()).toHaveText(
+  await expect(p.locator('.wikigent-md > p').first()).toHaveText(
     '그림 아래 설명',
   )
   await save(p)
@@ -617,7 +617,7 @@ test('Mermaid caret is painted above the code at the actual click and arrow posi
     p,
     '검토 절차\n\n~~~mermaid\nflowchart LR\n  A[시작] --> B[완료]\n~~~\n\n다음 단계',
   )
-  const block = p.locator('.wikicrew-md .block')
+  const block = p.locator('.wikigent-md .block')
   const code = block.locator('pre code')
   await block.frameLocator('iframe').locator('svg').first().waitFor()
   await block.locator('.embed-preview').hover()
@@ -634,7 +634,7 @@ test('Mermaid caret is painted above the code at the actual click and arrow posi
           )
             return 'wrong selection'
           const caret = c
-            .closest('.wikicrew-md')
+            .closest('.wikigent-md')
             .querySelector('.prosemirror-virtual-cursor')
           if (!caret || !c.closest('.ProseMirror-focused')) return 'unfocused'
           const box = caret.getBoundingClientRect()
@@ -695,7 +695,7 @@ test('clicking outside Mermaid or math closes just the source and preserves the 
     p,
     '~~~mermaid\nflowchart LR\nA-->B\n~~~\n\n아래 문장\n\n~~~math\nx^2\n~~~\n\n~~~custom\nplain\n~~~',
   )
-  const blocks = p.locator('.wikicrew-md .block')
+  const blocks = p.locator('.wikigent-md .block')
   const diagram = blocks.first(),
     math = blocks.nth(1)
   const edit = async (block) => {
@@ -716,7 +716,7 @@ test('clicking outside Mermaid or math closes just the source and preserves the 
       getSelection().collapse(e.firstChild, e.textContent.length),
     )
   await p.keyboard.insertText('-->Final')
-  const line = p.locator('.wikicrew-md p').filter({ hasText: '아래' })
+  const line = p.locator('.wikigent-md p').filter({ hasText: '아래' })
   await line.click()
   await expect(diagram.locator('pre')).toBeHidden()
   await p.keyboard.insertText('입력')
@@ -745,7 +745,7 @@ test('code language search, syntax colors, editing and Markdown round trip', asy
   await expect(languages).toHaveCount(261)
   await p.fill('dialog input', 'py')
   await p.keyboard.press('Enter')
-  const code = p.locator('.wikicrew-md .block code').first()
+  const code = p.locator('.wikigent-md .block code').first()
   const example = 'def hello(name):\n    return "안녕 " + name'
   await p.keyboard.insertText(example)
   await expect(code).toHaveAttribute('data-language', 'python')

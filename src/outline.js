@@ -225,7 +225,7 @@ export function outline({ docs, me, open, api, reload, create }) {
           row.draggable = true
           row.ondragstart = (e) => {
             dragged = d
-            e.dataTransfer.setData('application/x-wikicrew-page', d.id)
+            e.dataTransfer.setData('application/x-wikigent-page', d.id)
             e.dataTransfer.effectAllowed = 'move'
           }
           row.ondragend = () => {
@@ -247,7 +247,7 @@ export function outline({ docs, me, open, api, reload, create }) {
           if (
             !pos ||
             !dragged ||
-            !e.dataTransfer.types.includes('application/x-wikicrew-page')
+            !e.dataTransfer.types.includes('application/x-wikigent-page')
           )
             return
           e.preventDefault()
@@ -324,13 +324,13 @@ export function outline({ docs, me, open, api, reload, create }) {
     )
   }
   function tree(active, kindIcon, reveal = false, expand) {
-    const key = 'wikicrew-section:' + me.name
+    const key = 'wikigent-section:' + me.name
     const sections = Array.from(
       document.querySelectorAll('#side [data-filter]'),
       (label) => {
         const type = label.dataset.filter
         const storage =
-          'wikicrew-tree:' + me.name + (type === 'all' ? '' : ':' + type)
+          'wikigent-tree:' + me.name + (type === 'all' ? '' : ':' + type)
         let state
         try {
           state = JSON.parse(localStorage.getItem(storage))

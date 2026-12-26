@@ -150,7 +150,7 @@ const icons = {
 }
 export function menuIcon(name) {
   const key = name.replace(/(^|-)([a-z])/g, (_, sep, c) => c.toUpperCase())
-  return createElement(icons[key], { class: 'wikicrew-icon' }).outerHTML
+  return createElement(icons[key], { class: 'wikigent-icon' }).outerHTML
 }
 export const refresh = () => createIcons({ icons })
 export const $ = (s) => document.querySelector(s)

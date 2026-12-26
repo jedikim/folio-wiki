@@ -1,4 +1,4 @@
-// Clone a trusted WikiCrew export or live local database into a NEW data
+// Clone a trusted Wikigent export or live local database into a NEW data
 // directory. Never open the source for writing or overwrite a running site.
 import { DatabaseSync, backup } from 'node:sqlite'
 import { mkdirSync, rmSync, chmodSync } from 'node:fs'
@@ -33,10 +33,10 @@ function verify(db) {
         .prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?")
         .get(name)
     )
-      throw Error('Incomplete WikiCrew database')
+      throw Error('Incomplete Wikigent database')
   }
 }
-const target = resolve(directory, 'wikicrew.sqlite')
+const target = resolve(directory, 'wikigent.sqlite')
 const input = new DatabaseSync(resolve(source), { readOnly: true })
 try {
   verify(input)

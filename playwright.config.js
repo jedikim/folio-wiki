@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 const launchOptions = {}
 if (process.platform === 'darwin') {
-  const home = mkdtempSync('/private/tmp/wikicrew-browser-')
+  const home = mkdtempSync('/private/tmp/wikigent-browser-')
   mkdirSync(home + '/Library/Application Support/Firefox/Profiles', {
     recursive: true,
   })
@@ -21,7 +21,7 @@ export default defineConfig({
     env: {
       PORT: '18745',
       ADMIN_PASSWORD: 'test-only-12345',
-      DATA_DIR: mkdtempSync(tmpdir() + '/wikicrew-'),
+      DATA_DIR: mkdtempSync(tmpdir() + '/wikigent-'),
     },
   },
 })

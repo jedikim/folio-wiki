@@ -305,9 +305,9 @@
     "Start a page or import your files.",
     "ページを作成するか、ファイルをインポートしてください。"
   ],
-  "WikiCrew · 팀 문서함": [
-    "WikiCrew · Team library",
-    "WikiCrew · チームライブラリ"
+  "Wikigent · 팀 문서함": [
+    "Wikigent · Team library",
+    "Wikigent · チームライブラリ"
   ],
   "새 문서": ["New page", "新規ページ"],
   "문서 제목": ["Page title", "ページのタイトル"],
@@ -347,9 +347,9 @@
   "공유": ["Share", "共有"],
   "파일 및 내보내기": ["Files and export", "ファイルとエクスポート"],
   "편집": ["Edit", "編集"],
-  "WikiCrew   /   공유 문서": [
-    "WikiCrew   /   Shared page",
-    "WikiCrew   /   共有ページ"
+  "Wikigent   /   공유 문서": [
+    "Wikigent   /   Shared page",
+    "Wikigent   /   共有ページ"
   ],
   "내용을 입력하면 팀 문서함에 자동 저장됩니다.": [
     "Edits are saved automatically to the team library.",

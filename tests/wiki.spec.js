@@ -34,7 +34,7 @@ test('Markdown, slash menu, Mermaid, files, public URL and revocation', async ({
   await click(p, '새 문서')
   await p.fill('#new-title', '설계 기록')
   await p.click('#create-page')
-  const content = p.locator('.wikicrew-md')
+  const content = p.locator('.wikigent-md')
   await content.pressSequentially('hello')
   await content.press('Enter')
   await content.pressSequentially('/mer')
@@ -52,7 +52,7 @@ test('Markdown, slash menu, Mermaid, files, public URL and revocation', async ({
   const link = await p.locator('dialog input').inputValue()
   const guest = await browser.newPage()
   await guest.goto(link)
-  await expect(guest.locator('.wikicrew-md')).toContainText('hello')
+  await expect(guest.locator('.wikigent-md')).toContainText('hello')
   await expect(button(guest, '편집')).toHaveCount(0)
   await click(p, '공유 해제')
   await guest.reload()
@@ -85,7 +85,7 @@ test('HTML with JavaScript, visual edit, original source and isolation', async (
       name: 'app.js',
       mimeType: 'text/javascript',
       buffer: Buffer.from(
-        'try {parent.localStorage.wikicrew;log.textContent="unsafe"} catch {log.textContent="isolated"}',
+        'try {parent.localStorage.wikigent;log.textContent="unsafe"} catch {log.textContent="isolated"}',
       ),
     },
   ])
@@ -109,9 +109,9 @@ test('mobile editing and reading', async ({ page: p }) => {
   await login(p)
   await click(p, '새 문서')
   await p.click('#create-page')
-  await p.locator('.wikicrew-md').fill('모바일에서 작성')
+  await p.locator('.wikigent-md').fill('모바일에서 작성')
   await click(p, '저장')
-  await expect(p.locator('.wikicrew-md')).toContainText('모바일에서 작성')
+  await expect(p.locator('.wikigent-md')).toContainText('모바일에서 작성')
   expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
 })
 test('self-hosted draw.io inserts editable XML and a rendered PNG', async ({
@@ -124,7 +124,7 @@ test('self-hosted draw.io inserts editable XML and a rendered PNG', async ({
   const frame = p.frameLocator('dialog iframe')
   await frame.locator('.geSidebar .geItem').first().click({ timeout: 12000 })
   await click(p, '다이어그램 저장')
-  await expect(p.locator('.wikicrew-md img[alt="draw.io"]')).toBeVisible()
+  await expect(p.locator('.wikigent-md img[alt="draw.io"]')).toBeVisible()
   await click(p, '저장')
   await p.waitForSelector('#actions [title="편집"]')
   await click(p, '파일 및 내보내기')
@@ -164,10 +164,10 @@ test('ZIP Markdown import, exact export and visual text edits', async ({
     buffer: Buffer.from(zipSync(contents)),
   })
   await p.click('dialog [title="가져오기"]')
-  await expect(p.locator('.wikicrew-md strong')).toHaveText('중요')
+  await expect(p.locator('.wikigent-md strong')).toHaveText('중요')
   await expect
     .poll(() =>
-      p.locator('.wikicrew-md img[src]').evaluate((i) => i.naturalWidth),
+      p.locator('.wikigent-md img[src]').evaluate((i) => i.naturalWidth),
     )
     .toBe(10)
   await click(p, '파일 및 내보내기')
@@ -178,11 +178,11 @@ test('ZIP Markdown import, exact export and visual text edits', async ({
     expect(Buffer.from(files[key])).toEqual(value)
   await p.click('#close')
   await click(p, '편집')
-  await p.locator('.wikicrew-md h1').click()
+  await p.locator('.wikigent-md h1').click()
   await p.keyboard.press('End')
   await p.keyboard.type(' Updated')
   await click(p, '저장')
   await p.waitForSelector('#actions [title=편집]')
-  await expect(p.locator('.wikicrew-md h1')).toContainText('Updated')
-  await expect(p.locator('.wikicrew-md strong')).toHaveText('중요')
+  await expect(p.locator('.wikigent-md h1')).toContainText('Updated')
+  await expect(p.locator('.wikigent-md strong')).toHaveText('중요')
 })

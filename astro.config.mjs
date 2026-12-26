@@ -5,7 +5,7 @@ export default defineConfig({
     worker: { format: 'es' },
     plugins: [
       {
-        name: 'wikicrew-local-excalidraw-fonts',
+        name: 'wikigent-local-excalidraw-fonts',
         enforce: 'pre',
         transform(code, id) {
           // The editor appends an esm.sh mirror even with an explicit asset
@@ -26,7 +26,7 @@ export default defineConfig({
   },
   integrations: [
     starlight({
-      title: 'WikiCrew',
+      title: 'Wikigent',
       favicon: '/favicon.svg',
       head: [
         {
@@ -46,7 +46,7 @@ export default defineConfig({
             href: '/favicon-32.png',
           },
         },
-        { tag: 'meta', attrs: { name: 'theme-color', content: '#073d38' } },
+        { tag: 'meta', attrs: { name: 'theme-color', content: '#00685e' } },
       ],
       defaultLocale: 'root',
       locales: { root: { label: '한국어', lang: 'ko' } },

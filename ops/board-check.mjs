@@ -1,5 +1,5 @@
 // Shared local and deployment checks. Each page has a different storage area,
-// network connection and real WikiCrew login. Only remove documents created here.
+// network connection and real Wikigent login. Only remove documents created here.
 import { expect } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 
@@ -56,7 +56,7 @@ export async function checkBoards(
     await p.waitForSelector('#library')
     return {
       Authorization:
-        'Bearer ' + (await p.evaluate(() => localStorage.wikicrew)),
+        'Bearer ' + (await p.evaluate(() => localStorage.wikigent)),
     }
   }
   const stage = (p) =>
@@ -250,7 +250,7 @@ export async function checkBoards(
             socket.onopen = () =>
               socket.send(
                 JSON.stringify({
-                  token: localStorage.wikicrew,
+                  token: localStorage.wikigent,
                   name: ownerName,
                 }),
               )

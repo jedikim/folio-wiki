@@ -10,7 +10,7 @@ for (const touch of [false, true])
         user: 'admin',
         password: 'test-only-12345',
         touch,
-        evidence: touch ? null : process.env.WIKICREW_OVERLAY_EVIDENCE,
+        evidence: touch ? null : process.env.WIKIGENT_OVERLAY_EVIDENCE,
       })
     })
   })

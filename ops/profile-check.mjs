@@ -22,7 +22,7 @@ export async function checkProfiles(
     await p.waitForSelector('#library')
     return {
       Authorization:
-        'Bearer ' + (await p.evaluate(() => localStorage.wikicrew)),
+        'Bearer ' + (await p.evaluate(() => localStorage.wikigent)),
     }
   }
   const button = (page, label) =>

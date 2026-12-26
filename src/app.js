@@ -51,7 +51,7 @@ const title = $('#title'),
   visual = $('#visual'),
   preview = $('#preview'),
   surface = $('#surface')
-const session = () => localStorage.wikicrew || ''
+const session = () => localStorage.wikigent || ''
 const fmt = (ms) =>
   new Date(ms).toLocaleString(lang, {
     dateStyle: 'medium',
@@ -82,7 +82,7 @@ async function api(path, method = 'GET', data) {
   if (!res.ok) {
     const msg = (await res.json().catch(() => ({}))).error
     if (res.status === 401 && !publicView && path !== 'login') {
-      delete localStorage.wikicrew
+      delete localStorage.wikigent
       if (!changed) location.reload()
     }
     throw Object.assign(Error(t(msg) || t('서버 응답 오류 ') + res.status), {
@@ -186,7 +186,7 @@ function settings() {
             displayName: label?.value,
             password: pass.value,
           })
-          if (!add) localStorage.wikicrew = r.token
+          if (!add) localStorage.wikigent = r.token
           close()
           toast(
             add
@@ -223,8 +223,8 @@ function settings() {
           ),
         ),
       )
-      field('WIKICREW_URL', location.origin).readOnly = true
-      const t = field('WIKICREW_TOKEN', token)
+      field('WIKIGENT_URL', location.origin).readOnly = true
+      const t = field('WIKIGENT_TOKEN', token)
       t.readOnly = true
       t.select()
     }),
@@ -238,7 +238,7 @@ function settings() {
     btn(t('로그아웃'), 'log-out', async () => {
       if (!(await leave())) return
       await api('logout', 'POST')
-      delete localStorage.wikicrew
+      delete localStorage.wikigent
       changed = false
       location.replace('/')
     }),
@@ -262,7 +262,7 @@ $('#signin').onsubmit = guard(async (e) => {
     'POST',
     Object.fromEntries(new FormData(e.target)),
   )
-  localStorage.wikicrew = token
+  localStorage.wikigent = token
   location.reload()
 })
 function sidebar(show = false) {
@@ -286,7 +286,7 @@ $('#menu').onclick = () => {
   else {
     const compact = $('#workspace').classList.toggle('compact')
     localStorage.setItem(
-      'wikicrew-sidebar:' + me.name,
+      'wikigent-sidebar:' + me.name,
       compact ? 'hidden' : 'open',
     )
     menuState()
@@ -389,7 +389,7 @@ function reset() {
 }
 function clear() {
   if ($('#modal.search-box[open]')) close()
-  CSS.highlights?.delete('wikicrew-search')
+  CSS.highlights?.delete('wikigent-search')
   clearTimeout(autoTimer)
   uncertain = null
   conflict = composing = false
@@ -532,7 +532,7 @@ async function home(next = 'all', push = true, expand = false) {
   $('#trail').textContent = ''
   $('#library').hidden = false
   $('#document').hidden = true
-  document.title = t('WikiCrew · 팀 문서함')
+  document.title = t('Wikigent · 팀 문서함')
   $('#finder input').value = ''
   $('#finder select').value = 'all'
   matches.clear()
@@ -691,7 +691,7 @@ function choose(parent = null) {
     const text =
       kind === 'md'
         ? ''
-        : `<!doctype html>\n<html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WikiCrew</title></head><body><h1>${t('새 페이지')}</h1><p>${t('내용을 입력하세요.')}</p></body></html>`
+        : `<!doctype html>\n<html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wikigent</title></head><body><h1>${t('새 페이지')}</h1><p>${t('내용을 입력하세요.')}</p></body></html>`
     close()
     ++seq
     clear()
@@ -1010,11 +1010,11 @@ async function display(data, edit) {
   doc = data
   if (!publicView) organizer().tree(doc.id, kindIcon, true)
   selected = doc.entry
-  document.title = doc.title + ' · WikiCrew'
+  document.title = doc.title + ' · Wikigent'
   $('#library').hidden = true
   $('#document').hidden = false
   $('#trail').textContent = publicView
-    ? t('WikiCrew   /   공유 문서')
+    ? t('Wikigent   /   공유 문서')
     : '/   ' + (doc.kind === 'html' ? 'HTML' : 'Markdown')
   title.value = doc.title
   showTags()
@@ -1051,7 +1051,7 @@ let initial, visualLoaded
 let visualBase
 function cleanVisual(d) {
   const node = d.documentElement.cloneNode(true)
-  node.querySelector('base[data-wikicrew]')?.remove()
+  node.querySelector('base[data-wikigent]')?.remove()
   if (doc.id)
     for (const attr of ['src', 'href', 'poster']) {
       for (const asset of node.querySelectorAll('[' + attr + ']')) {
@@ -1175,7 +1175,7 @@ async function render(next) {
       const base = location.origin + visualBase + encode(selected)
       const parsed = new DOMParser().parseFromString(text, 'text/html')
       const ref = el('base')
-      ref.dataset.wikicrew = ''
+      ref.dataset.wikigent = ''
       ref.href = base
       if (!parsed.querySelector('base')) parsed.head.prepend(ref)
       if (doc.id)
@@ -1391,7 +1391,7 @@ async function sendSnapshot(snapshot) {
     if (pending.get(path) === blob) pending.delete(path)
   for (const path of deletions) removed.delete(path)
   conflict = false
-  document.title = saved.title + ' · WikiCrew'
+  document.title = saved.title + ' · Wikigent'
   if (edit === editNumber) {
     markClean()
     $('#meta').textContent = t('자동 저장됨') + ' · ' + $('#meta').textContent
@@ -1755,7 +1755,7 @@ guard(async () => {
     me = await api('me')
     $('#workspace').classList.toggle(
       'compact',
-      localStorage.getItem('wikicrew-sidebar:' + me.name) === 'hidden',
+      localStorage.getItem('wikigent-sidebar:' + me.name) === 'hidden',
     )
     menuState()
     inbox(

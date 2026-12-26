@@ -118,7 +118,7 @@ export function backupDialog(session, download) {
         if (!response.ok) throw Error(t((await response.json()).error))
         const snapshot = await response.blob()
         download(
-          'wikicrew-' +
+          'wikigent-' +
             new Date().toISOString().replace(/[:.]/g, '-') +
             '.sqlite',
           snapshot,

@@ -11,7 +11,7 @@ async function create(p, name, text) {
   await p.click('#library .create')
   await p.fill('#new-title', name)
   await p.click('#create-page')
-  await p.locator('.wikicrew-md').fill(text)
+  await p.locator('.wikigent-md').fill(text)
   await p.click('#actions [title=저장]')
   await p.waitForSelector('#actions [title=편집]')
 }
@@ -27,14 +27,14 @@ test('languages on mobile, account and editor text, unchanged user content', asy
   await p.click('#library .create')
   await p.fill('#new-title', '새 문서')
   await p.click('#create-page')
-  await p.locator('.wikicrew-md').fill('제목')
+  await p.locator('.wikigent-md').fill('제목')
   await p.click('[title=Save]')
   await p.waitForSelector('[title=Edit]')
   await p.click('#menu')
   await p.selectOption('#side select', 'ja')
   await p.waitForSelector('[title=編集]')
   await expect(p.locator('#title')).toHaveValue('새 문서')
-  await expect(p.locator('.wikicrew-md')).toHaveText('제목')
+  await expect(p.locator('.wikigent-md')).toHaveText('제목')
   await p.click('#actions [title=編集]')
   await expect(p.locator('#tools [title=チェックリスト]')).toBeAttached()
   expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
@@ -51,9 +51,9 @@ test('file and ZIP drops, inline media drop, checklist round trip', async ({
     },
   })
   await p.click('dialog button[title=가져오기]')
-  await expect(p.locator('.wikicrew-md h1')).toHaveText('Dragged notes')
+  await expect(p.locator('.wikigent-md h1')).toHaveText('Dragged notes')
   await p.click('#actions [title=편집]')
-  const ed = p.locator('.wikicrew-md')
+  const ed = p.locator('.wikigent-md')
   await ed.press('Control+End')
   await ed.press('Enter')
   await ed.pressSequentially('/task')
@@ -118,7 +118,7 @@ test('page tree, favorites, body search, link, drag reparent and cycle preventio
   await p.click('#actions [title=저장]')
   await p.waitForSelector('#actions [title=편집]')
   const childID = p.url().split('/').pop()
-  await expect(p.locator('.wikicrew-md a')).toHaveAttribute(
+  await expect(p.locator('.wikigent-md a')).toHaveAttribute(
     'href',
     new RegExp(parentID + '$'),
   )
@@ -126,7 +126,7 @@ test('page tree, favorites, body search, link, drag reparent and cycle preventio
   const result = await p.evaluate(
     async ({ parentID, childID }) => {
       const headers = {
-        Authorization: 'Bearer ' + localStorage.wikicrew,
+        Authorization: 'Bearer ' + localStorage.wikigent,
         'Content-Type': 'application/json',
       }
       const { revision } = await (
@@ -183,7 +183,7 @@ test('block handle drag reorders paragraphs and saves Markdown', async ({
   await signIn(p)
   await p.click('#library .create')
   await p.click('#create-page')
-  const ed = p.locator('.wikicrew-md')
+  const ed = p.locator('.wikigent-md')
   await ed.fill('Alpha')
   for (const txt of ['Bravo', 'Charlie']) {
     await ed.press('Enter')

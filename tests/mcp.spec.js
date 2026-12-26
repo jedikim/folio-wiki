@@ -40,21 +40,21 @@ test('MCP lifecycle, nested assets, conflict detection and team access', async (
     '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><circle r="5"/></svg>',
   )
   writeFileSync(inbox + '/demo/.env', 'hidden')
-  const client = new Client({ name: 'wikicrew-tests', version: '1.0' })
+  const client = new Client({ name: 'wikigent-tests', version: '1.0' })
   await client.connect(
     new StdioClientTransport({
       command: process.execPath,
       args: ['mcp.mjs'],
       env: {
-        WIKICREW_URL: baseURL,
-        WIKICREW_TOKEN: token,
-        WIKICREW_INBOX: inbox,
+        WIKIGENT_URL: baseURL,
+        WIKIGENT_TOKEN: token,
+        WIKIGENT_INBOX: inbox,
       },
     }),
   )
   const tool = async (name, args, fail = false) => {
     const result = await client.callTool({
-      name: 'wikicrew_' + name,
+      name: 'wikigent_' + name,
       arguments: args,
     })
     if (fail) {
@@ -107,7 +107,7 @@ test('MCP lifecycle, nested assets, conflict detection and team access', async (
     ).toBe(405)
     await page.goto('/')
     await page.evaluate(
-      (t) => (localStorage.wikicrew = t),
+      (t) => (localStorage.wikigent = t),
       other.Authorization.slice(7),
     )
     await page.goto(url)
@@ -270,7 +270,7 @@ test('MCP lifecycle, nested assets, conflict detection and team access', async (
     ).toBe(403)
     expect(await edit({ expected: '다른 말' }, true)).toContain('409')
     await page.goto(reviewDoc.url)
-    await expect(page.locator('.wikicrew-md strong')).toHaveText('출시일')
+    await expect(page.locator('.wikigent-md strong')).toHaveText('출시일')
     expect((await edit()).revision).toBe(2)
     expect(await edit({}, true)).toContain('409')
     const answer = await tool('reply', {
@@ -288,7 +288,7 @@ test('MCP lifecycle, nested assets, conflict detection and team access', async (
     await expect(page.locator('.current-note')).toContainText(
       '금요일로 수정했습니다.',
     )
-    await expect(page.locator('.wikicrew-md strong')).toHaveText('금요일')
+    await expect(page.locator('.wikigent-md strong')).toHaveText('금요일')
     const nested = await tool('reply', {
       ...ref,
       commentId: answer.id,

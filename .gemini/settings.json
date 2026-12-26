@@ -1,5 +1,5 @@
 {
   "mcpServers": {
-    "wikicrew": { "command": "node", "args": ["mcp.mjs"] }
+    "wikigent": { "command": "node", "args": ["mcp.mjs"] }
   }
 }

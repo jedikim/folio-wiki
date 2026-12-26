@@ -37,7 +37,12 @@ import { z } from 'zod'
 
 const root = process.env.DATA_DIR || 'data'
 mkdirSync(root, { recursive: true, mode: 0o700 })
-const db = new DatabaseSync(resolve(root, 'wikicrew.sqlite'))
+// Open an existing library in place, including its WAL and SHM sidecars.
+const legacy = resolve(root, 'wikicrew.sqlite')
+const primary = resolve(root, 'wikigent.sqlite')
+if (existsSync(primary) && existsSync(legacy))
+  throw Error('Two library databases found. Mount only one library in DATA_DIR.')
+const db = new DatabaseSync(existsSync(legacy) ? legacy : primary)
 db.exec(`
 PRAGMA journal_mode=WAL;
 PRAGMA foreign_keys=ON;
@@ -174,8 +179,8 @@ async function exportDatabase(user, body, res) {
   exporting = true
   let folder
   try {
-    folder = mkdtempSync(resolve(tmpdir(), 'wikicrew-'))
-    const path = resolve(folder, 'wikicrew.sqlite')
+    folder = mkdtempSync(resolve(tmpdir(), 'wikigent-'))
+    const path = resolve(folder, 'wikigent.sqlite')
     await backup(db, path, {
       rate: 256,
       progress: () => {
@@ -193,7 +198,7 @@ async function exportDatabase(user, body, res) {
     res.setHeader('Content-Type', 'application/octet-stream')
     res.setHeader(
       'Content-Disposition',
-      'attachment; filename="wikicrew.sqlite"',
+      'attachment; filename="wikigent.sqlite"',
     )
     res.setHeader('Content-Length', statSync(path).size)
     await pipeline(createReadStream(path), res)
@@ -937,7 +942,7 @@ const server = createServer(async (req, res) => {
 }).listen(
   Number(process.env.PORT || 18740),
   process.env.HOST || '127.0.0.1',
-  () => console.log('WikiCrew ready'),
+  () => console.log('Wikigent ready'),
 )
 
 collab.attach(server)

@@ -27,9 +27,9 @@ export async function checkSidebar(
   await page.goto('/')
   await page.evaluate(
     ({ user, mobile }) => {
-      localStorage.wikicrewLanguage = mobile ? 'ko' : 'en'
+      localStorage.wikigentLanguage = mobile ? 'ko' : 'en'
       for (const type of ['all', 'mine', 'board', 'html']) {
-        const key = 'wikicrew-tree:' + user + (type === 'all' ? '' : ':' + type)
+        const key = 'wikigent-tree:' + user + (type === 'all' ? '' : ':' + type)
         localStorage.setItem(key, JSON.stringify({ hidden: false, folded: [] }))
       }
     },
@@ -68,7 +68,7 @@ export async function checkSidebar(
       await expect(page.locator(toggle('mine'))).toBeFocused()
     }
   } finally {
-    const token = await page.evaluate(() => localStorage.wikicrew)
+    const token = await page.evaluate(() => localStorage.wikigent)
     await page.request.post('/api/logout', {
       headers: { Authorization: 'Bearer ' + token },
       data: {},

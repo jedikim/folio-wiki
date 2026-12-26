@@ -5,18 +5,20 @@ from portainer import api, eid, host, pathlib, docker
 
 tag = sys.argv[1]
 assert re.fullmatch("[A-Za-z0-9_.-]+", tag)
-name = "wikicrew"
-port = int(os.getenv("WIKICREW_PORT", "18740"))
-stack = next(
-    (s for s in api("stacks") if s["Name"] == name and s["EndpointId"] == eid), None
-)
+name = "wikigent"
+port = int(os.getenv("WIKIGENT_PORT", os.getenv("WIKICREW_PORT", "18740")))
+# New installations use Wikigent. Keep an existing stack's volume namespace.
+stacks = {s["Name"]:s for s in api("stacks") if s["EndpointId"] == eid}
+stack = stacks.get(name) or stacks.get("wikicrew")
 assert any(
     f"{name}:{tag}" in (i["RepoTags"] or []) for i in api(docker + "images/json")
 )
 if stack:
     old = api(f"stacks/{stack['Id']}/file")["StackFileContent"]
-    assert "# managed by wikicrew" in old
-    compose = re.sub(r"image: wikicrew:[\w.-]+", f"image: {name}:{tag}", old)
+    old = old.replace("# managed by wikicrew", "# managed by wikigent")
+    old = old.replace("WIKICREW_S3_HTTP_ORIGIN:", "WIKIGENT_S3_HTTP_ORIGIN:")
+    assert "# managed by wikigent" in old
+    compose = re.sub(r"image: (?:wikigent|wikicrew):[\w.-]+", f"image: {name}:{tag}", old)
     assert compose != old
     result = api(
         f"stacks/{stack['Id']}?endpointId={eid}",
@@ -48,7 +50,7 @@ else:
         .decode()
         .strip()
     )
-    compose = f"""# managed by wikicrew
+    compose = f"""# managed by wikigent
 services:
   wiki:
     image: {name}:{tag}

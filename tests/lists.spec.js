@@ -32,7 +32,7 @@ async function startList(p, source) {
   await p.click('#actions .mode')
   await p.fill('#source', source)
   await p.click('#actions .mode')
-  const ed = p.locator('.wikicrew-md')
+  const ed = p.locator('.wikigent-md')
   await ed.waitFor()
   return ed
 }
@@ -64,7 +64,7 @@ test('English menu switches just one nested item type, leaving neighboring items
   }
   await check()
   await p.click('#actions .primary')
-  await p.waitForSelector('.wikicrew-md[contenteditable=false]')
+  await p.waitForSelector('.wikigent-md[contenteditable=false]')
   await p.reload()
   await check()
 })
@@ -110,7 +110,7 @@ test('commands in fresh checkboxes, keyboard navigation, code, quote and title',
   await p.keyboard.press('Enter')
   await expect(ed.locator('li .katex')).toBeVisible()
   await p.click('#actions .primary')
-  await p.waitForSelector('.wikicrew-md[contenteditable=false]')
+  await p.waitForSelector('.wikigent-md[contenteditable=false]')
   await p.reload()
   await expect(ed.locator('li code').first()).toHaveText('echo /task')
   await expect(ed.locator('li blockquote')).toHaveText('Inside quote')

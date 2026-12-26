@@ -300,7 +300,7 @@
 #app .search-scopes {
   flex-wrap: wrap;
 }
-::highlight(wikicrew-search) {
+::highlight(wikigent-search) {
   color: #312400;
   background: #ffdf76;
 }

@@ -335,7 +335,7 @@ export function reviewPage({ doc, me, api, root, reopen }) {
     const range = ranges.get(id) ?? resolved.get(id)
     if (!range) return
     if (innerWidth <= 1100) show('')
-    showRange(range, 'wikicrew-active')
+    showRange(range, 'wikigent-active')
   }
   function note(i) {
     const card = el('div', null, 'review-note')
@@ -513,8 +513,8 @@ export function reviewPage({ doc, me, api, root, reopen }) {
       }
     count.textContent = total || ''
     if (CSS.highlights && window.Highlight) {
-      CSS.highlights.delete('wikicrew-active')
-      CSS.highlights.set('wikicrew-comments', new Highlight(...ranges.values()))
+      CSS.highlights.delete('wikigent-active')
+      CSS.highlights.set('wikigent-comments', new Highlight(...ranges.values()))
     }
     draw()
   }
@@ -605,7 +605,7 @@ export function reviewPage({ doc, me, api, root, reopen }) {
     refresh()
   }
   function show(next) {
-    CSS.highlights?.delete('wikicrew-active')
+    CSS.highlights?.delete('wikigent-active')
     mode = next === mode ? '' : next
     const key = ++serial
     panel.hidden = !mode
@@ -654,8 +654,8 @@ export function reviewPage({ doc, me, api, root, reopen }) {
     add.remove()
     clearInterval(poll)
     $('#desk').classList.remove('review-open')
-    CSS.highlights?.delete('wikicrew-comments')
-    CSS.highlights?.delete('wikicrew-active')
+    CSS.highlights?.delete('wikigent-comments')
+    CSS.highlights?.delete('wikigent-active')
   }
   dispose.focusComment = focusComment
   return dispose

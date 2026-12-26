@@ -32,7 +32,7 @@ export async function checkReview(
     await p.waitForSelector('#library')
     return {
       Authorization:
-        'Bearer ' + (await p.evaluate(() => localStorage.wikicrew)),
+        'Bearer ' + (await p.evaluate(() => localStorage.wikigent)),
     }
   }
   const panel = (p) => p.locator('.review-panel')
@@ -78,7 +78,7 @@ export async function checkReview(
     await expect(b.locator('#relations [title="댓글"]')).toBeVisible()
     await expect(b.locator('#relations [title="버전 기록"]')).toHaveCount(0)
     await b
-      .locator('.wikicrew-md strong')
+      .locator('.wikigent-md strong')
       .first()
       .evaluate((node) => {
         const r = document.createRange()

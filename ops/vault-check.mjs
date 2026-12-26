@@ -68,13 +68,13 @@ export async function checkVault(
     await click('#signin button')
     await page.waitForSelector('#library')
     if (language === 'en') {
-      await page.evaluate(() => (localStorage.wikicrewLanguage = 'en'))
+      await page.evaluate(() => (localStorage.wikigentLanguage = 'en'))
       await page.reload()
       await page.waitForSelector('#library')
     }
     headers = {
       Authorization:
-        'Bearer ' + (await page.evaluate(() => localStorage.wikicrew)),
+        'Bearer ' + (await page.evaluate(() => localStorage.wikigent)),
     }
     watch = true
     await click('#library .create')
@@ -129,7 +129,7 @@ export async function checkVault(
       /^blob:/,
     )
     await click('#actions .primary')
-    await page.waitForSelector('.wikicrew-md[contenteditable=false]')
+    await page.waitForSelector('.wikigent-md[contenteditable=false]')
     await click('.tag-add')
     await page.fill('#modal input', '#회의 #기획 #회의')
     await click('#modal .primary')
@@ -164,7 +164,7 @@ export async function checkVault(
         page.evaluate(
           () =>
             CSS.highlights
-              ?.get('wikicrew-search')
+              ?.get('wikigent-search')
               ?.values()
               .next()
               .value.toString() ?? getSelection().toString(),
@@ -196,7 +196,7 @@ export async function checkVault(
     await expect(page.locator('.vault-error')).not.toBeEmpty()
     await expect(page.locator('#surface')).toBeEmpty()
     await pin()
-    await expect(page.locator('.wikicrew-md h1')).toHaveText(note)
+    await expect(page.locator('.wikigent-md h1')).toHaveText(note)
     await expect
       .poll(() =>
         page.locator('.media-block img').evaluate((i) => i.naturalWidth),

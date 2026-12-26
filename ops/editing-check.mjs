@@ -19,7 +19,7 @@ export async function checkEditing(browser, { baseURL, account, evidence }) {
   await p.click('#signin button')
   await p.waitForSelector('#library')
   const headers = {
-    Authorization: 'Bearer ' + (await p.evaluate(() => localStorage.wikicrew)),
+    Authorization: 'Bearer ' + (await p.evaluate(() => localStorage.wikigent)),
   }
   const get = async (url) =>
     await (await p.request.get('/api/' + url, { headers })).json()
@@ -55,7 +55,7 @@ export async function checkEditing(browser, { baseURL, account, evidence }) {
       '자동 저장',
     )
     await create('Markdown', ' Markdown')
-    const ed = p.locator('.wikicrew-md')
+    const ed = p.locator('.wikigent-md')
     await ed.click()
     await p.keyboard.type('[[')
     await expect(p.locator('dialog .choices')).toBeVisible()

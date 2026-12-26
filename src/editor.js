@@ -39,7 +39,7 @@ import { fence, media, embeds } from './embeds'
 import { floatingTools } from './floating'
 import { editorToolbar } from './toolbar'
 import { commandLabel, slashLabel, slashGroups } from './slash-label'
-import { encryptSelection, lockedBlock, blockLanguage } from './locked-block'
+import { encryptSelection, lockedBlock, isLocked } from './locked-block'
 import { listCommands } from './list-commands'
 import { syntax, chooseLanguage } from './code'
 import { currentCell, headerOnly, tableControls, tabCell } from './table'
@@ -299,7 +299,7 @@ export async function markdown(ctx, content, editable) {
         ...slashGroups(),
         buildMenu(builder) {
           const group = builder.addGroup(
-            'wikicrew',
+            'wikigent',
             slashLabel('Insert', t('삽입')),
           )
           for (const [label, icon, action, id] of objects) {
@@ -324,7 +324,7 @@ export async function markdown(ctx, content, editable) {
       $view(
         codeBlockSchema.node,
         (c) => (node, v, pos) =>
-          node.attrs.language === blockLanguage
+          isLocked(node.attrs.language)
             ? lockedBlock(node, v, pos, () => c.get(parserCtx))
             : fence(node, v, pos, ctx.private),
       ),
@@ -445,7 +445,7 @@ export async function markdown(ctx, content, editable) {
       )
   await crepe.create()
   view = crepe.editor.action((c) => c.get(editorViewCtx))
-  view.dom.classList.add('wikicrew-md')
+  view.dom.classList.add('wikigent-md')
   if (editable && host.isConnected) {
     const more = btn(
       t('삽입'),

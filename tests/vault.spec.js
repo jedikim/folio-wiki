@@ -31,7 +31,7 @@ async function login(page) {
   await page.waitForSelector('#library')
   return {
     Authorization:
-      'Bearer ' + (await page.evaluate(() => localStorage.wikicrew)),
+      'Bearer ' + (await page.evaluate(() => localStorage.wikigent)),
   }
 }
 async function pin(p) {
@@ -186,7 +186,7 @@ test('all files and hashtags, convert without losing versions, reject plaintext 
   ).toBe(403)
   await p.goto('/d/' + d.id)
   await pin(p)
-  await expect(p.locator('.wikicrew-md')).toContainText('Private Final')
+  await expect(p.locator('.wikigent-md')).toContainText('Private Final')
   await p.click('#relations [title="버전 기록"]')
   await p.click('#modal summary')
   await expect(p.locator('#modal details')).toContainText('private note 748')
@@ -195,10 +195,10 @@ test('all files and hashtags, convert without losing versions, reject plaintext 
   await expect(p.locator('.secure-preview')).toContainText('Private Draft')
   p.once('dialog', (dialog) => dialog.accept())
   await p.click('#modal .primary')
-  await expect(p.locator('.wikicrew-md')).toContainText('Private Draft')
+  await expect(p.locator('.wikigent-md')).toContainText('Private Draft')
   await p.reload()
   await pin(p)
-  await expect(p.locator('.wikicrew-md')).toContainText('Private Draft')
+  await expect(p.locator('.wikigent-md')).toContainText('Private Draft')
   expect(leaks).toEqual([])
 })
 test('encrypted HTML import stays offline and renders only local static content', async ({
@@ -326,7 +326,7 @@ test('remove Markdown encryption restores the same page, comments, versions, tag
   })
   await p.goto('/d/' + prior.id)
   await pin(p)
-  await expect(p.locator('.wikicrew-md')).toContainText('second version')
+  await expect(p.locator('.wikigent-md')).toContainText('second version')
   const remove = '#relations [title="문서 암호화 해제"]'
   await p.click(remove)
   await expect(p.locator('.vault-pad')).toContainText('평문')
@@ -382,7 +382,7 @@ test('remove Markdown encryption restores the same page, comments, versions, tag
   expect((await read(review + 'versions/1')).text).toBe('Text in first version')
   expect((await read(review + 'versions')).length).toBeGreaterThanOrEqual(4)
   await p.reload()
-  await expect(p.locator('.wikicrew-md')).toContainText('second version')
+  await expect(p.locator('.wikigent-md')).toContainText('second version')
   await post(review + 'versions/1', {
     action: 'restore',
     revision: doc.revision,
@@ -420,7 +420,7 @@ test('current page stays separate from other titles, sibling files, and tags and
     '# 오늘의 회의\n\n오늘의 **회의** #오늘817\n\n마지막 문장',
   )
   await p.goto('/d/' + d.id)
-  await expect(p.locator('.wikicrew-md')).toContainText('마지막 문장')
+  await expect(p.locator('.wikigent-md')).toContainText('마지막 문장')
   const searches = []
   p.on('request', (req) => {
     if (req.url().endsWith('/api/find')) searches.push(req.postDataJSON().query)
@@ -454,7 +454,7 @@ test('current page stays separate from other titles, sibling files, and tags and
     .poll(() =>
       p.evaluate(() => {
         const range =
-          CSS.highlights?.get('wikicrew-search')?.values().next().value ??
+          CSS.highlights?.get('wikigent-search')?.values().next().value ??
           getSelection().getRangeAt(0)
         return (
           range.startContainer.parentElement.tagName + ' ' + range.toString()

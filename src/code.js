@@ -31,7 +31,7 @@ function query(language, text) {
 }
 
 // Color ranges are view-only. Never write HTML into editable DOM or into Markdown.
-const plugin = new PluginKey('wikicrewSyntax')
+const plugin = new PluginKey('wikigentSyntax')
 export const syntax = $prose(
   () =>
     new Plugin({
@@ -66,6 +66,7 @@ export const syntax = $prose(
                 'mermaid',
                 'math',
                 'whiteboard',
+                'wikigent-encrypted',
                 'wikicrew-encrypted',
                 'text',
                 'plaintext',

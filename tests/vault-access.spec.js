@@ -23,7 +23,7 @@ test('desktop owner to mobile reader with one shared document password and owner
     await p.waitForSelector('#library')
     return {
       Authorization:
-        'Bearer ' + (await p.evaluate(() => localStorage.wikicrew)),
+        'Bearer ' + (await p.evaluate(() => localStorage.wikigent)),
     }
   }
   const submit = async (p) => {
@@ -77,11 +77,11 @@ test('desktop owner to mobile reader with one shared document password and owner
     await expect(reader.locator('#surface')).toBeEmpty()
     await screen(reader, 'unlock')
     await submit(reader)
-    await expect(reader.locator('.wikicrew-md')).toContainText('아이콘 검토')
+    await expect(reader.locator('.wikigent-md')).toContainText('아이콘 검토')
     await expect(
       reader.locator('#actions [title=편집],#tagBar .tag-add'),
     ).toHaveCount(0)
-    await expect(reader.locator('.wikicrew-md input').first()).toBeChecked()
+    await expect(reader.locator('.wikigent-md input').first()).toBeChecked()
     await screen(reader, 'read')
     expect(
       await reader.evaluate(() => document.documentElement.scrollWidth),
@@ -126,7 +126,7 @@ test('desktop owner to mobile reader with one shared document password and owner
     await expect(owner.locator('#meta')).toContainText('자동 저장됨')
     await reader.goto(owner.url())
     await submit(reader)
-    await expect(reader.locator('.wikicrew-md')).toContainText(
+    await expect(reader.locator('.wikigent-md')).toContainText(
       '수정 후 다시 열기',
     )
   } finally {

@@ -4,29 +4,29 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { randomUUID } from 'node:crypto'
 import assert from 'node:assert/strict'
-const { ADMIN_USER, ADMIN_PASSWORD, WIKICREW_URL, WIKICREW_TOKEN } = process.env
-assert(ADMIN_USER && ADMIN_PASSWORD && WIKICREW_URL && WIKICREW_TOKEN)
-const client = new Client({ name: 'wikicrew-smoke', version: '1.0' })
+const { ADMIN_USER, ADMIN_PASSWORD, WIKIGENT_URL, WIKIGENT_TOKEN } = process.env
+assert(ADMIN_USER && ADMIN_PASSWORD && WIKIGENT_URL && WIKIGENT_TOKEN)
+const client = new Client({ name: 'wikigent-smoke', version: '1.0' })
 await client.connect(
   new StdioClientTransport({
     command: process.execPath,
     args: ['mcp.mjs'],
-    env: { WIKICREW_URL, WIKICREW_TOKEN },
+    env: { WIKIGENT_URL, WIKIGENT_TOKEN },
   }),
 )
 const browser = await chromium.launch()
 const page = await browser.newPage()
 page.setDefaultTimeout(15000)
-const title = 'WikiCrew smoke ' + randomUUID()
+const title = 'Wikigent smoke ' + randomUUID()
 const created = []
 async function call(name, args) {
-  const r = await client.callTool({ name: 'wikicrew_' + name, arguments: args })
+  const r = await client.callTool({ name: 'wikigent_' + name, arguments: args })
   if (r.isError)
     throw Error(name + ' failed: ' + r.content[0].text.slice(0, 80))
   return JSON.parse(r.content[0].text)
 }
 try {
-  await page.goto(WIKICREW_URL)
+  await page.goto(WIKIGENT_URL)
   await page.fill('[name=name]', ADMIN_USER)
   await page.fill('[name=password]', ADMIN_PASSWORD)
   await page.click('#signin button')
@@ -65,7 +65,7 @@ try {
   await page.click('#actions [title=편집]')
   await page.locator('li[data-checked] input').first().check()
   await checkAlignment()
-  const table = page.locator('.wikicrew-md table.children')
+  const table = page.locator('.wikigent-md table.children')
   const at = (row, col) =>
     table.locator('tr').nth(row).locator('td,th').nth(col)
   const edit = (action) =>
@@ -136,7 +136,7 @@ try {
     files: [
       {
         path: 'index.html',
-        text: '<!doctype html><h1>WikiCrew</h1><script type="module" src="/assets/app.js"></script>',
+        text: '<!doctype html><h1>Wikigent</h1><script type="module" src="/assets/app.js"></script>',
       },
       {
         path: 'assets/app.js',
@@ -179,7 +179,7 @@ try {
       {
         path: 'doc.md',
         text:
-          '# WikiCrew\n\n```mermaid\n' +
+          '# Wikigent\n\n```mermaid\n' +
           graph +
           '\n```\n\n```math\nE=mc^2\n```',
       },
@@ -195,14 +195,14 @@ try {
   await page.click('[title="편집"]')
   await page.locator('.katex').waitFor()
   await page
-    .frameLocator('.wikicrew-md iframe')
+    .frameLocator('.wikigent-md iframe')
     .locator('#preview > svg')
     .waitFor()
   await page.waitForFunction(
-    () => document.querySelector('.wikicrew-md iframe')?.clientHeight > 4000,
+    () => document.querySelector('.wikigent-md iframe')?.clientHeight > 4000,
   )
   const dimensions = await page
-    .frameLocator('.wikicrew-md iframe')
+    .frameLocator('.wikigent-md iframe')
     .locator('#preview > svg')
     .evaluate((e) => [innerHeight, e.getBoundingClientRect().height])
   assert(Math.abs(dimensions[0] - dimensions[1]) < 2)

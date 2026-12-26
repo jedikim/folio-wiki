@@ -42,7 +42,7 @@ test('inline calendar, time and status remember the selected values in both lang
   await p.click('#signin button')
   await p.click('#library .create')
   await p.click('#create-page')
-  await p.locator('.wikicrew-md').fill('리뷰 회의 ')
+  await p.locator('.wikigent-md').fill('리뷰 회의 ')
   await p.click('#tools [title="날짜 및 시간"]')
   await p.click('dialog [title="지금"]')
   await expect(p.locator('dialog [type=time]')).toHaveValue(/^\d\d:\d\d$/)
@@ -53,15 +53,15 @@ test('inline calendar, time and status remember the selected values in both lang
   await expect(p.locator('time.date')).toHaveText(/2028.*29.*16:40/)
   await p.click('#tools [title=상태]')
   await p.click('dialog [title="검토 중"]')
-  await expect(p.locator('.wikicrew-md .review')).toHaveText('검토 중')
+  await expect(p.locator('.wikigent-md .review')).toHaveText('검토 중')
   await p.click('time.date')
   await p.fill('dialog [type=time]', '17:15')
   await p.click('dialog [title="적용"]')
-  await p.click('.wikicrew-md .review')
+  await p.click('.wikigent-md .review')
   await p.click('dialog [title="완료"]')
   await p.click('#actions [title=원문]')
   await expect(p.locator('#source')).toHaveValue(
-    /리뷰 회의.*wikicrew-date-2028-02-29T17:15.*wikicrew-status-done/,
+    /리뷰 회의.*wikigent-date-2028-02-29T17:15.*wikigent-status-done/,
   )
   await p.click('#actions [title="화면 편집"]')
   await p.click('#actions [title=저장]')
@@ -72,7 +72,7 @@ test('inline calendar, time and status remember the selected values in both lang
     '2028-02-29T17:15',
   )
   await p.selectOption('#side select', 'en')
-  await expect(p.locator('.wikicrew-md .done')).toHaveText('Done')
+  await expect(p.locator('.wikigent-md .done')).toHaveText('Done')
   await expect(p.locator('time.date')).toContainText('17:15')
   await p.click('#actions [title=Edit]')
   await p.click('time.date')

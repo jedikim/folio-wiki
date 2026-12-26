@@ -19,7 +19,7 @@ export async function checkLists(
   p.setDefaultTimeout(10000)
   let headers, id
   const click = (loc) => (mobile ? loc.tap() : loc.click())
-  const editor = p.locator('.wikicrew-md')
+  const editor = p.locator('.wikigent-md')
   const paragraph = (text) =>
     editor.locator('p').filter({ hasText: text }).first()
   const atEnd = async (text) => {
@@ -39,7 +39,7 @@ export async function checkLists(
     await p.click('#actions [title=저장]')
     await p.waitForSelector('#actions [title=편집]')
     await p.reload()
-    await p.waitForSelector('.wikicrew-md[contenteditable=false]')
+    await p.waitForSelector('.wikigent-md[contenteditable=false]')
   }
   const structure = async () => {
     const top = editor.locator(':scope > ul').first()
@@ -75,7 +75,7 @@ export async function checkLists(
     await p.waitForSelector('#library')
     headers = {
       Authorization:
-        'Bearer ' + (await p.evaluate(() => localStorage.wikicrew)),
+        'Bearer ' + (await p.evaluate(() => localStorage.wikigent)),
     }
     const source =
       '- [x] 기획\n- 검토\n\n1. 발행\n\n## 비고\n\n- 준비\n- 다음 항목\n'
@@ -169,7 +169,7 @@ export async function checkLists(
     expect(md).toContain('//example.org/guide')
     if (readMarkdown) expect(await readMarkdown(id)).toBe(md)
     await p.reload()
-    await p.waitForSelector('.wikicrew-md[contenteditable=false]')
+    await p.waitForSelector('.wikigent-md[contenteditable=false]')
     await structure()
     await expect(paragraph('검수')).toContainText('https://example.org/guide')
     if (evidence)

@@ -11,6 +11,6 @@ test('nested comments notify the two accounts and CC stays private across downlo
     owner: ['admin', 'test-only-12345'],
     peer: ['mention_' + browserName, 'peer-only-12345'],
     createPeer: true,
-    evidence: process.env.WIKICREW_MENTION_SCREEN,
+    evidence: process.env.WIKIGENT_MENTION_SCREEN,
   })
 })

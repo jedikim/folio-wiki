@@ -49,6 +49,7 @@ const params = (id, role, iv) => ({
   name: 'AES-GCM',
   iv,
   tagLength: 128,
+  // Stable v1 associated data. A rename must not invalidate existing ciphertext.
   additionalData: utf8.encode('WikiCrew/1/' + id + '/' + role),
 })
 async function seal({ id, key }, role, data) {

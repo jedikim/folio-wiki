@@ -3,28 +3,28 @@ import { chromium } from '@playwright/test'
 import { checkBoards } from './board-check.mjs'
 import assert from 'node:assert/strict'
 const {
-  WIKICREW_URL,
+  WIKIGENT_URL,
   ADMIN_USER,
   ADMIN_PASSWORD,
-  WIKICREW_PEER_USER,
-  WIKICREW_PEER_PASSWORD,
-  WIKICREW_EVIDENCE,
+  WIKIGENT_PEER_USER,
+  WIKIGENT_PEER_PASSWORD,
+  WIKIGENT_EVIDENCE,
 } = process.env
 assert(
-  WIKICREW_URL &&
+  WIKIGENT_URL &&
     ADMIN_USER &&
     ADMIN_PASSWORD &&
-    WIKICREW_PEER_USER &&
-    WIKICREW_PEER_PASSWORD &&
-    ADMIN_USER !== WIKICREW_PEER_USER,
+    WIKIGENT_PEER_USER &&
+    WIKIGENT_PEER_PASSWORD &&
+    ADMIN_USER !== WIKIGENT_PEER_USER,
 )
 const browser = await chromium.launch()
 try {
   await checkBoards(browser, {
-    baseURL: WIKICREW_URL,
+    baseURL: WIKIGENT_URL,
     owner: [ADMIN_USER, ADMIN_PASSWORD],
-    peer: [WIKICREW_PEER_USER, WIKICREW_PEER_PASSWORD],
-    evidence: WIKICREW_EVIDENCE,
+    peer: [WIKIGENT_PEER_USER, WIKIGENT_PEER_PASSWORD],
+    evidence: WIKIGENT_EVIDENCE,
   })
 } finally {
   await browser.close()

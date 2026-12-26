@@ -143,7 +143,7 @@ function jumpToMatch(target, at, q) {
   }
   const range = textRange(target, at, q.length)
   if (!range || fold(range.toString()) !== q) return
-  showRange(range, 'wikicrew-search')
+  showRange(range, 'wikigent-search')
 }
 export function searchPanel({
   api,
@@ -155,7 +155,7 @@ export function searchPanel({
   page,
 }) {
   const box = modal(t('검색'))
-  CSS.highlights?.delete('wikicrew-search')
+  CSS.highlights?.delete('wikigent-search')
   $('#modal').className = 'search-box'
   const tabs = el('div', null, 'row search-scopes')
   tabs.setAttribute('role', 'group')

@@ -62,7 +62,7 @@ const newer = (a, b) =>
 export const emptyScene = () => ({
   type: 'excalidraw',
   version: 2,
-  source: 'WikiCrew',
+  source: 'Wikigent',
   elements: [],
   appState: { viewBackgroundColor: '#ffffff' },
   files: {},

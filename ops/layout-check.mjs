@@ -151,7 +151,7 @@ export async function checkLayout(
     await expect(p.locator('#library')).toBeVisible()
     expect(errors).toEqual([])
   } finally {
-    const token = await p.evaluate(() => localStorage.wikicrew)
+    const token = await p.evaluate(() => localStorage.wikigent)
     await p.request.post('/api/logout', {
       headers: { Authorization: 'Bearer ' + token },
       data: {},

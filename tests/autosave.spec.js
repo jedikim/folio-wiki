@@ -62,7 +62,7 @@ test('transient offline retry, same-tab typing during a save and two-tab conflic
   await expect(stale.locator('#source')).toHaveValue('덮어쓰면 안 되는 값')
   await stale.close()
   await p.reload()
-  await expect(p.locator('.wikicrew-md')).toContainText('재연결한 뒤 보일 본문')
+  await expect(p.locator('.wikigent-md')).toContainText('재연결한 뒤 보일 본문')
   await expect(p.locator('#meta')).toContainText('v4')
 })
 
@@ -98,7 +98,7 @@ test('a lost creation response followed by new edits creates only one page', asy
   await expect(p.locator('#meta')).toContainText('저장 실패')
   await p.fill('#source', '다음 저장')
   await p.click('#actions [title=저장]')
-  await expect(p.locator('.wikicrew-md')).toHaveText('다음 저장')
+  await expect(p.locator('.wikigent-md')).toHaveText('다음 저장')
   await expect(p.locator('#meta')).toContainText('v2')
   await p.click('#crumb')
   await expect(
@@ -119,9 +119,9 @@ test('link shortcut preserves selected label and literal brackets in a code bloc
   await p.click('#actions [title=원문]')
   await p.fill('#source', '문서 바로가기\n\n~~~js\nconst array = \n~~~')
   await p.click('#actions [title="화면 편집"]')
-  await p.locator('.wikicrew-md p').first().click()
+  await p.locator('.wikigent-md p').first().click()
   await p
-    .locator('.wikicrew-md p')
+    .locator('.wikigent-md p')
     .first()
     .evaluate((el) => {
       const r = document.createRange()
@@ -135,9 +135,9 @@ test('link shortcut preserves selected label and literal brackets in a code bloc
   await p.click('dialog [title="외부 링크"]')
   await p.fill('dialog input', 'https://example.org')
   await p.keyboard.press('Enter')
-  await expect(p.locator('.wikicrew-md a')).toHaveText('문서 바로가기')
-  await p.locator('.wikicrew-md code').click()
+  await expect(p.locator('.wikigent-md a')).toHaveText('문서 바로가기')
+  await p.locator('.wikigent-md code').click()
   await p.keyboard.type('[[')
   await expect(p.locator('dialog')).toBeHidden()
-  await expect(p.locator('.wikicrew-md code')).toContainText('[[')
+  await expect(p.locator('.wikigent-md code')).toContainText('[[')
 })

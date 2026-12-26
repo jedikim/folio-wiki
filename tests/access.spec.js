@@ -26,7 +26,7 @@ async function login(p, account = owner) {
   await p.fill('[name=password]', account.password)
   await p.click('#signin button')
   await p.waitForSelector('#library')
-  return token(await p.evaluate(() => localStorage.wikicrew))
+  return token(await p.evaluate(() => localStorage.wikigent))
 }
 async function member(r, admin) {
   const result = await r.post('/api/users', { headers: admin, data: peer })
@@ -310,7 +310,7 @@ for (const kind of ['md', 'html'])
       await p.waitForSelector('.access-button')
       await check('private', true)
       if (kind === 'md')
-        await expect(p.locator('.wikicrew-md')).toContainText(secret)
+        await expect(p.locator('.wikigent-md')).toContainText(secret)
       else
         await expect(p.frameLocator('#preview').locator('h1')).toHaveText(
           secret,
@@ -379,7 +379,7 @@ test('admin database download includes versions and ciphertext, separate restore
       )
     clone()
     expect(clone).toThrow()
-    const db = new DatabaseSync(target + '/wikicrew.sqlite', { readOnly: true })
+    const db = new DatabaseSync(target + '/wikigent.sqlite', { readOnly: true })
     try {
       const one = (sql, ...params) => db.prepare(sql).get(...params)
       expect(one('PRAGMA integrity_check').integrity_check).toBe('ok')
@@ -438,7 +438,7 @@ test('already open pages and page search close for the second account', async ({
   try {
     await login(viewer, peer)
     await viewer.goto('/d/' + d.id)
-    await expect(viewer.locator('.wikicrew-md')).toContainText('brief window')
+    await expect(viewer.locator('.wikigent-md')).toContainText('brief window')
     await viewer.tap('#searchAll')
     await viewer.fill('.search-box input', 'brief')
     await expect(viewer.locator('.result')).toHaveCount(1)

@@ -17,7 +17,7 @@ export async function checkOverlays(
   await p.click('#signin button')
   await p.waitForSelector('#library')
   const headers = {
-    Authorization: 'Bearer ' + (await p.evaluate(() => localStorage.wikicrew)),
+    Authorization: 'Bearer ' + (await p.evaluate(() => localStorage.wikigent)),
   }
   const title = '편집 도구 점검 · ' + randomUUID().slice(0, 6)
   const md =
@@ -27,7 +27,7 @@ export async function checkOverlays(
     base64: Buffer.from(text).toString('base64'),
   })
   const shot =
-    '<svg xmlns="http://www.w3.org/2000/svg" width="410" height="114" viewBox="0 0 410 114"><rect width="410" height="114" fill="#e0f3ee"/><rect x="16" y="14" width="378" height="86" fill="white" rx="8"/><circle cx="50" cy="57" r="15" fill="#008764"/><path d="M43 57l5 5 9-11" fill="none" stroke="white" stroke-width="3"/><text x="80" y="54" fill="#184837" font-family="sans-serif" font-size="18" font-weight="bold">WikiCrew</text><text x="80" y="76" fill="#42675b" font-family="sans-serif" font-size="14">Release checklist</text></svg>'
+    '<svg xmlns="http://www.w3.org/2000/svg" width="410" height="114" viewBox="0 0 410 114"><rect width="410" height="114" fill="#e0f3ee"/><rect x="16" y="14" width="378" height="86" fill="white" rx="8"/><circle cx="50" cy="57" r="15" fill="#008764"/><path d="M43 57l5 5 9-11" fill="none" stroke="white" stroke-width="3"/><text x="80" y="54" fill="#184837" font-family="sans-serif" font-size="18" font-weight="bold">Wikigent</text><text x="80" y="76" fill="#42675b" font-family="sans-serif" font-size="14">Release checklist</text></svg>'
   const result = await p.request.post('/api/docs', {
     headers,
     data: {
@@ -43,7 +43,7 @@ export async function checkOverlays(
   try {
     await p.goto('/d/' + id)
     await p.click('#actions [title=편집]')
-    const ed = p.locator('.wikicrew-md')
+    const ed = p.locator('.wikigent-md')
     const table = ed.locator('.milkdown-table-block')
     const cell = ed.locator('td').nth(1)
     const media = ed.locator('td .media-block')
