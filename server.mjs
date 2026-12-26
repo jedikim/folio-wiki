@@ -19,9 +19,19 @@ import {
   scryptSync,
   timingSafeEqual,
 } from 'node:crypto'
-import { mkdirSync, readFileSync, existsSync } from 'node:fs'
+import {
+  createReadStream,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  statSync,
+  readFileSync,
+  existsSync,
+} from 'node:fs'
 import { resolve, posix } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
+import { DatabaseSync, backup } from 'node:sqlite'
+import { tmpdir } from 'node:os'
+import { pipeline } from 'node:stream/promises'
 import mime from 'mime-types'
 import { z } from 'zod'
 
@@ -48,6 +58,15 @@ CREATE INDEX IF NOT EXISTS recent ON docs(modified DESC);
 const one = (sql, ...args) => db.prepare(sql).get(...args)
 const all = (sql, ...args) => db.prepare(sql).all(...args)
 const run = (sql, ...args) => db.prepare(sql).run(...args)
+// Existing libraries keep their team visibility. Only an owner's web
+// session may open private content, including metadata and attachments.
+if (!one("SELECT 1 FROM pragma_table_info('docs') WHERE name='visibility'"))
+  db.exec(
+    "ALTER TABLE docs ADD COLUMN visibility TEXT NOT NULL DEFAULT 'team' CHECK(visibility IN ('private','team'))",
+  )
+const visibility = z.enum(['team', 'private'])
+const viewer = (user) => (user.kind === 'web' ? user.name : null)
+const visible = (d, user) => d.visibility === 'team' || d.owner === viewer(user)
 function transaction(fn) {
   db.exec('BEGIN IMMEDIATE')
   try {
@@ -130,7 +149,7 @@ function issue(name, kind) {
 }
 let attempts = 0
 setInterval(() => (attempts = 0), 60000).unref()
-function signIn(body) {
+function verifyPassword(body) {
   check(++attempts <= 60, 429, '잠시 후 다시 시도하세요.')
   const { name, password } = login.parse(body)
   const u = one('SELECT * FROM users WHERE name=?', name)
@@ -140,7 +159,48 @@ function signIn(body) {
     401,
     '아이디 또는 비밀번호를 확인하세요.',
   )
-  return issue(name, 'web')
+  return name
+}
+function signIn(body) {
+  return issue(verifyPassword(body), 'web')
+}
+// Stream a transactionally consistent copy. The server never serves the data
+// directory, and the browser doesn't get a reusable download URL.
+let exporting = false
+async function exportDatabase(user, body, res) {
+  check(user.kind === 'web' && user.admin, 403)
+  check(!exporting, 409, '이미 데이터베이스를 복제 중입니다.')
+  verifyPassword({ name: user.name, password: body.password })
+  exporting = true
+  let folder
+  try {
+    folder = mkdtempSync(resolve(tmpdir(), 'wikicrew-'))
+    const path = resolve(folder, 'wikicrew.sqlite')
+    await backup(db, path, {
+      rate: 256,
+      progress: () => {
+        if (res.destroyed) throw Error('Download cancelled')
+      },
+    })
+    check(
+      one(
+        'SELECT 1 FROM tokens WHERE hash=? AND expiry>?',
+        user.hash,
+        Date.now(),
+      ),
+      401,
+    )
+    res.setHeader('Content-Type', 'application/octet-stream')
+    res.setHeader(
+      'Content-Disposition',
+      'attachment; filename="wikicrew.sqlite"',
+    )
+    res.setHeader('Content-Length', statSync(path).size)
+    await pipeline(createReadStream(path), res)
+  } finally {
+    exporting = false
+    if (folder) rmSync(folder, { force: true, recursive: true })
+  }
 }
 const pathSchema = z
   .string()
@@ -169,6 +229,7 @@ const changes = z
       .optional(),
     revision: version.optional(),
     parent: z.string().uuid().nullable().optional(),
+    visibility: visibility.optional(),
     title: titleSchema.optional(),
     kind: z.enum(['md', 'html', 'board']).optional(),
     entry: pathSchema.optional(),
@@ -215,16 +276,20 @@ const vaultRoute = vault({
   describe,
   pathSchema,
   reviews,
-  revokeTickets(id) {
-    for (const [key, ticket] of tickets)
-      if (ticket.id === id) tickets.delete(key)
-  },
+  revokeTickets,
 })
+// Signal removal of previously visible data on the next existing inbox
+// poll. Do not send document identifiers to accounts that lost access.
+let accessEpoch = randomUUID()
+function revokeTickets(id) {
+  accessEpoch = randomUUID()
+  for (const [key, ticket] of tickets) if (ticket.id === id) tickets.delete(key)
+}
 const fields =
-  "id, owner, title, kind, entry, revision, modified, coalesce((SELECT displayName FROM profiles WHERE name=docs.owner),'') AS ownerDisplayName"
-function getDoc(id) {
+  "id, owner, title, kind, visibility, entry, revision, modified, coalesce((SELECT displayName FROM profiles WHERE name=docs.owner),'') AS ownerDisplayName"
+function getDoc(id, user) {
   const d = one('SELECT * FROM docs WHERE id=?', id)
-  check(d, 404, '문서를 찾을 수 없습니다.')
+  check(d && (!user || visible(d, user)), 404, '문서를 찾을 수 없습니다.')
   return d
 }
 const tickets = new Map()
@@ -236,6 +301,7 @@ function tagged(d) {
   return { ...doc, tags: JSON.parse(labels || '[]') }
 }
 function describe(d, user) {
+  check(user ? visible(d, user) : d.visibility === 'team' && !!d.share, 404)
   const { share, ...info } = d
   if (user)
     info.tags = JSON.parse(
@@ -243,7 +309,11 @@ function describe(d, user) {
     )
   if (user)
     info.parent =
-      one('SELECT parent FROM outline WHERE doc=?', d.id)?.parent ?? null
+      one(
+        "SELECT parent FROM outline JOIN docs ON docs.id=outline.parent WHERE doc=? AND (visibility='team' OR owner=?)",
+        d.id,
+        viewer(user),
+      )?.parent ?? null
   if (d.kind === 'sealed') {
     check(
       user?.kind === 'web',
@@ -275,6 +345,8 @@ function describe(d, user) {
 }
 function save(d, input, user, onSaved) {
   const patch = changes.parse(input)
+  check(!d || patch.visibility === undefined)
+  if (patch.visibility === 'private') check(user.kind === 'web', 403)
   if (!d && patch.kind === 'board') {
     check(!patch.files.length && !patch.remove.length && !patch.entry)
     patch.entry = 'board.excalidraw'
@@ -312,15 +384,16 @@ function save(d, input, user, onSaved) {
       )
     else
       run(
-        'INSERT INTO docs VALUES(?,?,?,?,?,1,?,NULL)',
+        'INSERT INTO docs(id,owner,title,kind,entry,revision,modified,share,visibility) VALUES(?,?,?,?,?,1,?,NULL,?)',
         id,
         user.name,
         title,
         kind,
         entry,
         Date.now(),
+        patch.visibility ?? 'team',
       )
-    if (patch.parent !== undefined) place(id, patch.parent)
+    if (patch.parent !== undefined) place(user, id, patch.parent)
     for (const p of patch.remove)
       run('DELETE FROM files WHERE doc=? AND path=?', id, p)
     for (const f of patch.files)
@@ -366,8 +439,9 @@ function save(d, input, user, onSaved) {
   return describe(getDoc(id), user)
 }
 // Parents organize the library only. Sharing and ownership never propagate to children.
-function place(id, parent, before = null) {
-  if (parent !== null) getDoc(parent)
+function place(user, id, parent, before = null) {
+  if (parent !== null) getDoc(parent, user)
+  if (before !== null) getDoc(before, user)
   const ancestors = new Set([id])
   for (
     let cursor = parent;
@@ -390,7 +464,7 @@ function place(id, parent, before = null) {
   )
   siblings.forEach((item, i) => set.run(item, parent, i))
 }
-function api(path, method, body, token) {
+function api(path, method, body, token, res) {
   if (path === 'login' && method === 'POST') return signIn(body)
   if (path.startsWith('public/') && method === 'GET') {
     const d = one('SELECT * FROM docs WHERE share=?', path.slice(7))
@@ -404,8 +478,10 @@ function api(path, method, body, token) {
   )
   check(user, 401, '로그인이 필요합니다.')
   const { name, admin, kind } = user
+  if (path === 'admin/backup' && method === 'POST')
+    return exportDatabase(user, body, res)
   if (path === 'me' && method === 'GET')
-    return { name, admin, displayName: nameFor(name) }
+    return { name, admin, displayName: nameFor(name), accessEpoch }
   if (path === 'profiles' && method === 'GET' && kind === 'web')
     return profiles()
   if (method === 'POST' && kind === 'web') {
@@ -465,7 +541,7 @@ function api(path, method, body, token) {
       })
       .strict()
       .parse(body)
-    const d = getDoc(x.id)
+    const d = getDoc(x.id, user)
     check(d.owner === name && d.kind !== 'board', 403)
     check(
       d.revision === x.revision,
@@ -496,7 +572,8 @@ function api(path, method, body, token) {
       "SELECT path,CASE WHEN instr(substr(content,1,4096),x'00')=0 THEN content END AS content FROM files WHERE doc=? ORDER BY path",
     )
     for (const row of all(
-      'SELECT id,title,owner,kind,displayName AS ownerDisplayName,labels FROM docs LEFT JOIN profiles ON profiles.name=docs.owner LEFT JOIN doc_tags ON doc_tags.doc=docs.id ORDER BY modified DESC',
+      "SELECT id,title,owner,kind,visibility,displayName AS ownerDisplayName,labels FROM docs LEFT JOIN profiles ON profiles.name=docs.owner LEFT JOIN doc_tags ON doc_tags.doc=docs.id WHERE visibility='team' OR owner=? ORDER BY modified DESC",
+      viewer(user),
     )) {
       const d = tagged(row)
       if (tags) {
@@ -518,7 +595,7 @@ function api(path, method, body, token) {
     const x = z
       .object({ id: z.string().uuid(), enabled: z.boolean() })
       .parse(body)
-    getDoc(x.id)
+    getDoc(x.id, user)
     run(
       x.enabled
         ? 'INSERT OR IGNORE INTO stars VALUES(?,?)'
@@ -537,16 +614,17 @@ function api(path, method, body, token) {
         revision: version,
       })
       .parse(body)
-    const item = getDoc(x.id)
+    const item = getDoc(x.id, user)
     check(item.owner === name, 403, '작성자만 변경할 수 있습니다.')
     check(item.revision === x.revision, 409, '문서 목록을 새로고침하세요.')
     transaction(() => {
-      place(x.id, x.parent, x.before)
+      place(user, x.id, x.parent, x.before)
       run('UPDATE docs SET revision=revision+1 WHERE id=?', x.id)
     })
     return {}
   }
-  if (path === 'notifications') return reviews.inbox(user, method, body)
+  if (path === 'notifications')
+    return { ...reviews.inbox(user, method, body), accessEpoch }
   if (path === 'mentions' && method === 'GET' && kind === 'web')
     return reviews.members()
   const reviewRoute =
@@ -570,7 +648,7 @@ function api(path, method, body, token) {
       body.request,
     )
     if (prior) {
-      const doc = getDoc(prior.doc)
+      const doc = getDoc(prior.doc, user)
       check(
         doc.owner === name &&
           (prior.created
@@ -592,21 +670,51 @@ function api(path, method, body, token) {
       return all(
         'SELECT ' +
           fields +
-          ',(SELECT labels FROM doc_tags WHERE doc=docs.id) AS labels,parent,coalesce(ordering,-modified) AS position,exists(SELECT 1 FROM stars WHERE stars.name=? AND stars.doc=docs.id) AS starred FROM docs LEFT JOIN outline ON outline.doc=docs.id ORDER BY modified DESC,id',
+          `,(SELECT labels FROM doc_tags WHERE doc=docs.id) AS labels,
+          (SELECT p.id FROM docs p WHERE p.id=outline.parent AND (p.visibility='team' OR p.owner=?)) AS parent,
+          coalesce(ordering,-modified) AS position,exists(SELECT 1 FROM stars WHERE stars.name=? AND stars.doc=docs.id) AS starred
+          FROM docs LEFT JOIN outline ON outline.doc=docs.id WHERE visibility='team' OR owner=? ORDER BY modified DESC,id`,
+        viewer(user),
         name,
+        viewer(user),
       ).map(tagged)
     if (method === 'POST') return save(null, body, user)
   }
-  const match = /^docs\/([a-f0-9-]+)(\/share)?$/.exec(path)
+  const match = /^docs\/([a-f0-9-]+)(\/(?:share|visibility))?$/.exec(path)
   check(match, 404)
-  const d = getDoc(match[1])
-  if (method === 'GET') return describe(d, user)
+  const d = getDoc(match[1], user)
+  if (method === 'GET' && !match[2]) return describe(d, user)
   check(d.owner === name, 403, '작성자만 변경할 수 있습니다.')
   check(
     body.revision === d.revision,
     409,
     '최신 버전이 변경됐습니다. 내보내기로 초안을 보관한 뒤 다시 여세요.',
   )
+  if (match[2] === '/visibility' && method === 'POST') {
+    check(kind === 'web', 403)
+    const next = visibility.parse(body.visibility)
+    if (next !== d.visibility) {
+      transaction(() => {
+        run(
+          'UPDATE docs SET visibility=?,share=NULL,revision=revision+1,modified=? WHERE id=?',
+          next,
+          Date.now(),
+          d.id,
+        )
+        if (next === 'private') {
+          run(
+            'DELETE FROM md_notifications WHERE comment IN (SELECT id FROM md_comments WHERE doc=?) AND recipient<>?',
+            d.id,
+            name,
+          )
+          run('DELETE FROM stars WHERE doc=? AND name<>?', d.id, name)
+        }
+      })
+      revokeTickets(d.id)
+      if (d.kind === 'board') collab.revoke()
+    }
+    return describe(getDoc(d.id), user)
+  }
   if (d.kind === 'sealed')
     check(
       kind === 'web' && method === 'DELETE' && !match[2],
@@ -619,7 +727,8 @@ function api(path, method, body, token) {
       403,
       '화이트보드는 위키에서 관리하세요.',
     )
-  if (match[2] && method === 'POST' && kind === 'web') {
+  if (match[2] === '/share' && method === 'POST' && kind === 'web') {
+    check(d.visibility === 'team', 403)
     const share = body.enabled === true ? secret() : null
     run('UPDATE docs SET share=?,revision=revision+1 WHERE id=?', share, d.id)
     return describe(getDoc(d.id), user)
@@ -660,9 +769,13 @@ function serveSite(req, res, path, raw) {
     t &&
     t.expiry > Date.now() &&
     one('SELECT 1 FROM tokens WHERE hash=? AND expiry>?', t.hash, Date.now())
-      ? one('SELECT id FROM docs WHERE id=?', t.id)
-      : one('SELECT id FROM docs WHERE share=?', key)
-  check(d && getDoc(d.id).kind !== 'sealed', 404)
+      ? one(
+          "SELECT id,kind FROM docs WHERE id=? AND (visibility='team' OR owner=(SELECT name FROM tokens WHERE hash=? AND kind='web'))",
+          t.id,
+          t.hash,
+        )
+      : one("SELECT id,kind FROM docs WHERE share=? AND visibility='team'", key)
+  check(d && d.kind !== 'sealed', 404)
   let file = parts.join('/')
   if (!file || file.endsWith('/')) file += 'index.html'
   const f = one('SELECT content FROM files WHERE doc=? AND path=?', d.id, file)
@@ -753,7 +866,9 @@ const server = createServer(async (req, res) => {
         req.method,
         body,
         req.headers.authorization?.replace(/^Bearer /, '') || '',
+        res,
       )
+      if (res.writableEnded || res.destroyed) return
       res.setHeader('Content-Type', 'application/json; charset=utf-8')
       return res.end(JSON.stringify(value))
     }
@@ -805,6 +920,7 @@ const server = createServer(async (req, res) => {
     )
     sendFile(res, path, readFileSync('dist' + path))
   } catch (e) {
+    if (res.headersSent || res.destroyed) return res.destroy()
     if (!e.status && !(e instanceof z.ZodError)) console.error(e.code || e.name)
     res.statusCode = e.status || (e instanceof z.ZodError ? 400 : 500)
     res.setHeader('Content-Type', 'application/json')

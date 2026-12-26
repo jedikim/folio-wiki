@@ -9,3 +9,6 @@
 !review.mjs
 !cc.mjs
 !anchors.mjs
+!vault.mjs
+!search.mjs
+!ops/clone-db.mjs

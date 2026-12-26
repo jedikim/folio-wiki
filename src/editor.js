@@ -232,7 +232,11 @@ export async function markdown(ctx, content, editable) {
       t('화이트보드'),
       'presentation',
       () =>
-        pickBoard(ctx.api, (id) => insertFence('whiteboard', { sample: id })),
+        pickBoard(
+          ctx.api,
+          (id) => insertFence('whiteboard', { sample: id }),
+          ctx.visibility,
+        ),
       'whiteboard',
     ],
     [t('날짜 및 시간'), 'calendar-days', () => pickDate(chip), 'date time'],

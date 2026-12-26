@@ -9,7 +9,7 @@ const labels = {
   reply: '내 댓글에 답글을 달았습니다',
   comment: '내 문서에 댓글을 달았습니다',
 }
-export function inbox(api, visit) {
+export function inbox(api, visit, syncAccess) {
   const bell = btn(t('알림'), 'bell', open, 'plain inbox-toggle', true)
   const count = el('b', null, 'inbox-count')
   count.setAttribute('aria-live', 'polite')
@@ -66,7 +66,12 @@ export function inbox(api, visit) {
     const id = ++sequence
     const next = await api('notifications', body ? 'POST' : 'GET', body)
     if (sequence !== id) return
-    if (!body && JSON.stringify(data) === JSON.stringify(next)) return
+    await syncAccess(next.accessEpoch)
+    if (
+      sequence !== id ||
+      (!body && JSON.stringify(data) === JSON.stringify(next))
+    )
+      return
     data = next
     render()
   }

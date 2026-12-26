@@ -111,7 +111,12 @@ export function boardPage(doc, me, api, manage, onDirty) {
       el('b', t('편집 권한')),
       access,
       list,
-      el('p', t('작성자는 항상 편집할 수 있고, 나머지 팀원은 볼 수 있습니다.')),
+      el(
+        'p',
+        doc.visibility === 'private'
+          ? t('팀 공개로 바꾸면 아래 편집 권한이 적용됩니다.')
+          : t('작성자는 항상 편집할 수 있고, 나머지 팀원은 볼 수 있습니다.'),
+      ),
       btn(
         t('저장'),
         'save',
@@ -134,18 +139,18 @@ export function boardPage(doc, me, api, manage, onDirty) {
     )
     refresh()
   }
-  actions.append(
-    btn(
-      t('링크 복사'),
-      'link',
-      async () => {
-        await navigator.clipboard.writeText(location.origin + '/d/' + doc.id)
-        toast(t('팀원용 링크를 복사했습니다.'))
-      },
-      '',
-      true,
-    ),
+  const copy = btn(
+    t('링크 복사'),
+    'link',
+    async () => {
+      await navigator.clipboard.writeText(location.origin + '/d/' + doc.id)
+      toast(t('팀원용 링크를 복사했습니다.'))
+    },
+    'board-copy',
+    true,
   )
+  copy.hidden = doc.visibility === 'private'
+  actions.append(copy)
   if (doc.owner === me.name)
     actions.append(btn(t('보드 설정'), 'settings-2', settings, '', true))
   actions.append(btn(t('파일 및 내보내기'), 'ellipsis', manage, '', true))
@@ -220,7 +225,7 @@ export function boardEmbed(node, remove) {
   }
 }
 
-export async function pickBoard(api, insert) {
+export async function pickBoard(api, insert, visibility) {
   const b = modal(t('화이트보드 삽입'))
   const search = el('input')
   search.placeholder = t('보드 이름')
@@ -239,6 +244,7 @@ export async function pickBoard(api, insert) {
         choose(
           await api('docs', 'POST', {
             kind: 'board',
+            visibility,
             title: search.value.trim() || t('제목 없음'),
           }),
         )
@@ -251,7 +257,11 @@ export async function pickBoard(api, insert) {
   b.append(search, create, el('small', t('기존 보드 선택')), list)
   search.focus()
   refresh()
-  const items = (await api('docs')).filter((d) => d.kind === 'board')
+  const items = (await api('docs')).filter(
+    (d) =>
+      d.kind === 'board' &&
+      (visibility === 'private' || d.visibility === 'team'),
+  )
   search.oninput = () => {
     list.replaceChildren(
       ...items

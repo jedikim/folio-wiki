@@ -1,4 +1,67 @@
 {
+  "문서의 공개 범위나 암호화 설정이 변경됐습니다.": [
+    "Visibility or encryption changed for this page."
+  ],
+  "비공개": ["Private"],
+  "팀 공개": ["Team"],
+  "공개 범위": ["Visibility"],
+  "공개 범위 변경": ["Change visibility"],
+  "공개 범위를 변경했습니다.": ["Visibility updated."],
+  "내 계정에서만 볼 수 있습니다. MCP와 외부 공유는 꺼집니다.": [
+    "Only you can view this page. MCP and public links are disabled."
+  ],
+  "모든 팀원이 볼 수 있습니다. 인터넷 공개 링크는 별도입니다.": [
+    "Visible to all team members. Public links are managed separately."
+  ],
+  "기존 공개 링크를 해제합니다. 하위 문서와 이미 복사한 내용은 바뀌지 않습니다.": [
+    "This revokes the public link. Child pages and existing copies are unchanged."
+  ],
+  "하위 문서의 공개 범위와 기존 링크의 해제 상태는 유지됩니다.": [
+    "Child page visibility stays the same. Previous public links stay disabled."
+  ],
+  "문서 암호화는 유지됩니다.": ["Encryption stays on."],
+  "제목과 태그는 팀에 표시됩니다. 본문은 비밀번호가 필요합니다.": [
+    "The team can see the title and tags. Content requires a password."
+  ],
+  "기존 보드 편집 권한이 다시 적용됩니다.": [
+    "Previous board editing permissions will apply again."
+  ],
+  "본문과 첨부파일, 댓글을 팀원이 볼 수 있습니다.": [
+    "Team members can view the content, attachments and comments."
+  ],
+  "전체 DB 복제": ["Clone database"],
+  "관리자 비밀번호": ["Admin password"],
+  "복제본 다운로드": ["Download database"],
+  "복제 중…": ["Creating a copy…"],
+  "복제본을 내려받았습니다.": ["Database download started."],
+  "이미 데이터베이스를 복제 중입니다.": ["A backup is already in progress."],
+  "모든 계정과 비공개 문서, 첨부파일, 버전, 세션 정보 및 공유 링크를 포함합니다. 복제본은 안전한 곳에 보관하세요.": [
+    "Includes all accounts, private pages, attachments, versions, session data and public links. Keep the copy secure."
+  ],
+  "암호화한 내용은 암호문으로 유지됩니다. 일반 문서는 복제본에서 읽을 수 있습니다.": [
+    "Encrypted content stays encrypted. Other pages can be read from this copy."
+  ],
+  "비공개 문서의 본문과 첨부파일을 추가로 암호화합니다.": [
+    "Encrypt the content and attachments of this private page."
+  ],
+  "암호화된 HTML은 스크립트를 실행하지 않습니다.": [
+    "Scripts are disabled in encrypted HTML."
+  ],
+  "팀 공개로 바꾸면 아래 편집 권한이 적용됩니다.": [
+    "These editing permissions take effect when shared with the team."
+  ],
+  "팀 공개로 바꾸면 제목과 태그도 팀에 표시됩니다.": [
+    "Switching to Team will also reveal the title and tags."
+  ],
+  "본문, 첨부파일과 이전 기록을 서버에 평문으로 저장합니다. 비공개 설정은 유지됩니다.": [
+    "Content, attachments and history will be stored as plaintext on the server. The page stays private."
+  ],
+  "내 계정에서만 검색할 수 있습니다. 비밀번호를 잊으면 복구할 수 없습니다.": [
+    "Only you can find this page. A lost password cannot be recovered."
+  ],
+  "해제 후 HTML 스크립트와 외부 연결이 다시 작동합니다.": [
+    "HTML scripts and external connections will run again."
+  ],
   "텍스트": ["Text"],
   "고급": ["More"],
   "암호화 블록": ["Encrypted block"],

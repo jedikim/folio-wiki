@@ -244,6 +244,7 @@ export function review({
     return raw
   }
   function notify(d, id, name, message, parent, old) {
+    if (d.visibility === 'private') return
     const users = new Set(members())
     const targets = new Map()
     if (old === undefined) {
@@ -285,11 +286,12 @@ export function review({
       (SELECT displayName FROM profiles WHERE name=c.author) AS authorDisplayName,
       substr(c.message,1,180) AS message,d.title FROM md_notifications n
       JOIN md_comments c ON c.id=n.comment JOIN docs d ON d.id=c.doc
-      WHERE n.recipient=? ORDER BY n.seen,n.id DESC LIMIT 100`,
+      WHERE n.recipient=? AND (d.visibility='team' OR d.owner=n.recipient) ORDER BY n.seen,n.id DESC LIMIT 100`,
       user.name,
     )
     const counts = one(
-      'SELECT count(*) AS unread FROM md_notifications WHERE recipient=? AND seen=0',
+      `SELECT count(*) AS unread FROM md_notifications n JOIN md_comments c ON c.id=n.comment
+       JOIN docs d ON d.id=c.doc WHERE n.recipient=? AND n.seen=0 AND (d.visibility='team' OR d.owner=n.recipient)`,
       user.name,
     )
     return { ...counts, rows }
@@ -483,7 +485,7 @@ export function review({
     }
   }
   function route([, id, resource, num], user, method, body) {
-    const d = getDoc(id)
+    const d = getDoc(id, user)
     check(d.kind === 'md', 404)
     if (user.kind === 'mcp') {
       if (resource === 'feedback') return feedback(d, user, method, body, num)

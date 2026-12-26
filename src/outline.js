@@ -6,6 +6,7 @@ const collapsed = new Set()
 export function matchesFilter(d, filter, account) {
   if (filter === 'all') return true
   if (filter === 'mine') return d.owner === account
+  if (filter === 'private') return d.visibility === 'private'
   if (filter === 'stars') return !!d.starred
   return d.kind === filter
 }
@@ -57,7 +58,7 @@ export function outline({ docs, me, open, api, reload, create }) {
     close()
     await reload()
   }
-  function picker(label, select, includeRoot = false, external) {
+  function picker(label, select, includeRoot = false, external, scope) {
     const b = modal(label)
     const input = el('input')
     input.placeholder = external
@@ -68,6 +69,8 @@ export function outline({ docs, me, open, api, reload, create }) {
     function render() {
       choices.replaceChildren()
       for (const { doc, depth } of order) {
+        if (external && scope !== 'private' && doc.visibility === 'private')
+          continue
         const author = person(doc.owner, doc.ownerDisplayName)
         const search = external ? doc.title + ' ' + author : doc.title
         if (!search.toLowerCase().includes(input.value.trim().toLowerCase()))
@@ -188,6 +191,8 @@ export function outline({ docs, me, open, api, reload, create }) {
         ),
       )
       row.firstChild.prepend(badge)
+      if (d.visibility === 'private')
+        row.firstChild.append(el('span', t('비공개'), 'private-flag'))
       if (d.tags?.length) {
         const labels = el(
           'span',
@@ -277,7 +282,7 @@ export function outline({ docs, me, open, api, reload, create }) {
     for (const sub of sorted.filter((item) => item.parent === d.id))
       b.append(btn(sub.title, 'corner-down-right', () => open(sub.id), 'plain'))
   }
-  function link(editor) {
+  function link(editor, scope) {
     picker(
       t('문서 연결'),
       (target) => {
@@ -315,6 +320,7 @@ export function outline({ docs, me, open, api, reload, create }) {
         body.append(input, add)
         input.focus()
       },
+      scope,
     )
   }
   function tree(active, kindIcon, reveal = false, expand) {
@@ -441,6 +447,8 @@ export function outline({ docs, me, open, api, reload, create }) {
             () => open(d.id),
             'plain tree-link',
           )
+          if (d.visibility === 'private')
+            label.append(el('small', t('비공개'), 'private-flag'))
           label.dataset.page = d.id
           if (active === d.id) label.setAttribute('aria-current', 'page')
           if (parents.has(d.id)) {

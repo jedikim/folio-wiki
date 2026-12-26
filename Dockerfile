@@ -9,6 +9,7 @@ ENV HOST=0.0.0.0 NODE_ENV=production
 RUN mkdir data && chown node:node data
 COPY --from=deps /app/node_modules ./node_modules
 COPY site.mjs search.mjs vault.mjs server.mjs anchors.mjs cc.mjs review.mjs boards.mjs ./
+COPY ops/clone-db.mjs ./ops/clone-db.mjs
 COPY dist ./dist
 USER node
 EXPOSE 18740

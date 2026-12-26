@@ -304,3 +304,51 @@
   color: #312400;
   background: #ffdf76;
 }
+
+#app .access-picker {
+  display: grid;
+  gap: 7px;
+  font-size: 14px;
+}
+#app .access-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #f2f6f4;
+}
+#app .access-options button {
+  color: var(--muted);
+  font-size: 14px;
+  min-height: 40px;
+  padding: 5px;
+}
+#app .access-options [aria-pressed='true'] {
+  background: white;
+  color: var(--green);
+  box-shadow: 0 1px 4px #17292520;
+  font-weight: 700;
+}
+#app #body .access-picker p,
+#app #body .access-notice {
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+#app .access-button {
+  flex: none;
+  font-size: 13px;
+}
+#app .private-flag {
+  display: inline-flex;
+  flex: none;
+  color: var(--green);
+  font-size: 11px;
+  padding: 2px 5px;
+  border-radius: 5px;
+  background: var(--mint);
+}
+#app .tree-link .private-flag {
+  margin-left: auto;
+}

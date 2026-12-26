@@ -19,9 +19,11 @@ const initialize = update.extend({
   salt: z.string().length(24).base64(),
   wrapped: z.string().length(80).base64(),
 })
-const create = initialize
-  .omit({ revision: true })
-  .extend({ id: uuid, parent: uuid.nullable().optional() })
+const create = initialize.omit({ revision: true }).extend({
+  id: uuid,
+  parent: uuid.nullable().optional(),
+  visibility: z.enum(['private', 'team']).default('team'),
+})
 const convert = initialize.extend({ stamp: z.string().regex(/^[a-f0-9]{64}$/) })
 const unavailable = '암호화 문서는 브라우저에서만 열 수 있습니다.'
 const changed = '문서가 변경됐습니다. 새로고침 후 다시 시도하세요.'
@@ -136,6 +138,9 @@ export function vault({
     check(d.kind === 'sealed' && body.revision === d.revision, 409, changed)
     const x = plaintext.parse(body)
     const last = x.versions.at(-1)
+    const kind = /\.html?$/i.test(last.entry) ? 'html' : 'md'
+    const entryPattern = kind === 'html' ? /\.html?$/i : /\.(md|markdown)$/i
+    if (kind === 'html') check(!x.comments.length)
     const sealed = one('SELECT revision FROM vaults WHERE doc=?', d.id)
     check(
       last.revision === sealed.revision && last.title === d.title,
@@ -172,7 +177,7 @@ export function vault({
       let previous = 0
       const referenced = new Set()
       for (const v of x.versions) {
-        check(v.revision > previous && /\.(md|markdown)$/i.test(v.entry))
+        check(v.revision > previous && entryPattern.test(v.entry))
         previous = v.revision
         run(
           'INSERT INTO md_versions VALUES (?,?,?,?,?,?,?,NULL)',
@@ -192,7 +197,11 @@ export function vault({
           paths.add(path)
           total += blob.file.length
           check(total <= 128 * 1024 * 1024, 413)
-          if (/\.(md|markdown)$/i.test(path) && !blob.checked) {
+          if (
+            kind === 'md' &&
+            /\.(md|markdown)$/i.test(path) &&
+            !blob.checked
+          ) {
             check(stripPrivate(blob.file, check).equals(blob.file))
             blob.checked = true
           }
@@ -225,13 +234,14 @@ export function vault({
         last.revision,
       )
       run(
-        "UPDATE docs SET kind='md', entry=?, revision=revision+1, modified=?, share=NULL WHERE id=?",
+        'UPDATE docs SET kind=?, entry=?, revision=revision+1, modified=?, share=NULL WHERE id=?',
+        kind,
         last.entry,
         Date.now(),
         d.id,
       )
       reviews.snapshot(getDoc(d.id), 'web', [])
-      reviews.refreshSource(d.id)
+      if (kind === 'md') reviews.refreshSource(d.id)
       run('DELETE FROM vaults WHERE doc=?', d.id)
     })
     revokeTickets(d.id)
@@ -307,7 +317,7 @@ export function vault({
       /^vault(?:\/([a-f0-9-]+)(?:\/(prepare|read|decrypt))?)?$/.exec(path)
     check(match, 404)
     const [, id, op] = match
-    const d = id && getDoc(id)
+    const d = id && getDoc(id, user)
     if (op === 'decrypt' && method === 'POST') return decrypt(d, body, user)
     if (op === 'prepare' && method === 'GET') {
       check(d.owner === user.name && ['md', 'html'].includes(d.kind), 403)
@@ -400,13 +410,14 @@ export function vault({
         )
       else {
         run(
-          "INSERT INTO docs VALUES(?,?,?,'sealed','',1,?,NULL)",
+          "INSERT INTO docs(id,owner,title,kind,entry,revision,modified,share,visibility) VALUES(?,?,?,'sealed','',1,?,NULL,?)",
           target,
           user.name,
           x.title,
           Date.now(),
+          x.visibility,
         )
-        if (x.parent !== undefined) place(target, x.parent)
+        if (x.parent !== undefined) place(user, target, x.parent)
       }
       if (first)
         run(

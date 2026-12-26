@@ -15,11 +15,16 @@ export function tagBar(doc, me, search, save) {
     bar.append(btn('#' + tag, null, () => search(tag), 'tag'))
   if (doc.owner !== me.name || doc.kind === 'board') return
   function edit() {
-    const body = modal(t('공개 태그 편집'))
+    const body = modal(
+      doc.visibility === 'private' ? t('태그 편집') : t('공개 태그 편집'),
+    )
     const input = el('input')
     input.value = (doc.tags ?? []).map((tag) => '#' + tag).join(' ')
     input.placeholder = t('#기획 #회의')
-    input.setAttribute('aria-label', t('공개 태그'))
+    input.setAttribute(
+      'aria-label',
+      doc.visibility === 'private' ? t('태그') : t('공개 태그'),
+    )
     const preview = el('div', null, 'tags')
     const submit = btn(
       t('저장'),
@@ -61,9 +66,11 @@ export function tagBar(doc, me, search, save) {
     body.append(
       el(
         'p',
-        t(
-          '띄어쓰기나 쉼표로 구분하세요. 암호화 문서도 태그는 모든 팀원에게 표시됩니다.',
-        ),
+        doc.visibility === 'private'
+          ? t('팀 공개로 바꾸면 제목과 태그도 팀에 표시됩니다.')
+          : t(
+              '띄어쓰기나 쉼표로 구분하세요. 암호화 문서도 태그는 모든 팀원에게 표시됩니다.',
+            ),
       ),
       input,
       preview,

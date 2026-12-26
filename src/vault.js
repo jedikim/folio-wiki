@@ -98,7 +98,14 @@ async function unlock(password, doc, env) {
     throw Error()
   return vault
 }
-function keypad(title, setup, handler, conversion = null) {
+function keypad(
+  title,
+  setup,
+  handler,
+  conversion = null,
+  visibility = 'team',
+  kind = 'md',
+) {
   const removing = conversion === 'decrypt'
   const action = removing
     ? t('문서 암호화 해제')
@@ -133,13 +140,27 @@ function keypad(title, setup, handler, conversion = null) {
     const note = el(
       'p',
       removing
-        ? t(
-            '본문, 첨부파일, 이전 버전과 댓글을 서버에 평문으로 저장합니다. 모든 팀원과 MCP가 읽을 수 있습니다. 공개 링크는 복원되지 않습니다.',
-          )
+        ? visibility === 'private'
+          ? t(
+              '본문, 첨부파일과 이전 기록을 서버에 평문으로 저장합니다. 비공개 설정은 유지됩니다.',
+            )
+          : t(
+              '본문, 첨부파일, 이전 버전과 댓글을 서버에 평문으로 저장합니다. 모든 팀원과 MCP가 읽을 수 있습니다. 공개 링크는 복원되지 않습니다.',
+            )
         : setup
-          ? t('제목은 검색에 표시됩니다. 비밀번호를 잊으면 복구할 수 없습니다.')
+          ? visibility === 'private'
+            ? t(
+                '내 계정에서만 검색할 수 있습니다. 비밀번호를 잊으면 복구할 수 없습니다.',
+              )
+            : t(
+                '제목은 검색에 표시됩니다. 비밀번호를 잊으면 복구할 수 없습니다.',
+              )
           : t('이 브라우저에서만 문서를 복호화합니다.'),
     )
+    if (removing && kind === 'html')
+      note.append(
+        ' ' + t('해제 후 HTML 스크립트와 외부 연결이 다시 작동합니다.'),
+      )
     if (conversion === 'encrypt')
       note.append(
         ' ' +
@@ -271,9 +292,13 @@ function keypad(title, setup, handler, conversion = null) {
     input.focus()
   })
 }
-export function setupVault() {
-  return keypad(t('문서 비밀번호 설정'), true, (password) =>
-    create(password, crypto.randomUUID()),
+export function setupVault(visibility) {
+  return keypad(
+    t('문서 비밀번호 설정'),
+    true,
+    (password) => create(password, crypto.randomUUID()),
+    null,
+    visibility,
   )
 }
 export function readVault(api, doc) {
@@ -360,7 +385,12 @@ export async function snapshot(doc, title, changes, removed, restore) {
     blobs,
     ...(doc.id
       ? { revision: doc.revision }
-      : { ...vault.header, id: vault.id, parent: doc.parent }),
+      : {
+          ...vault.header,
+          id: vault.id,
+          parent: doc.parent,
+          visibility: doc.visibility,
+        }),
   }
   return { history, files, body }
 }
@@ -421,6 +451,8 @@ export function convertVault(api, doc) {
       return saved
     },
     'encrypt',
+    doc.visibility,
+    doc.kind,
   )
 }
 
@@ -459,8 +491,11 @@ export function removeVault(api, doc) {
       const endpoint = 'vault/' + doc.id
       const env = await api(endpoint)
       const vault = await unlock(password, doc, env)
-      if (vault.history.kind !== 'md')
-        throw Error(t('Markdown을 열 수 없습니다.'))
+      if (
+        !['md', 'html'].includes(vault.history.kind) ||
+        vault.history.kind !== doc.kind
+      )
+        throw Error(t('암호화 검증 실패'))
       const { comments } = vault.history
       const keys = new Set()
       const versions = vault.history.versions.map(
@@ -501,5 +536,7 @@ export function removeVault(api, doc) {
       })
     },
     'decrypt',
+    doc.visibility,
+    doc.kind,
   )
 }

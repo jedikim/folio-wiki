@@ -89,7 +89,7 @@ export function boards({
   const sessions = new Map()
   const lookup = (id) =>
     one(
-      "SELECT id,title,owner,revision,modified,(SELECT displayName FROM profiles WHERE name=docs.owner) AS ownerDisplayName FROM docs WHERE kind='board' AND id=?",
+      "SELECT id,title,owner,visibility,revision,modified,(SELECT displayName FROM profiles WHERE name=docs.owner) AS ownerDisplayName FROM docs WHERE kind='board' AND id=?",
       id,
     )
   const access = (id) =>
@@ -98,10 +98,12 @@ export function boards({
         'null',
     )
   const allowed = (board, name) =>
-    board.owner === name || (access(board.id)?.includes(name) ?? true)
+    board.owner === name ||
+    (board.visibility === 'team' && (access(board.id)?.includes(name) ?? true))
   const valid = (c) =>
     one(
-      "SELECT 1 FROM tokens WHERE hash=? AND kind='web' AND expiry>?",
+      "SELECT 1 FROM tokens JOIN docs ON docs.id=? WHERE hash=? AND tokens.kind='web' AND expiry>? AND (visibility='team' OR owner=tokens.name)",
+      c.id,
       c.token,
       Date.now(),
     )
@@ -134,7 +136,10 @@ export function boards({
   }
   function settings(id, user, body) {
     const board = lookup(id)
-    check(board, 404)
+    check(
+      board && (board.visibility === 'team' || board.owner === user.name),
+      404,
+    )
     check(user.kind === 'web' && user.name === board.owner, 403)
     if (body) {
       const title = titleSchema.parse(body.title)
@@ -263,7 +268,8 @@ export function boards({
   }
   function join(c, id, name, preview) {
     const board = lookup(id)
-    if (!board) return c.close(4404)
+    if (!board || (board.visibility !== 'team' && board.owner !== name))
+      return c.close(4404)
     c.id = id
     c.name = name
     c.displayName = nameFor(name)
@@ -307,7 +313,11 @@ export function boards({
   // A session is bound to one login token, not just to an account or board.
   function http(id, user, body) {
     if (body.action === 'open') {
-      check(lookup(id), 404)
+      const board = lookup(id)
+      check(
+        board && (board.visibility === 'team' || board.owner === user.name),
+        404,
+      )
       let queue = [],
         wake
       const c = {

@@ -1,3 +1,4 @@
+import { accessButton, accessPicker, backupDialog } from './access'
 import {
   setupVault,
   readVault,
@@ -198,7 +199,16 @@ function settings() {
     )
     refresh()
   }
-  if (me.admin) b.append(btn(t('팀원 추가'), 'user-round', () => account(true)))
+  if (me.admin)
+    b.append(
+      btn(t('팀원 추가'), 'user-round', () => account(true)),
+      btn(
+        t('전체 DB 복제'),
+        'download',
+        () => backupDialog(session, download),
+        'backup-db',
+      ),
+    )
   b.append(
     btn(t('비밀번호 변경'), 'pencil', () => account(false)),
     btn(t('MCP 키 발급'), 'link', async () => {
@@ -400,6 +410,40 @@ async function reloadList(expand) {
   organizer().tree(doc?.id, kindIcon, false, expand)
   refresh()
 }
+async function syncAccess(epoch) {
+  if (!epoch || me.accessEpoch === epoch || busy) return
+  const before = docs
+  const list = await api('docs')
+  if (busy || before !== docs) return
+  me.accessEpoch = epoch
+  docs = list
+  const current = doc?.id && list.find((d) => d.id === doc.id)
+  const removed =
+    doc?.id &&
+    doc.owner !== me.name &&
+    (!current || (current.kind === 'sealed') !== !!doc.vault)
+  if (removed) {
+    ++seq
+    $('.vault-pad')?.close()
+    close()
+    clear()
+    await home()
+    toast(t('문서의 공개 범위나 암호화 설정이 변경됐습니다.'))
+    return
+  }
+  const visible = new Set(list.map((d) => d.id))
+  if (before.some((d) => !visible.has(d.id))) {
+    if ($('#modal.search-box[open],#modal[open] .choices')) close()
+    if (doc && !visible.has(doc.parent)) doc.parent = null
+    if (doc && mode === 'view' && doc.kind !== 'board') {
+      if (doc.owner !== me.name) organizer().relations(doc)
+      else if (!changed) await open(doc.id, false, doc.vault)
+    }
+  }
+  organizer().tree(doc?.id, kindIcon)
+  if (!doc) library()
+  else refresh()
+}
 function organizer() {
   return outline({
     docs,
@@ -459,7 +503,7 @@ function library() {
   organizer().rows(
     list,
     subset,
-    (filter === 'all' || filter === 'mine') && !search,
+    ['all', 'mine', 'private'].includes(filter) && !search,
   )
   if (!subset.length) {
     const empty = el('div', null, 'empty')
@@ -555,6 +599,35 @@ document
 document
   .querySelectorAll('.home')
   .forEach((b) => (b.onclick = guard(() => home())))
+function visibilityButton() {
+  const current = doc
+  return accessButton(current, async (visibility) => {
+    if (busy || doc !== current || mode !== 'view') return
+    busy = true
+    try {
+      const updated = await api('docs/' + current.id + '/visibility', 'POST', {
+        revision: current.revision,
+        visibility,
+      })
+      close()
+      if (doc !== current) return
+      const next = current.vault ? decrypted(updated, current.vault) : updated
+      if (current.kind === 'board') {
+        Object.assign(current, updated)
+        $('.board-head .access-button')?.replaceWith(visibilityButton())
+        $('#actions .board-copy').hidden = visibility === 'private'
+      } else {
+        ++seq
+        clear()
+        await display(next, false)
+      }
+      await reloadList()
+      toast(t('공개 범위를 변경했습니다.'))
+    } finally {
+      busy = false
+    }
+  })
+}
 function choose(parent = null) {
   const b = modal(t('새 문서'))
   const input = field(t('제목'))
@@ -562,6 +635,10 @@ function choose(parent = null) {
   input.focus()
   input.maxLength = 200
   input.id = 'new-title'
+  const access = accessPicker(
+    docs.find((d) => d.id === parent)?.visibility ??
+      (filter === 'private' ? 'private' : 'team'),
+  )
   const options = el('div', null, 'new-options')
   const typeLabel = el('label', t('문서 유형'))
   const type = el('select')
@@ -578,26 +655,34 @@ function choose(parent = null) {
   const option = el('label', null, 'new-encrypt')
   option.append(encrypt, el('span', t('암호화')))
   options.append(typeLabel, option)
-  const hint = el(
-    'p',
-    t('본문과 첨부파일을 암호화합니다. 제목과 공개 태그는 검색에 표시됩니다.'),
-    'new-hint',
-  )
+  const hint = el('p', '', 'new-hint')
   function sync() {
-    const markdown = type.value === 'md'
-    option.hidden = encrypt.disabled = !markdown
-    hint.hidden = !markdown || !encrypt.checked
+    option.hidden = encrypt.disabled = type.value === 'board'
+    hint.hidden = encrypt.disabled || !encrypt.checked
+    hint.textContent =
+      access.value === 'private'
+        ? t('비공개 문서의 본문과 첨부파일을 추가로 암호화합니다.')
+        : t('제목과 태그는 팀에 표시됩니다. 본문은 비밀번호가 필요합니다.')
+    if (type.value === 'html')
+      hint.textContent +=
+        ' ' + t('암호화된 HTML은 스크립트를 실행하지 않습니다.')
   }
-  type.onchange = encrypt.onchange = sync
+  access.onchange = type.onchange = encrypt.onchange = sync
   sync()
   const create = async () => {
     const kind = type.value
-    const encrypted = kind === 'md' && encrypt.checked
-    const vault = encrypted ? await setupVault() : null
+    const visibility = access.value
+    const encrypted = kind !== 'board' && encrypt.checked
+    const vault = encrypted ? await setupVault(visibility) : null
     if (encrypted && !vault) return
     const name = input.value.trim() || t('제목 없음')
     if (kind === 'board') {
-      const data = await api('docs', 'POST', { title: name, kind, parent })
+      const data = await api('docs', 'POST', {
+        title: name,
+        kind,
+        parent,
+        visibility,
+      })
       close()
       await reloadList()
       return open(data.id)
@@ -615,6 +700,7 @@ function choose(parent = null) {
     await display(
       {
         title: name,
+        visibility,
         vault,
         entry,
         kind,
@@ -644,7 +730,7 @@ function choose(parent = null) {
   )
   submit.id = 'create-page'
   actions.append(btn(t('취소'), null, close, 'plain'), submit)
-  b.append(options, hint, actions)
+  b.append(options, hint, access.host, actions)
   input.onkeydown = (e) => {
     if (e.key === 'Enter' && !e.isComposing) {
       e.preventDefault()
@@ -735,6 +821,7 @@ function importFiles(files) {
   )
   const select = el('select')
   for (const p of entries) select.add(new Option(p, p, false, p === first))
+  const access = accessPicker(filter === 'private' ? 'private' : 'team')
   const summary = el('details'),
     names = el('pre', [...map.keys()].join('\n'))
   summary.append(el('summary', map.size + t('개 파일 · 목록 확인')), names)
@@ -742,20 +829,16 @@ function importFiles(files) {
     el('label', t('시작 파일')),
     select,
     summary,
-    el(
-      'p',
-      t(
-        '모든 팀원이 첨부 파일을 볼 수 있습니다. 비밀 키와 개인정보는 제외하세요.',
-      ),
-    ),
+    access.host,
     btn(t('암호화하여 가져오기'), 'lock-keyhole', async () => {
-      const vault = await setupVault()
-      if (vault) await publish(name.value, select.value, map, null, vault)
+      const vault = await setupVault(access.value)
+      if (vault)
+        await publish(name.value, select.value, map, access.value, vault)
     }),
     btn(
       t('가져오기'),
       'upload',
-      () => publish(name.value, select.value, map),
+      () => publish(name.value, select.value, map, access.value),
       'primary',
     ),
   )
@@ -777,7 +860,7 @@ async function pack(map) {
   }
   return files
 }
-async function publish(name, entry, map, parent, vault) {
+async function publish(name, entry, map, visibility, vault) {
   if (busy) return
   busy = true
   $('#desk').inert = true
@@ -785,7 +868,7 @@ async function publish(name, entry, map, parent, vault) {
   try {
     if (vault) {
       const sealed = await snapshot(
-        { vault, entry, kind: html(entry) ? 'html' : 'md', parent },
+        { vault, entry, kind: html(entry) ? 'html' : 'md', visibility },
         name.trim(),
         map,
         [],
@@ -795,7 +878,7 @@ async function publish(name, entry, map, parent, vault) {
     } else
       result = await api('docs', 'POST', {
         title: name,
-        parent: parent ?? undefined,
+        visibility,
         kind: html(entry) ? 'html' : 'md',
         entry,
         files: await pack(map),
@@ -885,7 +968,7 @@ function actions() {
     a.append(btn(t('취소'), 'x', cancelEdit, '', true))
   } else if (doc.vault)
     a.append(btn(t('다시 잠그기'), 'lock-keyhole', () => home(), 'plain', true))
-  else if (mine)
+  else if (mine && doc.visibility !== 'private')
     a.append(
       btn(doc.share ? t('공개 중') : t('공유'), 'share-2', sharing, 'share'),
     )
@@ -939,10 +1022,12 @@ async function display(data, edit) {
   if (doc.id) markClean()
   else
     $('#meta').textContent = doc.vault
-      ? t(
-          '제목과 공개 태그는 검색할 수 있습니다. 내용과 첨부파일은 브라우저에서 암호화합니다.',
-        )
-      : t('내용을 입력하면 팀 문서함에 자동 저장됩니다.')
+      ? doc.visibility === 'private'
+        ? t('비공개 문서의 본문과 첨부파일을 추가로 암호화합니다.')
+        : t('제목과 태그는 팀에 표시됩니다. 본문은 비밀번호가 필요합니다.')
+      : doc.visibility === 'private'
+        ? t('내 계정에서만 볼 수 있습니다. MCP와 외부 공유는 꺼집니다.')
+        : t('내용을 입력하면 팀 문서함에 자동 저장됩니다.')
   $('#document').classList.toggle('private-doc', !!doc.vault)
   if (doc.kind === 'board') {
     mode = 'view'
@@ -955,6 +1040,10 @@ async function display(data, edit) {
     editor = boardPage(doc, me, api, manage, (value) => {
       changed = value
     })
+    if (doc.owner === me.name) {
+      $('.board-head h1').after(visibilityButton())
+      refresh()
+    }
   } else await render(edit ? 'visual' : 'view')
   window.scrollTo(0, 0)
 }
@@ -1032,7 +1121,7 @@ async function render(next) {
         'plain',
       ),
     )
-  if (read && doc.vault && doc.kind === 'md' && me.name === doc.owner) {
+  if (read && doc.vault && me.name === doc.owner) {
     $('#relations').prepend(
       btn(
         t('문서 암호화 해제'),
@@ -1059,6 +1148,8 @@ async function render(next) {
       ),
     )
   }
+  if (read && !publicView && me.name === doc.owner)
+    $('#relations').prepend(visibilityButton())
   if (read && website) {
     if (doc.vault) {
       const current = doc
@@ -1143,7 +1234,8 @@ async function render(next) {
           unique,
           dirty,
           api,
-          link: (ed) => organizer().link(ed),
+          link: (ed) => organizer().link(ed, editingDoc.visibility),
+          visibility: editingDoc.visibility,
           relative: (p) => encode(p.slice(directory(doc.entry).length)),
           redraw: () => switchMode('visual'),
         },
@@ -1262,7 +1354,12 @@ async function writeChanges() {
       request,
       title: name,
       ...(create
-        ? { kind: current.kind, entry: current.entry, parent: current.parent }
+        ? {
+            kind: current.kind,
+            entry: current.entry,
+            parent: current.parent,
+            visibility: current.visibility,
+          }
         : { revision: current.revision, remove: deletions }),
       files: await pack(changes),
     },
@@ -1661,24 +1758,28 @@ guard(async () => {
       localStorage.getItem('wikicrew-sidebar:' + me.name) === 'hidden',
     )
     menuState()
-    inbox(api, async (id, comment) => {
-      // A reply may follow an MCP edit while the reviewer still has the old page open.
-      await reloadList()
-      const samePage = doc?.id === id
-      if (
-        !samePage ||
-        !removeReview ||
-        docs.find((d) => d.id === id)?.revision !== doc.revision
-      ) {
+    inbox(
+      api,
+      async (id, comment) => {
+        // A reply may follow an MCP edit while the reviewer still has the old page open.
+        await reloadList()
+        const samePage = doc?.id === id
         if (
-          $('.review-panel textarea')?.value.trim() &&
-          !confirm(t('작성 중인 댓글을 버릴까요?'))
-        )
-          return false
-        if (!(await open(id, !samePage))) return false
-      }
-      return await removeReview?.focusComment(comment)
-    })
+          !samePage ||
+          !removeReview ||
+          docs.find((d) => d.id === id)?.revision !== doc.revision
+        ) {
+          if (
+            $('.review-panel textarea')?.value.trim() &&
+            !confirm(t('작성 중인 댓글을 버릴까요?'))
+          )
+            return false
+          if (!(await open(id, !samePage))) return false
+        }
+        return await removeReview?.focusComment(comment)
+      },
+      syncAccess,
+    )
     showAccount()
     $('#workspace').hidden = false
     if (location.pathname !== '/') await reloadList()
