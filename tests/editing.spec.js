@@ -392,6 +392,7 @@ test('a checklist at the very start can be clicked without moving the mouse firs
   await expect(first).toBeChecked()
   await save(p)
   await p.click('#actions [title=편집]')
+  await expect(first).toBeEnabled()
   expect(await hitTarget()).toBe(true)
   await first.uncheck()
   await p.locator('.wikigent-md li > div > p').first().hover()

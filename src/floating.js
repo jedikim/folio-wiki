@@ -106,6 +106,9 @@ export function floatingTools(view) {
         update(selectedTable)
     }
   }
+  on(document, 'focusin', (e) => {
+    if (e.target.closest('dialog')) close()
+  })
   on(document, 'pointerdown', activate)
   on(root, 'click', activate)
   on(root, 'focusin', (e) => {

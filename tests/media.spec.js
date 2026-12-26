@@ -121,7 +121,7 @@ test('root URLs, nested modules, dynamic images and browser event handling', asy
     'pages/next.html': '<h1>Page 2</h1><img src="../assets/icons/지도.png">',
     'styles/theme.css':
       'button{color:rgb(14, 115, 35);background-image:url(/assets/icons/지도.png)}',
-    'data/t.json': '{"name":"Jedi"}',
+    'data/t.json': '{"name":"Sample"}',
     'js/a.js': `import {name} from '/js/lib/b.js'
  const {next}=await import('./lib/c.js')
  const d=await (await fetch('/data/t.json')).json()
@@ -145,7 +145,7 @@ test('root URLs, nested modules, dynamic images and browser event handling', asy
   await (await choose).setFiles(root)
   await p.click('dialog button[title=가져오기]')
   const frame = p.frameLocator('#preview')
-  await expect(frame.locator('b')).toHaveText('module relative Jedi 200')
+  await expect(frame.locator('b')).toHaveText('module relative Sample 200')
   await expect(frame.locator('button')).toHaveCSS('color', 'rgb(14, 115, 35)')
   await expect
     .poll(() => frame.locator('img').evaluate((i) => i.naturalWidth))
@@ -168,7 +168,7 @@ test('new drafts are private until saved and cancel leaves no documents', async 
   page: p,
 }) => {
   await signIn(p)
-  for (const kind of ['Markdown', 'HTML 사이트']) {
+  for (const kind of ['Markdown', 'HTML']) {
     await p.click('#library .create')
     await p.fill('#new-title', 'cancel-only')
     await p.selectOption('#new-kind', { label: kind })

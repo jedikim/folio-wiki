@@ -1,0 +1,25 @@
+services:
+  wikigent:
+    image: ${WIKIGENT_IMAGE:-ghcr.io/jedikim/wikigent:0.16.0}
+    restart: unless-stopped
+    ports:
+      - "${WIKIGENT_BIND:-127.0.0.1}:${WIKIGENT_PORT:-18740}:18740"
+    volumes:
+      - library:/app/data
+      - keys:/app/keys
+    environment:
+      ADMIN_USER: ${WIKIGENT_ADMIN_USER:-admin}
+      ADMIN_PASSWORD_FILE: /run/secrets/admin_password
+      WIKIGENT_S3_HTTP_ORIGIN: ${WIKIGENT_S3_HTTP_ORIGIN:-}
+    secrets:
+      - admin_password
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+volumes:
+  library:
+  keys:
+secrets:
+  admin_password:
+    environment: WIKIGENT_ADMIN_PASSWORD

@@ -1,0 +1,238 @@
+/* Only the article has a reading measure. Both tool rows use the desk. */
+#app #mast {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  background: white;
+  container: mast / inline-size;
+}
+#app #top > * {
+  flex-shrink: 0;
+}
+#app #top #fullView {
+  margin-left: auto;
+  color: var(--green);
+  padding: 7px 9px;
+  background: #f0f8f4;
+}
+#app #top #fullView:hover {
+  background: #d8efe5;
+}
+#app #desk:has(#document[hidden]) #fullView,
+#app #fullTitle {
+  display: none;
+}
+#app #desk:has(#document:not([hidden])) #searchAll {
+  margin-left: 0;
+}
+#app #top #relations:not(:empty) {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  align-items: center;
+  gap: 3px;
+  container: relations / inline-size;
+  border-left: 1px solid var(--line);
+  margin-inline: 14px 8px;
+  padding-left: 14px;
+}
+#app #relations > button {
+  flex: none;
+  min-height: 36px;
+  padding: 5px 8px;
+  font-size: 13px;
+  gap: 6px;
+  color: #415c52;
+  border-color: transparent;
+  background: transparent;
+}
+#app #relations > button:hover,
+#app #relations > button[aria-expanded='true'] {
+  background: var(--mint);
+  color: var(--green);
+}
+#app #relations .review-comments {
+  position: relative;
+}
+#app #relations .related-page {
+  flex: 0 1 auto;
+  min-width: 36px;
+  max-width: 270px;
+}
+#app #relations .related-page span,
+#app #fullTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#app #body button.related-page {
+  justify-content: flex-start;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+@container relations (width < 820px) {
+  #app
+    #relations
+    button:not(.sources-open, .access-button, .related-page)
+    > span:not(.review-count) {
+    display: none;
+  }
+}
+@container relations (width < 630px) {
+  #app #relations > button:not(.related-page) > span:not(.review-count) {
+    display: none;
+  }
+}
+@container relations (width < 405px) {
+  #app #relations > button > span {
+    display: none;
+  }
+  #app #relations .review-count:not(:empty) {
+    display: block;
+    position: absolute;
+    top: 1px;
+    right: 0;
+    color: white;
+    background: var(--green);
+    border-radius: 10px;
+    font-size: 10px;
+    padding: 0 3px;
+    line-height: 14px;
+    max-width: 25px;
+    overflow: hidden;
+  }
+}
+@container mast (width < 1100px) {
+  #app #top {
+    padding-inline: 12px;
+  }
+  #app #top #searchAll span,
+  #app #top:has(#relations:not(:empty)) #trail {
+    display: none;
+  }
+}
+@container mast (width < 920px) {
+  #app #top #crumb,
+  #app #top #actions .share span {
+    display: none;
+  }
+  #app #top:has(#relations:not(:empty)) {
+    flex-wrap: wrap;
+    height: auto;
+    padding-top: 8px;
+    row-gap: 6px;
+  }
+  #app #top #relations:not(:empty) {
+    flex-basis: 100%;
+    order: 1;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding: 4px 0;
+    margin: 0;
+    justify-content: space-evenly;
+    gap: 0;
+  }
+  #app #top #relations > button {
+    min-width: 0;
+    padding: 5px 6px;
+    margin: 0;
+    min-height: 38px;
+  }
+}
+@container mast (width < 550px) {
+  #app #top {
+    padding-inline: 8px;
+    gap: 2px;
+    height: 54px;
+  }
+  #app #top #actions {
+    gap: 3px;
+  }
+  #app #top #actions .mode span,
+  #app #top #trail {
+    display: none;
+  }
+  #app #top > button,
+  #app #top #actions button {
+    padding: 6px 8px;
+  }
+}
+@container mast (width < 400px) {
+  #app #top #actions .primary span {
+    display: none;
+  }
+  #app #top > button,
+  #app #top #actions button {
+    padding: 6px;
+  }
+}
+
+/* Full view keeps the exit control out of the HTML and canvas hit areas. */
+#app #workspace.full-view #side,
+#app #workspace.full-view #top > :not(#fullView, #fullTitle, #actions),
+#app #workspace.full-view #desk:not(.editing) #titlebar,
+#app
+  #workspace.full-view
+  #desk:not(.editing)
+  #actions
+  button:not(.primary, .relock) {
+  display: none;
+}
+#app #workspace.full-view #desk {
+  margin: 0;
+}
+#app #workspace.full-view #top {
+  height: 46px;
+  padding: 0 12px;
+  flex-wrap: nowrap;
+}
+#app #workspace.full-view #fullTitle {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  font-weight: 630;
+  font-size: 16px;
+}
+#app #workspace.full-view #actions {
+  margin: 0;
+}
+#app #workspace.full-view #fullView {
+  color: var(--green);
+  background: var(--mint);
+}
+#app #workspace.full-view #top button {
+  min-height: 34px;
+  padding: 5px 8px;
+}
+#app #workspace.full-view #document:not(.site, .whiteboard) {
+  width: auto;
+  margin: 24px clamp(16px, 2.5vw, 48px);
+}
+#app #workspace.full-view .editing #document:not(.site) {
+  margin-inline: clamp(20px, 6vw, 72px);
+}
+@media (min-width: 1101px) {
+  #app #workspace.full-view #desk.review-open #document {
+    margin-right: 410px;
+  }
+}
+#app #workspace.full-view #desk:has(.whiteboard) #top {
+  position: absolute;
+  right: 0;
+  background: transparent;
+  border: 0;
+}
+#app #workspace.full-view #desk:has(.whiteboard) #fullTitle,
+#app #workspace.full-view .board-page .access-button {
+  display: none;
+}
+#app #workspace.full-view .board-page .board-head {
+  height: 46px;
+  padding: 4px 64px 4px 14px;
+}
+#app .board-page .board-people {
+  min-width: 0;
+  scrollbar-width: none;
+}

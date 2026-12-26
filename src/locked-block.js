@@ -1,4 +1,5 @@
-import { v1 } from '../compat.mjs'
+import { compatible, v1 } from '../compat.mjs'
+import { TextSelection } from '@milkdown/kit/prose/state'
 import { fromMarkdown } from 'mdast-util-from-markdown'
 import { isInTable } from '@milkdown/kit/prose/tables'
 import { closeHistory } from '@milkdown/kit/prose/history'
@@ -9,6 +10,12 @@ import { $, btn, el, refresh, toast } from './ui'
 export const blockLanguage = 'wikigent-encrypted'
 export const isLocked = (language) =>
   language === blockLanguage || language === v1 + '-encrypted'
+const inlineLock = '#' + blockLanguage + '-'
+export const lockPrefix = compatible(/^#wikigent-encrypted-/)
+export const lockAttrs = (cipher) => ({
+  src: inlineLock + cipher,
+  alt: 'Encrypted',
+})
 
 // Never mount decrypted content in the editor, its undo buffer, or the
 // review/annotation root. Only render inert text, even for remote images.
@@ -223,31 +230,65 @@ function secretDialog({ packet, initial = '', replace, restore, valid }) {
 
 export function encryptSelection(view, serialize, insert) {
   const { doc, selection, schema } = view.state
-  if (isInTable(view.state) && !selection.empty)
+  const { $from, $to, from, to } = selection
+  const single =
+    $from.sameParent($to) &&
+    $from.parent.inlineContent &&
+    !$from.parent.type.spec.code
+  if (isInTable(view.state) && !single)
     return toast(t('표의 내용은 새 암호화 블록에 직접 입력하세요.'))
+  const inline =
+    single &&
+    (isInTable(view.state) ||
+      $from.node(-1)?.type.name === 'list_item' ||
+      $from.parent.content.size > 0 ||
+      $from.parent.type.name !== 'paragraph')
   const initial = selection.empty
     ? ''
     : serialize(
-        schema.nodes.doc.create(null, selection.content().content),
+        schema.nodes.doc.create(
+          null,
+          inline
+            ? schema.nodes.paragraph.create(
+                null,
+                $from.parent.content.cut($from.parentOffset, $to.parentOffset),
+              )
+            : selection.content().content,
+        ),
       ).replace(/\n$/, '')
   return secretDialog({
     initial,
-    valid: () =>
-      !view.isDestroyed &&
-      view.state.doc === doc &&
-      view.state.selection.eq(selection),
-    replace: (cipher) =>
-      insert(
-        schema.nodes.code_block.create(
-          { language: blockLanguage },
-          schema.text(cipher),
-        ),
-      ),
+    valid: () => !view.isDestroyed && view.state.doc === doc,
+    replace: (cipher) => {
+      // Dialog focus can change the selection. Replace exactly the range
+      // captured before opening it and never put cleartext in a node attr.
+      if (inline) {
+        const atom = schema.nodes.image.create(lockAttrs(cipher))
+        const tr = closeHistory(view.state.tr).replaceWith(from, to, atom)
+        tr.setSelection(TextSelection.create(tr.doc, from + atom.nodeSize))
+        view.dispatch(tr.scrollIntoView())
+      } else {
+        if (!view.state.selection.eq(selection))
+          view.dispatch(view.state.tr.setSelection(selection))
+        insert(
+          schema.nodes.code_block.create(
+            { language: blockLanguage },
+            schema.text(cipher),
+          ),
+        )
+      }
+    },
   })
 }
 
 export function lockedBlock(node, view, getPos, parser) {
-  const dom = el('div', null, 'locked-block')
+  const inline = node.isInline
+  const packet = inline
+    ? node.attrs.src.replace(lockPrefix, '')
+    : node.textContent
+  const dom = inline
+    ? el('span', null, 'locked-block inline-lock')
+    : el('div', null, 'locked-block')
   dom.contentEditable = 'false'
   let dialog
   const valid = () => {
@@ -269,15 +310,20 @@ export function lockedBlock(node, view, getPos, parser) {
     t('암호화 블록'),
     'lock-keyhole',
     () => {
-      if (!node.textContent.trim())
+      if (!packet.trim())
         return toast(t('비밀번호가 다르거나 데이터가 손상되었습니다.'))
       dialog = secretDialog({
-        packet: node.textContent,
+        packet,
         valid,
         replace: view.editable
           ? (cipher) =>
               replace(
-                node.type.create(node.attrs, view.state.schema.text(cipher)),
+                inline
+                  ? node.type.create(lockAttrs(cipher))
+                  : node.type.create(
+                      node.attrs,
+                      view.state.schema.text(cipher),
+                    ),
               )
           : null,
         restore: view.editable
@@ -285,14 +331,22 @@ export function lockedBlock(node, view, getPos, parser) {
               const parsed = parser()(markdown)
               if (!parsed?.childCount)
                 throw Error(t('Markdown을 열 수 없습니다.'))
-              replace(parsed.content)
+              if (!inline) return replace(parsed.content)
+              if (
+                parsed.childCount === 1 &&
+                parsed.firstChild.type.name === 'paragraph'
+              )
+                return replace(parsed.firstChild.content)
+              // A cell cannot contain block nodes. Preserve the full source
+              // as literal inline Markdown if it has several paragraphs.
+              replace(view.state.schema.text(markdown.replace(/\r?\n/g, ' ')))
             }
           : null,
       })
     },
     'plain secret-open',
   )
-  open.append(el('small', t('잠금 해제')))
+  if (!inline) open.append(el('small', t('잠금 해제')))
   dom.append(open)
   queueMicrotask(refresh)
   return {

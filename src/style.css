@@ -249,10 +249,7 @@ main,
   align-items: center;
   padding: 0 24px;
   border-bottom: 1px solid var(--line);
-  position: sticky;
-  top: 0;
-  background: #fffffff5;
-  z-index: 12;
+  background: white;
   gap: 4px;
 }
 #app #actions {
@@ -375,21 +372,17 @@ main,
 #app #tools:empty {
   display: none;
 }
-#app #format {
-  position: sticky;
-  top: 66px;
-  z-index: 7;
-}
 #app #format:has(#tools:not(:empty)) {
-  padding: 4px;
-  border-radius: 11px;
+  padding: 4px clamp(6px, 1.5vw, 24px);
   background: #f7f9f8;
-  border: 1px solid var(--line);
-  margin-bottom: 20px;
+  border-bottom: 1px solid var(--line);
 }
 #app #tools {
-  overflow-x: auto;
   gap: 2px;
+}
+#app #tools small {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 #app #tools button {
   flex: 0 0 auto;
@@ -592,6 +585,9 @@ main,
   background: white;
 }
 #app #document.site {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--mast-height, 66px));
   width: 100%;
   margin: 0;
 }
@@ -603,11 +599,9 @@ main,
   font-size: 21px;
 }
 #app :is(#preview, #visual, #source) {
-  height: calc(100dvh - 204px);
+  flex: 1;
+  min-height: min(240px, 45dvh);
   border-top: 1px solid var(--line);
-}
-#app #preview {
-  height: calc(100dvh - 146px);
 }
 #app #source {
   width: 100%;
@@ -876,31 +870,6 @@ body.drag-files iframe {
 #app .starred svg {
   color: #ce8b00;
   fill: #f9c553;
-}
-#app #relations:not(:empty) {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  overflow-x: auto;
-  margin: -14px 0 16px;
-}
-#app #document.site #relations:not(:empty) {
-  margin: 0 20px 6px;
-}
-#app #relations button {
-  height: 34px;
-  min-height: 34px;
-  min-width: max-content;
-  padding: 5px 9px;
-  font-size: 13px;
-  color: #577166;
-  background: #f5f8f6;
-}
-#app #relations button:hover {
-  background: #e1eee8;
-}
-#app .site #relations:not(:empty) ~ #preview {
-  height: calc(100dvh - 188px);
 }
 #app .choices button {
   display: flex;
@@ -1331,11 +1300,11 @@ body.drag-files iframe {
   width: 100%;
   margin: 0;
 }
-#app .whiteboard :is(#titlebar, #relations, #format) {
+#app .whiteboard #titlebar {
   display: none;
 }
 #app .board-page {
-  height: calc(100dvh - 66px);
+  height: calc(100dvh - var(--mast-height, 66px));
   display: flex;
   flex-direction: column;
 }
@@ -1504,6 +1473,8 @@ body.drag-files iframe {
   -webkit-box-decoration-break: clone;
 }
 #app .inline-chip[role='button'] {
+  display: inline-block;
+  max-width: 100%;
   cursor: pointer;
 }
 #app .inline-chip[role='button']:hover {

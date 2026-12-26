@@ -57,8 +57,10 @@ for (const touch of [false, true])
               leaks.push('raw')
           }
       })
-      await ed.fill('Public heading')
+      await action('.wikigent-md')
+      await p.keyboard.insertText('Public heading')
       await p.keyboard.press('Enter')
+      await expect(ed.locator('p')).toHaveCount(2)
       await p.keyboard.type('/')
       const menu = p.locator(
         '.milkdown-slash-menu:not(.list-commands) [data-index]',
@@ -184,7 +186,10 @@ test('two independent passwords, search and a shared read-only preview', async (
   await ed.fill('Meeting')
   const items = ['first line ' + secret, 'second line ' + secret]
   for (const [i, content] of items.entries()) {
-    if (!i) await p.keyboard.press('Enter')
+    if (!i) {
+      await p.keyboard.press('Enter')
+      await expect(ed.locator('p')).toHaveCount(2)
+    }
     await p.keyboard.type('/')
     await p.keyboard.insertText('암호화')
     await expect(

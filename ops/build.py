@@ -18,6 +18,10 @@ with tarfile.open(fileobj=archive, mode="w:gz") as tar:
         "compat.mjs",
         "compat.json",
         "ops/clone-db.mjs",
+        "ops/restore.mjs",
+        "ops/recovery-key.mjs",
+        "ops/backup.mjs",
+        "ai",
         "dist",
     ]:
         tar.add(path)

@@ -1,4 +1,4 @@
-import './migrate-storage'
+import { lang, t } from './locale'
 import { createElement } from 'react'
 import { person } from './identity'
 import { createRoot } from 'react-dom/client'
@@ -13,7 +13,6 @@ import './board.css'
 const params = new URLSearchParams(location.search)
 const id = params.get('id')
 const preview = params.has('preview')
-const lang = localStorage.wikigentLanguage === 'en' ? 'en' : 'ko'
 const token = localStorage.wikigent
 document.documentElement.lang = lang
 document.body.classList.toggle('preview', preview)
@@ -21,7 +20,6 @@ const root = createRoot(document.querySelector('#canvas'))
 const notice = document.querySelector('#notice')
 const post = (data) =>
   parent.postMessage({ wikigentBoard: id, ...data }, location.origin)
-const text = (ko, en) => (lang === 'en' ? en : ko)
 let api,
   ws,
   ready = false,
@@ -158,7 +156,7 @@ function collaborators() {
 function mount() {
   root.render(
     createElement(Excalidraw, {
-      langCode: lang === 'ko' ? 'ko-KR' : 'en',
+      langCode: { ko: 'ko-KR', en: 'en', ja: 'ja-JP' }[lang],
       initialData: initial,
       excalidrawAPI: (instance) => {
         if (api === instance) return
@@ -261,14 +259,8 @@ function failure(reason) {
   state(reason)
   notice.textContent =
     reason === 'limit'
-      ? text(
-          '32 MiB 또는 도형 3만 개를 초과했습니다. 내보내기로 보관하세요.',
-          'Board limit reached. Export a local copy.',
-        )
-      : text(
-          '저장에 실패했습니다. 내보내기로 보관하세요.',
-          'Could not save. Export a local copy.',
-        )
+      ? t('32 MiB 또는 도형 3만 개를 초과했습니다. 내보내기로 보관하세요.')
+      : t('저장에 실패했습니다. 내보내기로 보관하세요.')
   notice.hidden = false
 }
 function receive(m) {
@@ -445,8 +437,8 @@ function connect() {
       root.unmount()
       const missing = e.code === 4404
       notice.textContent = missing
-        ? text('삭제된 화이트보드입니다.', 'Board removed.')
-        : text('로그인이 필요합니다.', 'Sign in to continue.')
+        ? t('삭제된 화이트보드입니다.')
+        : t('로그인이 필요합니다.')
       notice.hidden = false
       state(missing ? 'missing' : 'login')
       return

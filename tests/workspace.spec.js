@@ -54,6 +54,7 @@ test('file and ZIP drops, inline media drop, checklist round trip', async ({
   await expect(p.locator('.wikigent-md h1')).toHaveText('Dragged notes')
   await p.click('#actions [title=편집]')
   const ed = p.locator('.wikigent-md')
+  await expect(ed).toHaveAttribute('contenteditable', 'true')
   await ed.press('Control+End')
   await ed.press('Enter')
   await ed.pressSequentially('/task')
@@ -77,7 +78,11 @@ test('file and ZIP drops, inline media drop, checklist round trip', async ({
   await expect
     .poll(() => ed.locator('img[src]').evaluate((x) => x.naturalWidth))
     .toBe(41)
-  await p.click('#crumb')
+  if (await p.locator('#crumb').isVisible()) await p.click('#crumb')
+  else {
+    await p.click('#menu')
+    await p.click('#side .home')
+  }
   await p.locator('#dropArea').drop({
     files: {
       name: 'site.zip',
@@ -180,6 +185,9 @@ test('page tree, favorites, body search, link, drag reparent and cycle preventio
 test('block handle drag reorders paragraphs and saves Markdown', async ({
   page: p,
 }) => {
+  // Crepe's paragraph handle only exists in the wide layout.
+  if (p.viewportSize().width <= 720)
+    await p.setViewportSize({ width: 1024, height: 768 })
   await signIn(p)
   await p.click('#library .create')
   await p.click('#create-page')

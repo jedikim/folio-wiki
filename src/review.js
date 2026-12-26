@@ -206,8 +206,10 @@ export function reviewPage({ doc, me, api, root, reopen }) {
     add.style.left =
       Math.max(6, Math.min(innerWidth - 135, rect.left + rect.width / 2 - 48)) +
       'px'
-    add.style.top = (rect.top < 118 ? rect.bottom + 6 : rect.top - 48) + 'px'
-    add.hidden = rect.bottom < 67 || rect.top > innerHeight
+    const top = $('#mast').getBoundingClientRect().bottom
+    add.style.top =
+      (rect.top < top + 52 ? rect.bottom + 6 : rect.top - 48) + 'px'
+    add.hidden = rect.bottom <= top || rect.top > innerHeight
   }
   document.addEventListener('selectionchange', selection, listeners)
   window.addEventListener(

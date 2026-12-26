@@ -1,4 +1,9 @@
+import { htmlEditor, newHtml } from './html-editor'
+import { isPDF, openPDF } from './pdf'
+import './attachments.css'
 import { accessButton, accessPicker, backupDialog } from './access'
+import { aiSettings, backupPanel, sourcesPanel, askPanel } from './intelligence'
+import './intelligence.css'
 import {
   setupVault,
   readVault,
@@ -13,6 +18,7 @@ import { protectedPreview, historyDialog } from './private-tools'
 import { inbox } from './inbox'
 import { person } from './identity'
 import { reviewPage } from './review'
+import { documentView } from './document-view'
 import { boardPage } from './whiteboard'
 import { t, lang } from './i18n'
 import { outline, matchesFilter } from './outline'
@@ -48,9 +54,10 @@ let pending = new Map(),
   urls = new Map()
 const title = $('#title'),
   source = $('#source'),
-  visual = $('#visual'),
-  preview = $('#preview'),
   surface = $('#surface')
+let preview = $('#preview'),
+  visual = $('#visual'),
+  rich
 const session = () => localStorage.wikigent || ''
 const fmt = (ms) =>
   new Date(ms).toLocaleString(lang, {
@@ -171,6 +178,9 @@ async function editName() {
 function settings() {
   const b = modal(t('계정 · ') + person(me.name, me.displayName))
   b.append(btn(t('이름 변경'), 'user-round', editName))
+  b.append(
+    btn(t('Gemini 설정'), 'workflow', () => aiSettings(api, me), 'ai-settings'),
+  )
   function account(add) {
     const box = modal(add ? t('팀원 추가') : t('비밀번호 변경'))
     const name = add ? field(t('아이디 · 영문, 숫자, 하이픈, 밑줄')) : null
@@ -207,6 +217,12 @@ function settings() {
         'download',
         () => backupDialog(session, download),
         'backup-db',
+      ),
+      btn(
+        t('S3 자동 백업'),
+        'clock',
+        () => backupPanel(api, download),
+        's3-settings',
       ),
     )
   b.append(
@@ -294,13 +310,15 @@ $('#menu').onclick = () => {
 }
 mobile.onchange = () => sidebar()
 $('#shade').onclick = () => sidebar()
+const fullView = documentView()
 async function leave() {
   if (busy) return false
   if (doc && doc.kind !== 'board' && (changed || saving)) {
     try {
       if (!(await flush())) return false
     } catch (e) {
-      toast(e.message)
+      if (e.status === 409) saveError(e)
+      else toast(e.message)
       return false
     }
   }
@@ -343,11 +361,50 @@ async function autosave() {
     await storeChanges()
   } catch (e) {
     if (!doc || !changed) return
-    conflict = e.status === 409
-    $('#meta').textContent = t('저장 실패') + ' · ' + e.message
-    if (conflict) toast(e.message)
+    saveError(e)
     if (!e.status || e.status >= 500) schedule(6000)
   }
+}
+function saveError(e) {
+  const meta = $('#meta')
+  meta.textContent = t('저장 실패') + ' · ' + e.message
+  if (e.status !== 409 || !changed || !doc?.id) return
+  conflict = true
+  const message = t(
+    '최신 버전이 변경됐습니다. 원본을 유지하고 수정 내용을 비공개 사본에 저장할 수 있습니다.',
+  )
+  meta.textContent = message
+  meta.append(btn(t('비공개 사본 저장'), 'copy', saveDraftCopy, 'draft-copy'))
+  refresh()
+  toast(message)
+}
+async function saveDraftCopy() {
+  if (busy || saving || !conflict) return
+  const current = doc
+  let vault, files
+  busy = true
+  $('#desk').inert = true
+  try {
+    capture()
+    const latest = await api('docs/' + current.id)
+    if (current.vault || latest.kind === 'sealed') {
+      vault = await setupVault('private')
+      if (!vault) return
+    }
+    files = new Map()
+    for (const path of paths()) files.set(path, await get(path, latest.base))
+  } finally {
+    busy = false
+    $('#desk').inert = false
+  }
+  if (doc !== current) return
+  await publish(
+    (t('초안') + ' · ' + (title.value.trim() || current.title)).slice(0, 200),
+    current.entry,
+    files,
+    'private',
+    vault,
+  )
 }
 function dirty() {
   if (!doc || mode === 'view' || publicView) return
@@ -369,6 +426,7 @@ function markClean() {
 }
 let removeReview
 function reset() {
+  $('.pdf-viewer')?.close()
   $('.secret-dialog')?.close()
   removeReview?.()
   removeReview = null
@@ -377,11 +435,27 @@ function reset() {
   editor = null
   surface.replaceChildren()
   $('#tools').replaceChildren()
-  visual.onload = null
-  visual.removeAttribute('srcdoc')
-  preview.removeAttribute('src')
-  preview.removeAttribute('srcdoc')
-  preview.setAttribute('sandbox', 'allow-scripts allow-modals')
+  rich?.destroy()
+  rich = null
+  if (visual.hasAttribute('srcdoc')) {
+    const next = visual.cloneNode(false)
+    next.removeAttribute('srcdoc')
+    next.hidden = true
+    visual.replaceWith(next)
+    visual = next
+  }
+  // Retire the previous browsing context atomically. Rapid permission
+  // changes must not navigate a sandbox through about:blank and then
+  // reuse it for a different ticket or decrypted srcdoc.
+  if (preview.hasAttribute('src') || preview.hasAttribute('srcdoc')) {
+    const next = preview.cloneNode(false)
+    next.removeAttribute('src')
+    next.removeAttribute('srcdoc')
+    next.setAttribute('sandbox', 'allow-scripts allow-modals')
+    next.hidden = true
+    preview.replaceWith(next)
+    preview = next
+  }
   source.value = ''
   initial = null
   for (const u of urls.values()) URL.revokeObjectURL(u)
@@ -416,6 +490,9 @@ async function syncAccess(epoch) {
   const list = await api('docs')
   if (busy || before !== docs) return
   me.accessEpoch = epoch
+  $('.pdf-viewer')?.close()
+  if ($('#modal.ai-panel[open] .ai-results, #modal.ai-panel[open] .ai-list'))
+    close()
   docs = list
   const current = doc?.id && list.find((d) => d.id === doc.id)
   const removed =
@@ -521,6 +598,7 @@ async function home(next = 'all', push = true, expand = false) {
   if (!(await leave())) return
   ++seq
   clear()
+  fullView.exit()
   filter = next
   if (push && location.pathname !== '/') history.pushState({}, '', '/')
   document.querySelectorAll('[data-filter]').forEach((b) => {
@@ -555,11 +633,35 @@ function searchAll(tag) {
       // The sandboxed HTML preview cannot be inspected. Use only its entry
       // file. An unlocked page is always read from memory by get().
       readHTML: async () =>
-        mode === 'visual' && visualLoaded
-          ? visual.contentDocument.body.innerText
+        mode === 'visual' && rich
+          ? rich.body.innerText
           : (await get(selected)).text(),
     }
-  searchPanel({ api, docs, open, kindIcon, tag, currentId: doc?.id, page })
+  searchPanel({
+    api,
+    docs,
+    open,
+    kindIcon,
+    tag,
+    currentId: doc?.id,
+    download,
+    page,
+    ask: () =>
+      askPanel({
+        api,
+        me,
+        open,
+        download,
+        sources:
+          doc?.id &&
+          mode === 'view' &&
+          !doc.vault &&
+          doc.visibility === 'team' &&
+          doc.kind !== 'board'
+            ? sourceLibrary
+            : null,
+      }),
+  })
 }
 $('#searchAll').onclick = () => searchAll()
 function showTags() {
@@ -646,7 +748,7 @@ function choose(parent = null) {
   for (const [value, label] of [
     ['md', 'Markdown'],
     ['board', t('화이트보드')],
-    ['html', t('HTML 사이트')],
+    ['html', 'HTML'],
   ])
     type.add(new Option(label, value))
   typeLabel.append(type)
@@ -688,10 +790,7 @@ function choose(parent = null) {
       return open(data.id)
     }
     const entry = kind === 'md' ? 'index.md' : 'index.html'
-    const text =
-      kind === 'md'
-        ? ''
-        : `<!doctype html>\n<html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wikigent</title></head><body><h1>${t('새 페이지')}</h1><p>${t('내용을 입력하세요.')}</p></body></html>`
+    const text = kind === 'md' ? '' : newHtml()
     close()
     ++seq
     clear()
@@ -902,14 +1001,14 @@ function put(path, blob) {
   removed.delete(path)
   dirty()
 }
-async function get(path) {
+async function get(path, base = doc.base) {
   if (pending.has(path)) return pending.get(path)
   if (doc.vault) {
     if (!doc.vault.files.has(path))
       throw Error(t('파일을 열 수 없습니다. 새로고침 후 다시 시도하세요.'))
     return doc.vault.files.get(path)
   }
-  const r = await fetch(doc.base + encode(path) + '?raw')
+  const r = await fetch(base + encode(path) + '?raw')
   if (!r.ok)
     throw Error(t('파일을 열 수 없습니다. 새로고침 후 다시 시도하세요.'))
   return r.blob()
@@ -938,8 +1037,8 @@ function url(src) {
   }
   return doc.base + encode(p)
 }
-function unique(name) {
-  const prefix = directory(doc.entry) + 'media/'
+function unique(name, folder = 'media', entry = doc.entry) {
+  const prefix = directory(entry) + folder + '/'
   return (
     prefix +
     Date.now().toString(36) +
@@ -961,13 +1060,19 @@ function actions() {
         btn(
           mode === 'source' ? t('화면 편집') : t('원문'),
           mode === 'source' ? 'type' : 'code-xml',
-          () => switchMode(mode === 'source' ? 'visual' : 'source'),
+          () =>
+            switchMode(
+              mode === 'source' ? 'visual' : 'source',
+              doc.kind === 'html' && html(selected) ? selected : doc.entry,
+            ),
           'mode',
         ),
       )
     a.append(btn(t('취소'), 'x', cancelEdit, '', true))
   } else if (doc.vault)
-    a.append(btn(t('다시 잠그기'), 'lock-keyhole', () => home(), 'plain', true))
+    a.append(
+      btn(t('다시 잠그기'), 'lock-keyhole', () => home(), 'plain relock', true),
+    )
   else if (mine && doc.visibility !== 'private')
     a.append(
       btn(doc.share ? t('공개 중') : t('공유'), 'share-2', sharing, 'share'),
@@ -1008,6 +1113,7 @@ async function open(id, push = true, keep = null) {
 }
 async function display(data, edit) {
   doc = data
+  $('#desk').classList.remove('editing')
   if (!publicView) organizer().tree(doc.id, kindIcon, true)
   selected = doc.entry
   document.title = doc.title + ' · Wikigent'
@@ -1017,6 +1123,7 @@ async function display(data, edit) {
     ? t('Wikigent   /   공유 문서')
     : '/   ' + (doc.kind === 'html' ? 'HTML' : 'Markdown')
   title.value = doc.title
+  $('#fullTitle').textContent = doc.title
   showTags()
   if (doc.vault) $('#trail').textContent = t('암호화 문서')
   if (doc.id) markClean()
@@ -1047,42 +1154,41 @@ async function display(data, edit) {
   } else await render(edit ? 'visual' : 'view')
   window.scrollTo(0, 0)
 }
-let initial, visualLoaded
-let visualBase
-function cleanVisual(d) {
-  const node = d.documentElement.cloneNode(true)
-  node.querySelector('base[data-wikigent]')?.remove()
-  if (doc.id)
-    for (const attr of ['src', 'href', 'poster']) {
-      for (const asset of node.querySelectorAll('[' + attr + ']')) {
-        const value = asset.getAttribute(attr)
-        if (value.startsWith(visualBase))
-          asset.setAttribute(attr, '/' + value.slice(visualBase.length))
-      }
-    }
-  return node
-}
+let initial
 function capture() {
   let text
   if (mode === 'view' || !selected || (mode === 'source' && source.hidden))
     return
   if (mode === 'source') text = source.value
   else if (editor) text = editor.getMarkdown()
-  else if (visualLoaded) {
-    const node = cleanVisual(visual.contentDocument)
-    text =
-      (visual.contentDocument.doctype
-        ? new XMLSerializer().serializeToString(
-            visual.contentDocument.doctype,
-          ) + '\n'
-        : '') + node.outerHTML
-  }
+  else if (rich) text = rich.getHTML()
   if (text != null && text !== initial) {
-    put(selected, new Blob([text]))
+    put(
+      selected,
+      new Blob([text], { type: /\.css$/i.test(selected) ? 'text/css' : '' }),
+    )
     initial = text
   }
 }
 async function switchMode(next, p = doc.entry) {
+  if (mode === 'view' && doc?.id && !doc.vault && doc.kind === 'md') {
+    const current = doc
+    const latest = await api('docs/' + current.id)
+    if (current !== doc || mode !== 'view') return
+    if (latest.revision !== current.revision) {
+      if (
+        latest.kind !== current.kind ||
+        latest.visibility !== current.visibility ||
+        latest.share !== current.share
+      )
+        return open(current.id, false)
+      if (p === current.entry) p = latest.entry
+      Object.assign(current, latest)
+      title.value = current.title
+      markClean()
+      showTags()
+    }
+  }
   capture()
   selected = p
   await render(next)
@@ -1091,9 +1197,9 @@ async function render(next) {
   if (doc.vault && doc.kind === 'html' && next === 'visual') next = 'source'
   reset()
   mode = next
-  visualLoaded = false
   initial = null
   const read = mode === 'view'
+  $('#desk').classList.toggle('editing', !read)
   const website = doc.kind === 'html'
   title.readOnly = read
   surface.hidden = mode === 'source' || website
@@ -1119,6 +1225,20 @@ async function render(next) {
           toast(t('문서를 암호화했습니다.'))
         },
         'plain',
+      ),
+    )
+  if (
+    read &&
+    !publicView &&
+    doc.id &&
+    (doc.kind === 'md' || (!doc.vault && doc.visibility === 'team'))
+  )
+    $('#relations').prepend(
+      btn(
+        t('자료') + ' · ' + Math.max(0, doc.files.length - 1),
+        'folder-open',
+        sourceLibrary,
+        'plain sources-open',
       ),
     )
   if (read && doc.vault && me.name === doc.owner) {
@@ -1171,55 +1291,40 @@ async function render(next) {
       source.hidden = false
       tools.append(el('small', selected))
     } else if (website) {
-      visualBase = doc.base
-      const base = location.origin + visualBase + encode(selected)
-      const parsed = new DOMParser().parseFromString(text, 'text/html')
-      const ref = el('base')
-      ref.dataset.wikigent = ''
-      ref.href = base
-      if (!parsed.querySelector('base')) parsed.head.prepend(ref)
-      if (doc.id)
-        for (const attr of ['src', 'href', 'poster']) {
-          for (const asset of parsed.querySelectorAll('[' + attr + ']')) {
-            const value = asset.getAttribute(attr)
-            if (/^\/(?!\/)/.test(value))
-              asset.setAttribute(attr, doc.base + value.slice(1))
-          }
-        }
-      visual.onload = () => {
-        const d = visual.contentDocument
-        if (!d || !d.body || d.URL !== 'about:srcdoc') return
-        d.designMode = 'on'
-        d.addEventListener('input', dirty)
-        trackComposition(d)
-        visualLoaded = true
-        const node = cleanVisual(d)
-        initial =
-          (d.doctype
-            ? new XMLSerializer().serializeToString(d.doctype) + '\n'
-            : '') + node.outerHTML
+      const frame = visual
+      try {
+        const instance = await htmlEditor(frame, text, {
+          root: doc.base,
+          entry: encode(selected),
+          pending: (encoded) => {
+            let path
+            try {
+              path = decodeURIComponent(encoded)
+            } catch {
+              return
+            }
+            if (pending.has(path)) return url('/' + encoded)
+          },
+          upload: (file) => {
+            const path = unique(file.name, 'media', selected)
+            put(path, file)
+            return {
+              url: url('/' + encode(path)),
+              path: encode(path.slice(directory(selected).length)),
+            }
+          },
+          dirty,
+          trackComposition,
+          save: guard(save),
+        })
+        if (frame !== visual) return
+        rich = instance
+        initial = rich.getHTML()
+      } catch {
+        if (frame !== visual) return
+        toast(t('화면 편집기를 열 수 없어 원문을 표시합니다.'))
+        return render('source')
       }
-      visual.srcdoc =
-        (parsed.doctype
-          ? new XMLSerializer().serializeToString(parsed.doctype)
-          : '') + parsed.documentElement.outerHTML
-      for (const [cmd, label] of [
-        ['bold', t('굵게')],
-        ['italic', t('기울임')],
-      ])
-        tools.append(
-          btn(
-            label,
-            cmd,
-            () => {
-              visual.contentWindow.focus()
-              visual.contentDocument.execCommand(cmd)
-            },
-            'plain',
-            true,
-          ),
-        )
-      tools.append(el('small', t('편집 중에는 스크립트가 멈춥니다.')))
     } else {
       const editingDoc = doc
       const nextEditor = await markdown(
@@ -1232,6 +1337,8 @@ async function render(next) {
           path,
           url,
           unique,
+          download,
+          exists: (p) => doc === editingDoc && paths().includes(p),
           dirty,
           api,
           link: (ed) => organizer().link(ed, editingDoc.visibility),
@@ -1248,6 +1355,22 @@ async function render(next) {
       }
       editor = nextEditor
       initial = editor.getMarkdown()
+      if (read) {
+        for (const link of editor.view.dom.querySelectorAll('a[href]')) {
+          const href = link.getAttribute('href')
+          if (!href || /^(?:[a-z]+:|#|\/)/i.test(href)) continue
+          const file = path(href)
+          if (!file || !paths().includes(file) || file === doc.entry) continue
+          link.href = '#'
+          link.onclick = guard(async (e) => {
+            e.preventDefault()
+            const blob = await get(file)
+            if (doc !== editingDoc) return
+            if (isPDF(file)) openPDF(file, blob, download)
+            else download(file.split('/').pop(), blob)
+          })
+        }
+      }
       if (read && doc.vault) {
         // Never navigate to a private relative path on the web server.
         for (const link of editor.view.dom.querySelectorAll('a[href]')) {
@@ -1365,7 +1488,70 @@ async function writeChanges() {
     },
   })
 }
-async function sendSnapshot(snapshot) {
+// Only retry a stale revision when the document the writer edited is
+// still the same. Tags and outline moves bump revision without producing
+// a new content version. Attachment additions may create a new version.
+async function reconcile(write) {
+  const { current, changes, deletions, body, sealed } = write
+  const latest = await api('docs/' + current.id)
+  if (
+    doc !== current ||
+    latest.revision <= body.revision ||
+    latest.owner !== current.owner ||
+    latest.visibility !== current.visibility ||
+    latest.share !== current.share ||
+    latest.title !== current.title
+  )
+    return
+  if (sealed) {
+    if (latest.kind !== 'sealed') return
+    const head = await api('vault/' + current.id)
+    if (head.revision !== current.vault.history.versions.at(-1).revision) return
+    // The encrypted index authenticates the revision. Regenerate it locally.
+    const next = await snapshot(
+      { ...current, revision: latest.revision },
+      body.title,
+      changes,
+      deletions,
+    )
+    return { ...write, sealed: next, body: next.body }
+  }
+  if (
+    latest.kind !== 'md' ||
+    current.kind !== 'md' ||
+    latest.entry !== current.entry
+  )
+    return
+  const path = 'review/' + current.id + '/versions'
+  const versions = await api(path)
+  const base = versions.find((v) => v.revision <= body.revision)
+  const head = versions[0]
+  if (!base || head.revision > latest.revision) return
+  if (base.revision !== head.revision) {
+    const manifest = async (rev) =>
+      new Map(
+        (await api(path + '/' + rev)).files.map((f) => [f.path, f.digest]),
+      )
+    const [before, after] = await Promise.all([
+      manifest(base.revision),
+      manifest(head.revision),
+    ])
+    // Never accept a remote change to a local file, including a name
+    // collision on a new upload or a file edited during this request.
+    for (const file of new Set([
+      current.entry,
+      selected,
+      ...changes.keys(),
+      ...deletions,
+      ...pending.keys(),
+      ...removed,
+    ])) {
+      if (before.get(file) !== after.get(file)) return
+    }
+  }
+  return { ...write, body: { ...body, revision: latest.revision } }
+}
+async function sendSnapshot(snapshot, retry = true) {
   const { current, edit, changes, deletions, create, body } = snapshot
   let saved
   try {
@@ -1377,6 +1563,10 @@ async function sendSnapshot(snapshot) {
     uncertain = null
   } catch (e) {
     uncertain = !e.status || e.status >= 500 ? snapshot : null
+    if (e.status === 409 && retry && !create && doc === current) {
+      const next = await reconcile(snapshot)
+      if (next && doc === current) return sendSnapshot(next, false)
+    }
     throw e
   }
   if (doc !== current) return
@@ -1385,6 +1575,7 @@ async function sendSnapshot(snapshot) {
     Object.assign(current.vault, { history, files })
     Object.assign(current, decrypted(saved, current.vault))
   } else Object.assign(current, saved)
+  if (!retry) showTags()
   if (create && location.pathname === '/')
     history.replaceState({}, '', '/d/' + saved.id)
   for (const [path, blob] of changes)
@@ -1424,8 +1615,9 @@ async function save() {
   try {
     if (!(await flush())) return
   } catch (e) {
-    $('#meta').textContent = t('저장 실패') + ' · ' + e.message
-    throw e
+    saveError(e)
+    if (e.status !== 409) throw e
+    return
   } finally {
     busy = false
     $('#desk').inert = false
@@ -1573,6 +1765,85 @@ async function attachFiles(files) {
   await render(mode)
   manage()
 }
+async function updateAttachments(files, replacePath, deletePath) {
+  if (
+    busy ||
+    mode !== 'view' ||
+    !doc?.id ||
+    doc.owner !== me.name ||
+    doc.kind !== 'md' ||
+    publicView
+  )
+    return
+  const current = doc
+  const changes = new Map()
+  for (const [name, file] of collect(files)) {
+    const target =
+      replacePath || directory(current.entry) + 'attachments/' + name
+    if (target === current.entry) throw Error(t('입력값을 확인해 주세요.'))
+    if (
+      replacePath &&
+      name.split('.').pop().toLowerCase() !==
+        replacePath.split('.').pop().toLowerCase()
+    )
+      throw Error(t('같은 확장자의 파일을 선택하세요.'))
+    changes.set(target, file)
+  }
+  if (deletePath) {
+    if (
+      deletePath === current.entry ||
+      !confirm(deletePath + t(' 삭제할까요?'))
+    )
+      return
+  } else {
+    if (!changes.size) return
+    if (
+      [...changes.keys()].some((p) => paths().includes(p)) &&
+      !confirm(t('같은 경로의 파일을 덮어쓸까요?'))
+    )
+      return
+  }
+  if ([...changes.values()].reduce((n, f) => n + f.size, 0) > 128 * 1024 * 1024)
+    throw Error(t('문서당 최대 128 MiB, 3,000개 파일까지 가능합니다.'))
+  busy = true
+  $('#desk').inert = true
+  const host = $('.ai-body')
+  if (host) host.inert = true
+  try {
+    pending = changes
+    if (deletePath) removed.add(deletePath)
+    await writeChanges()
+    if (current !== doc) return
+    clear()
+    await display(current, false)
+    if (host?.isConnected) await sourceLibrary()
+  } catch (e) {
+    pending = new Map()
+    removed.clear()
+    uncertain = null
+    markClean()
+    throw e
+  } finally {
+    busy = false
+    $('#desk').inert = false
+    if (host) host.inert = false
+  }
+}
+function sourceLibrary() {
+  const current = doc
+  const valid = () => current === doc && mode === 'view'
+  return sourcesPanel({
+    doc: current,
+    api,
+    me,
+    open,
+    download,
+    get,
+    add: (files) => valid() && updateAttachments(files),
+    remove: (path) => valid() && updateAttachments([], null, path),
+    replace: (path, file) => valid() && updateAttachments([file], path),
+  })
+}
 enableDrop({
   context: () =>
     [seq, mode, selected, $('#modal').open, $('#modal').dataset.drop].join('/'),
@@ -1585,9 +1856,13 @@ enableDrop({
     (!$('#modal').open || !!$('#modal').dataset.drop),
   editing: () =>
     doc &&
-    mode !== 'view' &&
+    (mode !== 'view' ||
+      ($('#modal').open && $('#modal').dataset.drop === 'sources')) &&
     !($('#modal').open && $('#modal').dataset.drop === 'import'),
-  receive: async (files, coords) => {
+  editor: () => (!$('#modal').open && mode === 'visual' ? editor?.drop : null),
+  receive: async (files) => {
+    if ($('#modal').open && $('#modal').dataset.drop === 'sources')
+      return updateAttachments(files)
     if (
       !doc ||
       mode === 'view' ||
@@ -1597,15 +1872,7 @@ enableDrop({
         return importZip(files[0])
       return importFiles(files)
     }
-    if (
-      editor &&
-      !$('#modal').open &&
-      files.every((f) => /^(image|video)\//.test(f.type))
-    ) {
-      const point = editor.view.posAtCoords(coords)
-      if (point) editor.select(point.pos)
-      for (const f of files) editor.attachMedia(f)
-    } else await attachFiles(files)
+    await attachFiles(files)
   },
 })
 async function manage() {
@@ -1648,6 +1915,16 @@ async function manage() {
         true,
       ),
     )
+    if (isPDF(p))
+      row.append(
+        btn(
+          t('PDF 열기'),
+          'eye',
+          async () => openPDF(p, await get(p), download),
+          'plain',
+          true,
+        ),
+      )
     if (
       edit &&
       /\.(html?|css|[cm]?js|txt|json|md|markdown|svg|xml|csv)$/i.test(p)

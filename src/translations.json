@@ -1,92 +1,150 @@
 {
-  "문서의 공개 범위나 암호화 설정이 변경됐습니다.": [
-    "Visibility or encryption changed for this page."
+  "파일 목록이 변경됐습니다. 다시 열어 주세요.": [
+    "The file list changed. Please reopen it.",
+    "ファイル一覧が変更されました。開き直してください。"
   ],
-  "비공개": ["Private"],
-  "팀 공개": ["Team"],
-  "공개 범위": ["Visibility"],
-  "공개 범위 변경": ["Change visibility"],
-  "공개 범위를 변경했습니다.": ["Visibility updated."],
+  "Gemini 키를 등록하세요.": [
+    "Add a Gemini key.",
+    "Gemini キーを登録してください。"
+  ],
+  "콘텐츠로 이동": ["Skip to content", "本文に移動"],
+  "전체 보기": ["Full screen", "全画面表示"],
+  "전체 보기 종료": ["Exit full screen", "全画面表示を終了"],
+  "문서 도구": ["Page tools", "ページツール"],
+  "관련 문서": ["Related pages", "関連ページ"],
+  "상위 문서": ["Parent page", "親ページ"],
+  "하위 문서": ["Subpages", "子ページ"],
+  "문서의 공개 범위나 암호화 설정이 변경됐습니다.": [
+    "Visibility or encryption changed for this page.",
+    "ページの公開範囲または暗号化設定が変更されました。"
+  ],
+  "비공개": ["Private", "非公開"],
+  "팀 공개": ["Team", "チーム"],
+  "공개 범위": ["Visibility", "公開範囲"],
+  "공개 범위 변경": ["Change visibility", "公開範囲を変更"],
+  "공개 범위를 변경했습니다.": [
+    "Visibility updated.",
+    "公開範囲を変更しました。"
+  ],
   "내 계정에서만 볼 수 있습니다. MCP와 외부 공유는 꺼집니다.": [
-    "Only you can view this page. MCP and public links are disabled."
+    "Only you can view this page. MCP and public links are disabled.",
+    "自分だけが閲覧できます。MCP と公開リンクは無効になります。"
   ],
   "모든 팀원이 볼 수 있습니다. 인터넷 공개 링크는 별도입니다.": [
-    "Visible to all team members. Public links are managed separately."
+    "Visible to all team members. Public links are managed separately.",
+    "チーム全員が閲覧できます。外部向けの公開リンクは別途設定します。"
   ],
   "기존 공개 링크를 해제합니다. 하위 문서와 이미 복사한 내용은 바뀌지 않습니다.": [
-    "This revokes the public link. Child pages and existing copies are unchanged."
+    "This revokes the public link. Child pages and existing copies are unchanged.",
+    "公開リンクを無効にします。子ページと既存のコピーには影響しません。"
   ],
   "하위 문서의 공개 범위와 기존 링크의 해제 상태는 유지됩니다.": [
-    "Child page visibility stays the same. Previous public links stay disabled."
+    "Child page visibility stays the same. Previous public links stay disabled.",
+    "子ページの公開範囲は変わりません。以前の公開リンクは無効のままです。"
   ],
-  "문서 암호화는 유지됩니다.": ["Encryption stays on."],
+  "문서 암호화는 유지됩니다.": [
+    "Encryption stays on.",
+    "暗号化は維持されます。"
+  ],
   "제목과 태그는 팀에 표시됩니다. 본문은 비밀번호가 필요합니다.": [
-    "The team can see the title and tags. Content requires a password."
+    "The team can see the title and tags. Content requires a password.",
+    "タイトルとタグはチームに表示されます。本文の閲覧にはパスワードが必要です。"
   ],
   "기존 보드 편집 권한이 다시 적용됩니다.": [
-    "Previous board editing permissions will apply again."
+    "Previous board editing permissions will apply again.",
+    "以前のホワイトボードの編集権限が再び適用されます。"
   ],
   "본문과 첨부파일, 댓글을 팀원이 볼 수 있습니다.": [
-    "Team members can view the content, attachments and comments."
+    "Team members can view the content, attachments and comments.",
+    "チーム全員が本文、添付ファイル、コメントを閲覧できます。"
   ],
-  "전체 DB 복제": ["Clone database"],
-  "관리자 비밀번호": ["Admin password"],
-  "복제본 다운로드": ["Download database"],
-  "복제 중…": ["Creating a copy…"],
-  "복제본을 내려받았습니다.": ["Database download started."],
-  "이미 데이터베이스를 복제 중입니다.": ["A backup is already in progress."],
+  "전체 DB 복제": ["Clone database", "データベースを複製"],
+  "관리자 비밀번호": ["Admin password", "管理者パスワード"],
+  "복제본 다운로드": ["Download database", "複製をダウンロード"],
+  "복제 중…": ["Creating a copy…", "複製中…"],
+  "복제본을 내려받았습니다.": [
+    "Database download started.",
+    "複製のダウンロードを開始しました。"
+  ],
+  "이미 데이터베이스를 복제 중입니다.": [
+    "A backup is already in progress.",
+    "バックアップを実行中です。"
+  ],
   "모든 계정과 비공개 문서, 첨부파일, 버전, 세션 정보 및 공유 링크를 포함합니다. 복제본은 안전한 곳에 보관하세요.": [
-    "Includes all accounts, private pages, attachments, versions, session data and public links. Keep the copy secure."
+    "Includes all accounts, private pages, attachments, versions, session data and public links. Keep the copy secure.",
+    "すべてのアカウント、非公開ページ、添付ファイル、履歴、セッション情報、公開リンクが含まれます。複製は安全な場所に保管してください。"
   ],
   "암호화한 내용은 암호문으로 유지됩니다. 일반 문서는 복제본에서 읽을 수 있습니다.": [
-    "Encrypted content stays encrypted. Other pages can be read from this copy."
+    "Encrypted content stays encrypted. Other pages can be read from this copy.",
+    "暗号化された内容は暗号化されたままです。その他のページは複製から読めます。"
   ],
   "비공개 문서의 본문과 첨부파일을 추가로 암호화합니다.": [
-    "Encrypt the content and attachments of this private page."
+    "Encrypt the content and attachments of this private page.",
+    "非公開ページの本文と添付ファイルを暗号化します。"
   ],
   "암호화된 HTML은 스크립트를 실행하지 않습니다.": [
-    "Scripts are disabled in encrypted HTML."
+    "Scripts are disabled in encrypted HTML.",
+    "暗号化された HTML ではスクリプトを実行しません。"
   ],
   "팀 공개로 바꾸면 아래 편집 권한이 적용됩니다.": [
-    "These editing permissions take effect when shared with the team."
+    "These editing permissions take effect when shared with the team.",
+    "チームに公開すると以下の編集権限が適用されます。"
   ],
   "팀 공개로 바꾸면 제목과 태그도 팀에 표시됩니다.": [
-    "Switching to Team will also reveal the title and tags."
+    "Switching to Team will also reveal the title and tags.",
+    "チームに公開するとタイトルとタグもチーム全員に表示されます。"
   ],
   "본문, 첨부파일과 이전 기록을 서버에 평문으로 저장합니다. 비공개 설정은 유지됩니다.": [
-    "Content, attachments and history will be stored as plaintext on the server. The page stays private."
+    "Content, attachments and history will be stored as plaintext on the server. The page stays private.",
+    "本文、添付ファイル、履歴をサーバーに平文で保存します。ページは非公開のままです。"
   ],
   "내 계정에서만 검색할 수 있습니다. 비밀번호를 잊으면 복구할 수 없습니다.": [
-    "Only you can find this page. A lost password cannot be recovered."
+    "Only you can find this page. A lost password cannot be recovered.",
+    "自分だけが検索できます。パスワードを忘れると復元できません。"
   ],
   "해제 후 HTML 스크립트와 외부 연결이 다시 작동합니다.": [
-    "HTML scripts and external connections will run again."
+    "HTML scripts and external connections will run again.",
+    "HTML のスクリプトと外部接続が再び有効になります。"
   ],
-  "텍스트": ["Text"],
-  "고급": ["More"],
-  "암호화 블록": ["Encrypted block"],
-  "블록 암호화": ["Encrypt block"],
-  "블록 암호화 해제": ["Remove block encryption"],
-  "비밀번호 표시": ["Show password"],
-  "암호화할 Markdown을 입력하세요.": ["Enter Markdown to encrypt."],
+  "텍스트": ["Text", "テキスト"],
+  "고급": ["More", "その他"],
+  "암호화 블록": ["Encrypted block", "暗号化ブロック"],
+  "블록 암호화": ["Encrypt block", "ブロックを暗号化"],
+  "블록 암호화 해제": ["Remove block encryption", "ブロックの暗号化を解除"],
+  "비밀번호 표시": ["Show password", "パスワードを表示"],
+  "암호화할 Markdown을 입력하세요.": [
+    "Enter Markdown to encrypt.",
+    "暗号化する Markdown を入力してください。"
+  ],
   "이 블록을 일반 Markdown으로 바꿀까요? 문서와 함께 저장되며 공유받은 사람도 읽을 수 있습니다.": [
-    "Convert this block to regular Markdown? It will be saved with the document and visible to anyone who can read it."
+    "Convert this block to regular Markdown? It will be saved with the document and visible to anyone who can read it.",
+    "通常の Markdown に戻しますか？ページと一緒に保存され、閲覧権限のある全員が読めるようになります。"
   ],
   "이전 버전이나 댓글에 이미 저장된 원문은 남습니다.": [
-    "Previously saved versions and comments may still contain the original text."
+    "Previously saved versions and comments may still contain the original text.",
+    "過去のバージョンやコメントに保存された元の文章は残ります。"
   ],
   "이 블록의 텍스트만 암호화합니다. 첨부파일은 포함되지 않습니다. 비밀번호를 잊으면 복구할 수 없습니다.": [
-    "Only the text in this block is encrypted. Attachments are excluded. A lost password cannot be recovered."
+    "Only the text in this block is encrypted. Attachments are excluded. A lost password cannot be recovered.",
+    "このブロックのテキストだけを暗号化します。添付ファイルは対象外です。パスワードを忘れると復元できません。"
   ],
-  "암호화하여 저장": ["Save encrypted"],
+  "암호화하여 저장": ["Save encrypted", "暗号化して保存"],
   "표의 내용은 새 암호화 블록에 직접 입력하세요.": [
-    "Enter table contents in a new encrypted block."
+    "Enter table contents in a new encrypted block.",
+    "表の内容は新しい暗号化ブロックに直接入力してください。"
   ],
-  "Markdown을 열 수 없습니다.": ["Could not open this Markdown."],
-  "문서 암호화 해제": ["Remove document encryption"],
-  "문서 암호화를 해제했습니다.": ["Document encryption removed."],
+  "Markdown을 열 수 없습니다.": [
+    "Could not open this Markdown.",
+    "Markdown を開けませんでした。"
+  ],
+  "문서 암호화 해제": ["Remove document encryption", "ページの暗号化を解除"],
+  "문서 암호화를 해제했습니다.": [
+    "Document encryption removed.",
+    "ページの暗号化を解除しました。"
+  ],
   "본문, 첨부파일, 이전 버전과 댓글을 서버에 평문으로 저장합니다. 모든 팀원과 MCP가 읽을 수 있습니다. 공개 링크는 복원되지 않습니다.": [
-    "The server will store the content, attachments, history and comments as plaintext. All team members and MCP can read them. Public links stay disabled."
+    "The server will store the content, attachments, history and comments as plaintext. All team members and MCP can read them. Public links stay disabled.",
+    "本文、添付ファイル、履歴、コメントをサーバーに平文で保存します。チーム全員と MCP から読めるようになります。公開リンクは無効のままです。"
   ],
   "문서 유형": ["Page type", "ページの種類"],
   "만들기": ["Create", "作成"],
@@ -94,94 +152,127 @@
     "Content and attachments are encrypted. The title and public tags remain searchable.",
     "本文と添付ファイルを暗号化します。タイトルと公開タグは検索できます。"
   ],
-  "문서 암호화": ["Encrypt document"],
+  "문서 암호화": ["Encrypt document", "ページを暗号化"],
   "제목과 공개 태그는 검색할 수 있습니다. 내용과 첨부파일은 브라우저에서 암호화합니다.": [
-    "Titles and public tags are searchable. The browser encrypts the contents and attachments."
+    "Titles and public tags are searchable. The browser encrypts the contents and attachments.",
+    "タイトルと公開タグは検索できます。本文と添付ファイルはブラウザーで暗号化します。"
   ],
-  "암호화하여 가져오기": ["Import encrypted"],
-  "다시 잠그기": ["Lock again"],
-  "암호화 문서": ["Encrypted document"],
-  "문서를 암호화했습니다.": ["Document encrypted."],
+  "암호화하여 가져오기": ["Import encrypted", "暗号化してインポート"],
+  "다시 잠그기": ["Lock again", "再ロック"],
+  "암호화 문서": ["Encrypted document", "暗号化されたページ"],
+  "문서를 암호화했습니다.": ["Document encrypted.", "ページを暗号化しました。"],
   "안전한 미리보기 · 스크립트와 외부 연결 차단": [
-    "Safe preview · Scripts and external connections blocked"
+    "Safe preview · Scripts and external connections blocked",
+    "安全なプレビュー · スクリプトと外部接続をブロック"
   ],
-  "암호화 검증 실패": ["Encryption verification failed"],
-  "내려받은 파일은 암호화되지 않습니다.": ["Downloads are unencrypted."],
-  "공개 태그 편집": ["Edit public tags"],
-  "#기획 #회의": ["#planning #meeting"],
-  "공개 태그": ["Public tags"],
+  "암호화 검증 실패": [
+    "Encryption verification failed",
+    "暗号化の検証に失敗しました"
+  ],
+  "내려받은 파일은 암호화되지 않습니다.": [
+    "Downloads are unencrypted.",
+    "ダウンロードしたファイルは暗号化されていません。"
+  ],
+  "공개 태그 편집": ["Edit public tags", "公開タグを編集"],
+  "#기획 #회의": ["#planning #meeting", "#企画 #会議"],
+  "공개 태그": ["Public tags", "公開タグ"],
   "태그는 40자 이내로 최대 20개까지 입력하세요.": [
-    "Enter up to 20 tags of at most 40 characters each."
+    "Enter up to 20 tags of at most 40 characters each.",
+    "各タグは40文字以内、最大20個までです。"
   ],
   "띄어쓰기나 쉼표로 구분하세요. 암호화 문서도 태그는 모든 팀원에게 표시됩니다.": [
-    "Separate tags with spaces or commas. All team members can see tags, including those on encrypted documents."
+    "Separate tags with spaces or commas. All team members can see tags, including those on encrypted documents.",
+    "空白またはカンマで区切ります。チームに公開したページのタグは暗号化後もチーム全員に表示されます。"
   ],
-  "검색 범위": ["Search scope"],
-  "검색어": ["Search term"],
-  "검색": ["Search"],
-  "전체 파일": ["All files"],
-  "태그": ["Tags"],
-  "태그 편집": ["Edit tags"],
-  "태그 추가": ["Add tags"],
-  "현재 페이지": ["Current page"],
-  "이 페이지의 제목 또는 본문": ["Title or text on this page"],
-  "이 페이지의 제목 또는 원문": ["Title or source of this page"],
+  "검색 범위": ["Search scope", "検索範囲"],
+  "검색어": ["Search term", "検索語"],
+  "검색": ["Search", "検索"],
+  "전체 파일": ["All files", "すべてのファイル"],
+  "태그": ["Tags", "タグ"],
+  "태그 편집": ["Edit tags", "タグを編集"],
+  "태그 추가": ["Add tags", "タグを追加"],
+  "현재 페이지": ["Current page", "現在のページ"],
+  "이 페이지의 제목 또는 본문": [
+    "Title or text on this page",
+    "このページのタイトルまたは本文"
+  ],
+  "이 페이지의 제목 또는 원문": [
+    "Title or source of this page",
+    "このページのタイトルまたはソース"
+  ],
   "잠금을 푼 이 페이지만 검색합니다. 검색어는 서버로 보내지 않습니다.": [
-    "Search only this unlocked page. Your search stays in this browser."
+    "Search only this unlocked page. Your search stays in this browser.",
+    "ロック解除中のこのページだけを検索します。検索語はサーバーに送信しません。"
   ],
   "이 페이지만 검색합니다. 검색어는 서버로 보내지 않습니다.": [
-    "Search only this page. Your search stays in this browser."
+    "Search only this page. Your search stays in this browser.",
+    "このページだけを検索します。検索語はサーバーに送信しません。"
   ],
-  "일치 항목": ["Matches"],
-  "제목, 파일명, 본문, 작성자, #태그": ["Title, file, content, author, #tag"],
+  "일치 항목": ["Matches", "一致する項目"],
+  "제목, 파일명, 본문, 작성자, #태그": [
+    "Title, file, content, author, #tag",
+    "タイトル、ファイル名、本文、作成者、#タグ"
+  ],
   "입력한 태그가 모두 있는 문서를 찾습니다.": [
-    "Find documents that have all the specified tags."
+    "Find documents that have all the specified tags.",
+    "指定したタグをすべて含むページを検索します。"
   ],
   "검색어를 서버로 보냅니다. 암호화 문서는 잠금을 풀어도 본문과 파일명을 검색하지 않습니다.": [
-    "Search terms go to the server. Encrypted content and filenames are excluded, even when unlocked."
+    "Search terms go to the server. Encrypted content and filenames are excluded, even when unlocked.",
+    "検索語をサーバーに送信します。暗号化された本文とファイル名はロック解除中も検索対象外です。"
   ],
-  "검색 중…": ["Searching…"],
+  "검색 중…": ["Searching…", "検索中…"],
   "암호화 모듈을 실행할 수 없습니다.": [
-    "Could not start the encryption module."
+    "Could not start the encryption module.",
+    "暗号化モジュールを起動できませんでした。"
   ],
   "HTTPS와 WebAssembly를 지원하는 브라우저가 필요합니다.": [
-    "Use HTTPS and a browser that supports WebAssembly."
+    "Use HTTPS and a browser that supports WebAssembly.",
+    "HTTPS と WebAssembly に対応したブラウザーが必要です。"
   ],
-  "10자 이상 입력": ["Type at least 10 characters"],
-  "뒤 4자리 숫자 선택": ["Tap the last 4 digits"],
+  "10자 이상 입력": ["Type at least 10 characters", "10文字以上入力"],
+  "뒤 4자리 숫자 선택": ["Tap the last 4 digits", "末尾の数字4桁をタップ"],
   "제목은 검색에 표시됩니다. 비밀번호를 잊으면 복구할 수 없습니다.": [
-    "The title is searchable. A lost password cannot be recovered."
+    "The title is searchable. A lost password cannot be recovered.",
+    "タイトルは検索できます。パスワードを忘れると復元できません。"
   ],
   "이 브라우저에서만 문서를 복호화합니다.": [
-    "The document is decrypted only in this browser."
+    "The document is decrypted only in this browser.",
+    "このブラウザー内でのみ復号します。"
   ],
   "공유 링크가 해제됩니다. 기존 댓글은 읽기 전용으로 보관하며 이전 백업은 변경되지 않습니다.": [
-    "This revokes the shared link. Existing comments become read-only. Prior backups remain unchanged."
+    "This revokes the shared link. Existing comments become read-only. Prior backups remain unchanged.",
+    "共有リンクは無効になります。既存のコメントは読み取り専用になり、以前のバックアップは変更されません。"
   ],
-  "다음": ["Next"],
-  "잠금 해제": ["Unlock"],
-  "비밀번호 확인": ["Confirm password"],
-  "암호화": ["Encrypt"],
+  "다음": ["Next", "次へ"],
+  "잠금 해제": ["Unlock", "ロック解除"],
+  "비밀번호 확인": ["Confirm password", "パスワードを確認"],
+  "암호화": ["Encrypt", "暗号化"],
   "비밀번호가 일치하지 않습니다. 다시 설정하세요.": [
-    "Passwords differ. Start again."
+    "Passwords differ. Start again.",
+    "パスワードが一致しません。もう一度設定してください。"
   ],
-  "처리 중…": ["Working…"],
+  "처리 중…": ["Working…", "処理中…"],
   "비밀번호가 다르거나 데이터가 손상되었습니다.": [
-    "Incorrect password or damaged data."
+    "Incorrect password or damaged data.",
+    "パスワードが違うか、データが破損しています。"
   ],
-  "지우기": ["Clear"],
-  "한 자리 삭제": ["Delete last digit"],
-  "문서 비밀번호 설정": ["Set document password"],
-  "보관된 댓글": ["Archived comments"],
-  "이 버전 복원": ["Restore this version"],
+  "지우기": ["Clear", "クリア"],
+  "한 자리 삭제": ["Delete last digit", "末尾の1桁を削除"],
+  "문서 비밀번호 설정": ["Set document password", "ページのパスワードを設定"],
+  "보관된 댓글": ["Archived comments", "アーカイブ済みのコメント"],
+  "이 버전 복원": ["Restore this version", "このバージョンを復元"],
   "선택한 버전을 새 버전으로 복원할까요?": [
-    "Restore the selected version as a new version?"
+    "Restore the selected version as a new version?",
+    "選択したバージョンを新しいバージョンとして復元しますか？"
   ],
   "암호화 문서는 브라우저에서만 열 수 있습니다.": [
-    "Encrypted documents can only be opened in the browser."
+    "Encrypted documents can only be opened in the browser.",
+    "暗号化されたページはブラウザーでのみ開けます。"
   ],
   "버전과 첨부파일을 포함한 암호화 용량을 초과했습니다.": [
-    "Encrypted storage limit exceeded, including versions and attachments."
+    "Encrypted storage limit exceeded, including versions and attachments.",
+    "履歴と添付ファイルを含む暗号化データの容量が上限を超えました。"
   ],
   "하위 문서 펼치기": ["Expand subpages", "子ページを展開"],
   "하위 문서 접기": ["Collapse subpages", "子ページを折りたたむ"],
@@ -236,6 +327,17 @@
     "Double-click to edit in draw.io",
     "ダブルクリックで図を編集"
   ],
+  "편집할 문단이나 표 셀에 파일을 놓으세요.": [
+    "Drop the file on a paragraph or table cell.",
+    "段落または表のセルにファイルをドロップしてください。"
+  ],
+  "비공개 사본 저장": ["Save a private copy", "非公開のコピーを保存"],
+  "초안": ["Draft", "下書き"],
+  "최신 버전이 변경됐습니다. 원본을 유지하고 수정 내용을 비공개 사본에 저장할 수 있습니다.": [
+    "A newer version exists. Save your draft as a private copy to keep both versions.",
+    "新しいバージョンがあります。下書きを非公開のコピーとして保存できます。"
+  ],
+  "미디어 이동": ["Move media", "メディアを移動"],
   "블록 이동": ["Move block", "ブロックを移動"],
   "블록 추가": ["Add block", "ブロックを追加"],
   "문서당 최대 128 MiB, 3,000개 파일까지 가능합니다.": [
@@ -312,7 +414,6 @@
   "새 문서": ["New page", "新規ページ"],
   "문서 제목": ["Page title", "ページのタイトル"],
   "제목 없음": ["Untitled", "無題"],
-  "HTML 사이트": ["HTML site", "HTMLサイト"],
   "가져오기": ["Import", "インポート"],
   "Markdown 또는 HTML과 연결된 파일을 함께 선택하세요. 폴더 내부의 상대 경로가 유지됩니다.": [
     "Select Markdown or HTML along with its assets. Folder paths are preserved.",
@@ -486,7 +587,11 @@
     "Drop a folder, files or a ZIP here, or click to choose.",
     "フォルダ、ファイル、ZIPをドロップするか、クリックして選択"
   ],
-  "사이트 보기": ["View site", "サイト表示"],
+  "HTML 보기": ["View HTML", "HTML 表示"],
+  "화면 편집기를 열 수 없어 원문을 표시합니다.": [
+    "The visual editor could not load. Showing the source.",
+    "ビジュアルエディターを読み込めませんでした。ソースを表示します。"
+  ],
   "HTML 편집": ["Edit HTML", "HTML編集"],
   "닫기": ["Close", "閉じる"],
   "새 페이지": ["New page", "新規ページ"],
@@ -677,5 +782,361 @@
   "손그림": ["Hand-drawn", "手描き"],
   "스타일": ["Style", "スタイル"],
   "펼치기": ["Expand", "展開"],
-  "접기": ["Collapse", "折りたたむ"]
+  "접기": ["Collapse", "折りたたむ"],
+  "자료": ["Sources", "資料"],
+  "Gemini 설정": ["Gemini settings", "Gemini 設定"],
+  "S3 자동 백업": ["Scheduled S3 backups", "S3 自動バックアップ"],
+  "AI 검색": ["AI search", "AI 検索"],
+  "같은 확장자의 파일을 선택하세요.": [
+    "Choose a file with the same extension.",
+    "拡張子が同じファイルを選択してください。"
+  ],
+  "Gemini 키를 다시 등록하세요.": [
+    "Register the Gemini key again.",
+    "Gemini キーを再登録してください。"
+  ],
+  "키 저장소 권한을 확인하세요.": [
+    "Check key store permissions.",
+    "鍵の保存先の権限を確認してください。"
+  ],
+  "키 저장소가 변경되었습니다. 다시 등록하세요.": [
+    "The key store changed. Please register again.",
+    "鍵の保存先が変更されました。再登録してください。"
+  ],
+  "계정당 키를 10개까지 등록할 수 있습니다.": [
+    "Register up to 10 keys per account.",
+    "登録できるキーはアカウントごとに10個までです。"
+  ],
+  "다른 키 이름을 입력하세요.": [
+    "Choose a different key label.",
+    "別のキー名を入力してください。"
+  ],
+  "Gemini에 연결하지 못했습니다. 잠시 후 다시 시도하세요.": [
+    "Gemini is unavailable. Try again later.",
+    "Gemini に接続できません。しばらくしてから再試行してください。"
+  ],
+  "Gemini 사용 한도에 도달했습니다. 잠시 후 다시 시도하세요.": [
+    "Gemini quota exhausted. Try again later.",
+    "Gemini の利用上限に達しました。しばらくしてから再試行してください。"
+  ],
+  "Gemini 키, 모델 권한 또는 파일 형식을 확인하세요.": [
+    "Check your Gemini key, model access or file format.",
+    "Gemini キー、モデルの利用権限、ファイル形式を確認してください。"
+  ],
+  "Gemini 응답을 확인할 수 없습니다.": [
+    "Could not verify the Gemini response.",
+    "Gemini の応答を検証できませんでした。"
+  ],
+  "문서 또는 자료가 변경됐습니다. 다시 열어 주세요.": [
+    "The page or sources changed. Please reopen.",
+    "ページまたは資料が変更されました。開き直してください。"
+  ],
+  "팀 공개 일반 문서만 분석할 수 있습니다.": [
+    "Only unencrypted team pages can be analyzed.",
+    "暗号化されていないチームページのみ分析できます。"
+  ],
+  "지원하지 않는 파일 형식이거나 크기 제한을 초과했습니다.": [
+    "Unsupported file type or size.",
+    "対応していないファイル形式またはサイズです。"
+  ],
+  "파일에서 텍스트를 읽을 수 없습니다.": [
+    "Could not read text from the file.",
+    "ファイルからテキストを読み取れませんでした。"
+  ],
+  "텍스트가 128,000자를 넘습니다. 나누어 첨부하세요.": [
+    "Text exceeds 128,000 characters. Split this file.",
+    "テキストが128,000文字を超えています。ファイルを分割してください。"
+  ],
+  "분석할 단락이 너무 많습니다. 파일을 나누세요.": [
+    "Too many passages. Split the file or narrow your selection.",
+    "段落が多すぎます。ファイルを分割するか、選択範囲を絞ってください。"
+  ],
+  "다른 AI 작업이 진행 중입니다.": [
+    "An AI request is already running.",
+    "別の AI リクエストを処理中です。"
+  ],
+  "먼저 문서에서 분석할 자료를 선택하세요.": [
+    "Choose sources to analyze on a page first.",
+    "まずページの資料を選んで分析してください。"
+  ],
+  "삭제": ["Delete", "削除"],
+  "셀에 삽입": ["Insert in cell", "セルに挿入"],
+  "임베드 URL": ["Embed URL", "URL を埋め込む"],
+  "파일 첨부": ["Attach files", "ファイルを添付"],
+  "플레이어 열기": ["Load player", "プレーヤーを読み込む"],
+  "원본 열기": ["Open original", "元のページを開く"],
+  "링크로 변경": ["Convert to link", "リンクに変換"],
+  "지원하지 않는 주소는 일반 링크로 삽입합니다.": [
+    "Other addresses will be inserted as links.",
+    "その他の URL はリンクとして挿入します。"
+  ],
+  "PDF 열기": ["Open PDF", "PDF を開く"],
+  "이전 페이지": ["Previous page", "前のページ"],
+  "다음 페이지": ["Next page", "次のページ"],
+  "페이지 번호": ["Page number", "ページ番号"],
+  "PDF를 열 수 없습니다. 원본을 내려받아 확인하세요.": [
+    "Unable to open PDF. Download the original to view it.",
+    "PDF を開けません。元のファイルをダウンロードしてご覧ください。"
+  ],
+  "PDF 비밀번호": ["PDF password", "PDF のパスワード"],
+  "파일을 열 수 없습니다.": [
+    "Unable to open file.",
+    "ファイルを開けませんでした。"
+  ],
+  "플레이어를 열면 해당 사이트에 연결됩니다.": [
+    "Loading the player connects to the provider.",
+    "プレーヤーを読み込むと配信元に接続します。"
+  ],
+  "셀 안의 코드": ["Code in cell", "セル内のコード"],
+  "32 MiB 또는 도형 3만 개를 초과했습니다. 내보내기로 보관하세요.": [
+    "Board limit reached. Export a local copy.",
+    "ホワイトボードの容量が上限に達しました。ローカルに書き出してください。"
+  ],
+  "저장에 실패했습니다. 내보내기로 보관하세요.": [
+    "Could not save. Export a local copy.",
+    "保存できませんでした。ローカルに書き出してください。"
+  ],
+  "삭제된 화이트보드입니다.": [
+    "Board removed.",
+    "ホワイトボードが削除されました。"
+  ],
+  " · 기본": [" · Default", " · 既定"],
+  "사용할 키": ["API key", "API キー"],
+  "답변 모델": ["Generation model", "回答モデル"],
+  "키 없음": ["No key", "キーなし"],
+  "불러오는 중…": ["Loading…", "読み込み中…"],
+  "돌아가기": ["Back", "戻る"],
+  "내 계정에서만 사용할 키를 등록하세요. 키는 전송 전에 암호화되며 저장 후에는 다시 표시하지 않습니다.": [
+    "Keys belong to your account. They are encrypted before upload and cannot be viewed after registration.",
+    "キーはアカウントごとに管理されます。送信前に暗号化され、登録後は表示できません。"
+  ],
+  "의미 검색 임베딩": ["Semantic search embedding", "意味検索の埋め込み"],
+  "차원": [" dimensions", "次元"],
+  "연결 테스트 모델": ["Model for connection test", "接続テスト用モデル"],
+  "연결 테스트": ["Test key", "接続テスト"],
+  "임베딩과 답변 생성 성공": [
+    "Embedding and generation succeeded",
+    "埋め込みと回答の生成に成功しました"
+  ],
+  "이 키를 Wikigent에서 제거할까요?": [
+    "Remove this key from Wikigent?",
+    "Wikigent からこのキーを削除しますか？"
+  ],
+  "키 이름": ["Key label", "キー名"],
+  "암호화하여 등록": ["Encrypt and save", "暗号化して登録"],
+  "HTTPS 연결이 필요합니다.": ["HTTPS is required.", "HTTPS 接続が必要です。"],
+  "테스트에는 합성 문장만 사용합니다. 키마다 사용 한도와 비용이 다를 수 있습니다.": [
+    "Tests use a sample sentence. Usage limits and charges may apply.",
+    "テストでは例文を使います。利用上限や料金が適用される場合があります。"
+  ],
+  "요약": ["Summary", "要約"],
+  "질문과 선택한 자료의 관련 문단을 Google에 전송합니다. 답변은 원본과 대조하세요.": [
+    "Your question and relevant passages are sent to Google. Check the answer against its sources.",
+    "質問と関連箇所を Google に送信します。回答を根拠資料と照合してください。"
+  ],
+  "AI 검색 및 질문": ["Search & ask AI", "検索と AI への質問"],
+  "Gemini 키 등록": ["Add a Gemini key", "Gemini キーを登録"],
+  "내 팀 문서 · 분석 ": [
+    "My team files · Indexed ",
+    "自分のチームファイル · 分析済み "
+  ],
+  " · 자동 갱신 ": [" · Auto-update ", " · 自動更新 "],
+  " · 재시도 ": [" · Retrying ", " · 再試行中 "],
+  "자동 갱신을 켜면 선택한 Markdown과 HTML의 본문을 Gemini에 전송합니다. 수정한 파일만 다시 분석하며 매일 04:00(한국 시간)에 누락을 확인합니다. 중지해도 기존 분석은 유지됩니다.": [
+    "Auto-update sends selected Markdown and HTML text to Gemini. Only edited files are reanalyzed. Missing analyses are checked daily at 04:00 KST. Stopping preserves existing analyses.",
+    "自動更新では選択した Markdown と HTML の本文を Gemini に送信します。変更されたファイルだけを再分析し、毎日午前4時（韓国時間）に分析漏れを確認します。停止しても既存の分析結果は残ります。"
+  ],
+  "분석 완료": ["Indexed", "分析済み"],
+  "재시도": ["Retrying", "再試行中"],
+  "대기 중": ["Pending", "待機中"],
+  "미분석": ["Not indexed", "未分析"],
+  " · 자동 ": [" · Auto ", " · 自動 "],
+  "변경할 파일을 선택하세요.": [
+    "Choose files to change.",
+    "変更するファイルを選択してください。"
+  ],
+  "자동 갱신 켜기": ["Enable auto-update", "自動更新を有効にする"],
+  "전체 선택": ["Select all", "すべて選択"],
+  "중지": ["Stop", "停止"],
+  "새로고침": ["Refresh", "更新"],
+  "문서를 열고 ‘자료’에서 본문이나 첨부파일을 분석해 주세요. 저장된 분석만 검색합니다.": [
+    "Open a page and analyze its text or attachments in Sources. Only saved analyses are searched.",
+    "ページを開き、資料から本文や添付ファイルを分析してください。保存済みの分析結果だけを検索できます。"
+  ],
+  "자료 열기": ["Open sources", "資料を開く"],
+  "검색 방식": ["Search mode", "検索方法"],
+  "하이브리드 검색": ["Hybrid search", "ハイブリッド検索"],
+  "의미 검색": ["Semantic search", "意味検索"],
+  "검색할 문서": ["Search in", "検索対象"],
+  "분석된 모든 팀 문서": [
+    "All indexed team pages",
+    "分析済みのすべてのチームページ"
+  ],
+  "사용할 자료": ["Sources", "使用する資料"],
+  "질문": ["Question", "質問"],
+  "어느 파일에 배포 절차가 있어? 이 자료에서 말하는 복구 방식은 무슨 뜻이야?": [
+    "Where are the deployment steps? What does the recovery procedure mean?",
+    "どこに導入手順がありますか？復旧手順はどういう意味ですか？"
+  ],
+  "자료를 선택하고 질문을 입력하세요.": [
+    "Select a source and enter a question.",
+    "資料を選び、質問を入力してください。"
+  ],
+  "관련 문단을 찾고 있습니다…": [
+    "Looking for relevant passages…",
+    "関連箇所を検索中…"
+  ],
+  "키워드 + 의미 검색": [
+    "Keyword + semantic search",
+    "キーワード検索と意味検索"
+  ],
+  "키워드 검색만 사용했습니다.": [
+    "Using keyword matches only.",
+    "キーワード検索のみを使用しました。"
+  ],
+  "문서 열기": ["Open page", "ページを開く"],
+  "자료에서 답변의 근거를 찾지 못했습니다.": [
+    "No supported answer was found in the selected sources.",
+    "選択した資料から回答の根拠が見つかりませんでした。"
+  ],
+  "근거 자료": ["Sources", "根拠資料"],
+  "자료 찾기": ["Find sources", "資料を探す"],
+  "질문하기": ["Ask Gemini", "Gemini に質問"],
+  "자료 및 첨부파일": ["Sources & attachments", "資料と添付ファイル"],
+  "여기에 파일을 끌어 놓을 수 있습니다. 문서 권한과 공개 링크는 첨부파일에도 적용됩니다.": [
+    "Drop files here. Attachments inherit page access and public links.",
+    "ここにファイルをドロップします。添付ファイルにはページの閲覧権限と公開リンクが適用されます。"
+  ],
+  "분석을 누르면 선택한 파일을 Google에 전송합니다. 요약과 검색 색인은 팀과 공유됩니다. 무료 API에 개인·기밀 정보를 보내지 마세요.": [
+    "Analyze sends selected files to Google. Summaries and indexes are shared with your team. Keep sensitive data out of the free API.",
+    "選択したファイルを Google に送信し、要約と検索インデックスをチームで共有します。無料 API に機密情報を送信しないでください。"
+  ],
+  "비공개 및 암호화 문서는 AI 분석에서 제외됩니다.": [
+    "AI analysis is disabled for private and encrypted pages.",
+    "非公開ページや暗号化されたページでは AI 分析を利用できません。"
+  ],
+  "선택 분석": ["Analyze selected", "選択した資料を分析"],
+  "선택한 자료를 Gemini로 보내 분석 결과를 저장할까요? 사용료가 발생할 수 있습니다.": [
+    "Send the selected sources to Gemini and save the analysis? Charges may apply.",
+    "選択した資料を Gemini に送信して分析結果を保存しますか？料金が発生する場合があります。"
+  ],
+  "분석 중…": ["Analyzing…", "分析中…"],
+  "분석 완료 ": ["Analyzed ", "分析済み "],
+  "자료에 질문": ["Ask sources", "資料に質問"],
+  "본문": ["Page", "本文"],
+  "본문 검색 준비 중": ["Preparing text search", "本文検索を準備中"],
+  "본문 검색 가능": ["Text searchable", "本文を検索可能"],
+  "추출된 텍스트 없음": ["No readable text", "読み取れるテキストがありません"],
+  "분석됨": ["Indexed", "分析済み"],
+  "AI 분석 불가": ["AI unavailable", "AI 分析対象外"],
+  "요약 보기": ["Show summary", "要約を表示"],
+  "분석 삭제": ["Remove analysis", "分析結果を削除"],
+  "지원 형식과 검색 범위": [
+    "File formats and search coverage",
+    "対応形式と検索範囲"
+  ],
+  "문서 · 내용 검색": ["Documents · text search", "文書の全文検索"],
+  "텍스트 및 코드": ["Text and code", "テキストとコード"],
+  "이미지·음성·영상 · Gemini": [
+    "Images, audio and video · Gemini",
+    "画像、音声、動画 · Gemini"
+  ],
+  "문서당 총 128 MiB까지 첨부할 수 있습니다. 일반 검색은 파일명과 32 MiB 이하 문서에서 추출한 본문 앞부분(최대 512,000자)을 포함합니다. 이미지 스캔과 미디어는 Gemini 분석 후 결과도 검색됩니다. 암호화 문서의 첨부파일은 제외됩니다.": [
+    "Attach up to 128 MiB per page. Search covers filenames and up to 512,000 extracted characters per document file up to 32 MiB. Scans and media can be found through saved Gemini analyses. Encrypted attachments are excluded.",
+    "添付ファイルはページごとに合計128 MiBまでです。ファイル名と、32 MiB以下の文書から抽出した最大512,000文字を検索できます。スキャンやメディアは保存済みの Gemini 分析結果から検索できます。暗号化された添付ファイルは対象外です。"
+  ],
+  "Gemini 분석은 문서·미디어 파일당 12 MiB, UTF-8 텍스트 파일당 512 KiB까지 가능합니다. 추출한 텍스트는 128,000자 이내여야 합니다. 잠긴 파일과 일부 코덱은 지원하지 않습니다.": [
+    "Gemini limits per file are 12 MiB for documents and media or 512 KiB for UTF-8 text, with up to 128,000 extracted characters. Locked files and some codecs are unsupported.",
+    "Gemini 分析は文書とメディアが1ファイル12 MiBまで、UTF-8 テキストが512 KiBまで、抽出後の本文が128,000文字までです。パスワードで保護されたファイルや一部のコーデックには対応していません。"
+  ],
+  "업로드 및 검증 중…": [
+    "Uploading and verifying…",
+    "アップロードと検証を実行中…"
+  ],
+  "백업 실패. 버킷, 권한, 주소와 복구 키를 확인하세요.": [
+    "Backup failed. Check the bucket, permissions, endpoint and key.",
+    "バックアップに失敗しました。バケット、権限、エンドポイント、キーを確認してください。"
+  ],
+  "매일 자동 백업 사용 중": [
+    "Daily backup enabled",
+    "毎日のバックアップが有効です"
+  ],
+  "자동 백업 꺼짐": ["Daily backup off", "毎日のバックアップは無効です"],
+  "마지막 검증 성공 ": ["Last verified ", "最終検証成功日時 "],
+  "매일 실행 시각": ["Run daily at", "毎日の実行時刻"],
+  "시간대": ["Time zone", "タイムゾーン"],
+  "시간 저장": ["Save schedule", "スケジュールを保存"],
+  "일시 정지": ["Pause", "一時停止"],
+  "재개": ["Resume", "再開"],
+  "지금 백업": ["Back up now", "今すぐバックアップ"],
+  "연결 삭제": ["Remove configuration", "設定を削除"],
+  "백업 설정을 삭제할까요? 저장소의 파일은 유지됩니다.": [
+    "Remove the configuration? Existing backups will be kept.",
+    "設定を削除しますか？既存のバックアップは保持されます。"
+  ],
+  "저장소 연결 설정": ["Storage connection", "ストレージ接続"],
+  "마지막 백업 경로": ["Last backup path", "前回のバックアップ先"],
+  "호환 서버 주소 · AWS는 비워 두세요": [
+    "Compatible endpoint · leave blank for AWS",
+    "互換エンドポイント · AWS の場合は空欄"
+  ],
+  "리전": ["Region", "リージョン"],
+  "버킷": ["Bucket", "バケット"],
+  "폴더": ["Folder", "フォルダー"],
+  "복구 키 파일 (.key)": ["Recovery key file (.key)", "復旧鍵ファイル（.key）"],
+  "새 복구 키 파일 받기": [
+    "Download new recovery key",
+    "新しい復旧鍵をダウンロード"
+  ],
+  "저장하고 첫 백업 실행": [
+    "Save and run first backup",
+    "保存して初回バックアップを実行"
+  ],
+  "복구 키 파일을 선택하세요.": [
+    "Choose a recovery key file.",
+    "復旧鍵ファイルを選択してください。"
+  ],
+  "복구 키 파일을 확인하세요.": [
+    "Invalid recovery key file.",
+    "復旧鍵ファイルが無効です。"
+  ],
+  "암호화된 백업에는 비공개 문서와 키 저장소가 포함됩니다. 복구 키는 저장소와 다른 안전한 곳에 별도로 보관하세요. 잃어버리면 복원할 수 없습니다.": [
+    "The encrypted backup includes private pages and the key store. Keep the recovery key separately. Losing it prevents recovery.",
+    "暗号化バックアップには非公開ページと鍵の保管庫が含まれます。復旧鍵は別の場所に保管してください。紛失すると復元できません。"
+  ],
+  "위 관리자 비밀번호로 복구 키를 암호화합니다. 내려받은 파일을 다시 선택하세요. 복원 시 키를 만들 때 쓴 비밀번호가 필요합니다.": [
+    "The key file is encrypted with the admin password above. Select the downloaded file. Restore requires the original password, even if you change it later.",
+    "鍵ファイルは上記の管理者パスワードで暗号化されています。ダウンロードしたファイルを選択してください。復元には変更後も作成時のパスワードが必要です。"
+  ],
+  "확인": ["Confirm", "確認"],
+  "취소선": ["Strikethrough", "取り消し線"],
+  "인라인 코드": ["Inline code", "インラインコード"],
+  "각주": ["Footnote", "脚注"],
+  "문단": ["Paragraph", "段落"],
+  "링크 붙여넣기": ["Paste link", "リンクを貼り付け"],
+  "링크 편집": ["Edit link", "リンクを編集"],
+  "링크 삭제": ["Remove link", "リンクを削除"],
+  "행 추가": ["Add row", "行を追加"],
+  "열 추가": ["Add column", "列を追加"],
+  "왼쪽 정렬": ["Align left", "左揃え"],
+  "가운데 정렬": ["Center", "中央揃え"],
+  "오른쪽 정렬": ["Align right", "右揃え"],
+  "각주로 이동": ["Go to footnote", "脚注に移動"],
+  "본문으로 이동": ["Go to reference", "本文に戻る"],
+  "각주 추가": ["Add footnote", "脚注を追加"],
+  "참조 삭제": ["Remove reference", "参照を削除"],
+  "사용하지 않는 각주 삭제": ["Remove unused footnote", "未使用の脚注を削除"],
+  "각주가 비었습니다.": ["Empty footnote.", "脚注が空です。"],
+  "각주 내용": ["Footnote text", "脚注の内容"],
+  "{n}행": ["Line {n}", "{n}行目"],
+  "{n}개 파일의 현재 본문과 이후 수정본을 Gemini에 전송할까요?": [
+    "Send current and future text of {n} files to Gemini?",
+    "{n}件のファイルの現在の本文と今後の変更を Gemini に送信しますか？"
+  ],
+  "{n}개 파일의 자동 갱신을 중지할까요?": [
+    "Stop auto-updating {n} files?",
+    "{n}件のファイルの自動更新を停止しますか？"
+  ],
+  "액세스 키 ID": ["Access Key ID", "アクセスキー ID"],
+  "비밀 액세스 키": ["Secret Access Key", "シークレットアクセスキー"]
 }

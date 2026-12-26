@@ -352,3 +352,16 @@
 #app .tree-link .private-flag {
   margin-left: auto;
 }
+
+#app .locked-block.inline-lock {
+  display: inline-block;
+  margin: 0;
+  max-width: 100%;
+  vertical-align: middle;
+}
+#app .locked-block.inline-lock .secret-open {
+  padding: 3px 8px;
+  min-height: 28px;
+  font-size: 13px;
+  white-space: normal;
+}

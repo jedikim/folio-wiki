@@ -44,8 +44,10 @@ export async function checkEditing(browser, { baseURL, account, evidence }) {
     return unzipSync(await readFile(await (await download).path()))
   }
   try {
-    await create('HTML 사이트', ' HTML')
-    const frame = p.frameLocator('#visual')
+    await create('HTML', ' HTML')
+    const frame = p
+      .frameLocator('#visual')
+      .frameLocator('.jodit-wysiwyg_iframe')
     await frame.locator('h1').click()
     await p.keyboard.insertText('자동 저장')
     await saved(1)

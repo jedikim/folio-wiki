@@ -47,6 +47,22 @@ try {
     const db = new DatabaseSync(target)
     try {
       db.exec('PRAGMA trusted_schema=OFF; PRAGMA secure_delete=ON;')
+      if (
+        db
+          .prepare(
+            "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='s3_schedule'",
+          )
+          .get()
+      )
+        db.exec('UPDATE s3_schedule SET enabled=0')
+      if (
+        db
+          .prepare(
+            "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='ai_watch'",
+          )
+          .get()
+      )
+        db.exec('DELETE FROM ai_watch')
       if (flag !== '--exact') {
         db.exec(
           'BEGIN IMMEDIATE; DELETE FROM tokens; UPDATE docs SET share=NULL WHERE share IS NOT NULL; COMMIT',

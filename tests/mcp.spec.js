@@ -3,6 +3,8 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
+import { createServer } from 'node:http'
+import { randomUUID } from 'node:crypto'
 test('MCP lifecycle, nested assets, conflict detection and team access', async ({
   request,
   baseURL,
@@ -65,7 +67,12 @@ test('MCP lifecycle, nested assets, conflict detection and team access', async (
     return JSON.parse(result.content[0].text)
   }
   try {
-    expect((await client.listTools()).tools.length).toBe(9)
+    const tools = (await client.listTools()).tools
+    expect(tools).toHaveLength(11)
+    expect(tools.some((t) => t.name === 'wikigent_ask')).toBe(true)
+    expect(
+      await tool('ask', { query: 'Does this account have a key?' }, true),
+    ).toContain('403')
     const { id, url, files } = await tool('create', {
       title: 'nested',
       kind: 'html',
@@ -347,5 +354,108 @@ test('MCP lifecycle, nested assets, conflict detection and team access', async (
     expect(await tool('list', {}, true)).toContain('401')
   } finally {
     await client.close()
+  }
+})
+
+test('Gemini answers expose only cited documents and preserve paragraph links over stdio', async () => {
+  const docs = [randomUUID(), randomUUID(), randomUUID()]
+  const requests = []
+  const server = createServer(async (req, res) => {
+    let raw = ''
+    for await (const chunk of req) raw += chunk
+    const body = JSON.parse(raw)
+    requests.push({ url: req.url, body })
+    res.setHeader('Content-Type', 'application/json')
+    const hits = docs.map((doc, i) => ({
+      doc,
+      title: 'Source ' + i,
+      revision: 5,
+      path: i === 2 ? 'guide/index.html' : 'index.md',
+      location: 'Guide',
+      line: i + 1,
+      text: 'not returned',
+      vector: [0.2],
+    }))
+    const answer =
+      body.query === 'unknown'
+        ? []
+        : [
+            { text: 'First paragraph.', sources: [3, 3, 1] },
+            { text: 'Second paragraph.', sources: [1] },
+          ]
+    res.end(
+      JSON.stringify({
+        hits,
+        answer,
+        model: 'gemini-3.5-flash-lite',
+        retrieval: body.retrieval,
+        fileCount: hits.length,
+      }),
+    )
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const origin = 'http://127.0.0.1:' + server.address().port
+  const c = new Client({ name: 'ask-qa', version: '1.0' })
+  try {
+    await c.connect(
+      new StdioClientTransport({
+        command: process.execPath,
+        args: ['mcp.mjs'],
+        env: { WIKIGENT_URL: origin, WIKIGENT_TOKEN: 'test-only' },
+      }),
+    )
+    const ask = (args) => c.callTool({ name: 'wikigent_ask', arguments: args })
+    const r = await ask({ query: 'explain', lang: 'en', mode: 'semantic' })
+    expect(r.isError).not.toBe(true)
+    const out = r.structuredContent
+    expect(requests[0]).toEqual({
+      url: '/api/ai/query',
+      body: {
+        query: 'explain',
+        lang: 'en',
+        retrieval: 'semantic',
+        mode: 'ask',
+      },
+    })
+    expect(out.sources.map((s) => s.doc)).toEqual([docs[2], docs[0]])
+    expect(out.sources[0].path).toBe('guide/index.html')
+    expect(out.answer).toBe(
+      'First paragraph. [1](' +
+        origin +
+        '/d/' +
+        docs[2] +
+        ') [2](' +
+        origin +
+        '/d/' +
+        docs[0] +
+        ')\n\nSecond paragraph. [2](' +
+        origin +
+        '/d/' +
+        docs[0] +
+        ')',
+    )
+    expect(r.content[0].text).toContain('**Sources**')
+    expect(JSON.stringify(r)).not.toContain('not returned')
+    expect(JSON.stringify(r)).not.toContain(docs[1])
+    const empty = await ask({ query: 'unknown', doc: docs[2] })
+    expect(requests[1].body).toEqual({
+      query: 'unknown',
+      doc: docs[2],
+      lang: 'ko',
+      retrieval: 'hybrid',
+      mode: 'ask',
+    })
+    expect(empty.structuredContent.status).toBe('insufficient_evidence')
+    expect(empty.structuredContent.sources).toEqual([])
+    expect(empty.content[0].text).not.toContain('/d/')
+    const ja = await ask({ query: '説明してください', lang: 'ja' })
+    expect(requests[2].body.lang).toBe('ja')
+    expect(ja.content[0].text).toContain('**根拠資料**')
+    expect(ja.content[0].text).toContain('3行目')
+    const noMatch = await ask({ query: 'unknown', lang: 'ja' })
+    expect(noMatch.content[0].text).toContain('根拠が見つかりません')
+  } finally {
+    await c.close()
+    server.close()
   }
 })

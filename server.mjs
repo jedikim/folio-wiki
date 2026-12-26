@@ -1,4 +1,8 @@
 import { v1 } from './compat.mjs'
+import { documentIndex } from './ai/file-index.mjs'
+import { credentials } from './ai/credentials.mjs'
+import { assistant } from './ai/index.mjs'
+import { remoteBackup } from './ops/backup.mjs'
 import {
   fold,
   parseTags,
@@ -42,7 +46,9 @@ mkdirSync(root, { recursive: true, mode: 0o700 })
 const legacy = resolve(root, v1 + '.sqlite')
 const primary = resolve(root, 'wikigent.sqlite')
 if (existsSync(primary) && existsSync(legacy))
-  throw Error('Two library databases found. Mount only one library in DATA_DIR.')
+  throw Error(
+    'Two library databases found. Mount only one library in DATA_DIR.',
+  )
 const db = new DatabaseSync(existsSync(legacy) ? legacy : primary)
 db.exec(`
 PRAGMA journal_mode=WAL;
@@ -287,7 +293,31 @@ const vaultRoute = vault({
 // Signal removal of previously visible data on the next existing inbox
 // poll. Do not send document identifiers to accounts that lost access.
 let accessEpoch = randomUUID()
+const secureKeys = credentials({ root, db, one, all, run, check, hash })
+const fileIndex = documentIndex({ db, one, all, run })
+const ai = assistant({
+  fileIndex,
+  db,
+  one,
+  all,
+  run,
+  check,
+  getDoc,
+  credentials: secureKeys,
+  notify() {
+    accessEpoch = randomUUID()
+  },
+})
+const remote = remoteBackup({
+  db,
+  one,
+  run,
+  check,
+  credentials: secureKeys,
+  verifyPassword,
+})
 function revokeTickets(id) {
+  ai.cancel(id)
   accessEpoch = randomUUID()
   for (const [key, ticket] of tickets) if (ticket.id === id) tickets.delete(key)
 }
@@ -400,11 +430,13 @@ function save(d, input, user, onSaved) {
         patch.visibility ?? 'team',
       )
     if (patch.parent !== undefined) place(user, id, patch.parent)
-    for (const p of patch.remove)
+    for (const p of patch.remove) {
+      run('DELETE FROM ai_watch WHERE doc=? AND path=?', id, p)
       run('DELETE FROM files WHERE doc=? AND path=?', id, p)
+    }
     for (const f of patch.files)
       run(
-        'INSERT OR REPLACE INTO files VALUES(?,?,?)',
+        'INSERT INTO files VALUES(?,?,?) ON CONFLICT(doc,path) DO UPDATE SET content=excluded.content WHERE files.content IS NOT excluded.content',
         id,
         f.path,
         kind === 'md' && /\.(md|markdown)$/i.test(f.path)
@@ -470,7 +502,7 @@ function place(user, id, parent, before = null) {
   )
   siblings.forEach((item, i) => set.run(item, parent, i))
 }
-function api(path, method, body, token, res) {
+async function api(path, method, body, token, res) {
   if (path === 'login' && method === 'POST') return signIn(body)
   if (path.startsWith('public/') && method === 'GET') {
     const d = one('SELECT * FROM docs WHERE share=?', path.slice(7))
@@ -484,6 +516,8 @@ function api(path, method, body, token, res) {
   )
   check(user, 401, '로그인이 필요합니다.')
   const { name, admin, kind } = user
+  if (path.startsWith('ai/')) return ai.route(path, user, method, body, res)
+  if (path.startsWith('admin/s3')) return remote.route(path, user, method, body)
   if (path === 'admin/backup' && method === 'POST')
     return exportDatabase(user, body, res)
   if (path === 'me' && method === 'GET')
@@ -573,12 +607,27 @@ function api(path, method, body, token, res) {
     const term = fold(z.string().trim().min(1).max(240).parse(body.query))
     const tags = byTag(term, body.tags === true)
     const terms = tags && parseTags(term)
+    if (!tags) {
+      await fileIndex.ready()
+      check(
+        one(
+          'SELECT 1 FROM tokens WHERE hash=? AND expiry>?',
+          user.hash,
+          Date.now(),
+        ),
+        401,
+      )
+    }
     const results = []
     const files = db.prepare(
-      "SELECT path,CASE WHEN instr(substr(content,1,4096),x'00')=0 THEN content END AS content FROM files WHERE doc=? ORDER BY path",
+      `SELECT f.path,CASE WHEN t.doc IS NOT NULL THEN CAST(t.body AS BLOB)
+          WHEN instr(substr(f.content,1,4096),x'00')=0 THEN f.content END AS content,
+          a.parts FROM files f LEFT JOIN file_text t ON t.doc=f.doc AND t.path=f.path
+          LEFT JOIN ai_sources a ON a.doc=f.doc AND a.path=f.path
+          WHERE f.doc=? ORDER BY f.path`,
     )
     for (const row of all(
-      "SELECT id,title,owner,kind,visibility,displayName AS ownerDisplayName,labels FROM docs LEFT JOIN profiles ON profiles.name=docs.owner LEFT JOIN doc_tags ON doc_tags.doc=docs.id WHERE visibility='team' OR owner=? ORDER BY modified DESC",
+      "SELECT id,title,owner,kind,visibility,revision,displayName AS ownerDisplayName,labels FROM docs LEFT JOIN profiles ON profiles.name=docs.owner LEFT JOIN doc_tags ON doc_tags.doc=docs.id WHERE visibility='team' OR owner=? ORDER BY modified DESC",
       viewer(user),
     )) {
       const d = tagged(row)
@@ -589,9 +638,21 @@ function api(path, method, body, token, res) {
       const hits = []
       if (d.kind !== 'sealed')
         for (const file of files.iterate(d.id)) {
-          const hit = fileHit(file.path, file.content ?? new Uint8Array(), term)
+          let hit = fileHit(file.path, file.content ?? new Uint8Array(), term)
+          if (
+            !hit?.snippet &&
+            file.parts &&
+            d.visibility === 'team' &&
+            kind === 'web'
+          ) {
+            const derived = JSON.parse(file.parts)
+              .map((p) => p.text)
+              .join('\n')
+            const match = fileHit(file.path, Buffer.from(derived), term)
+            if (match?.snippet) hit = { ...match, analysis: true }
+          }
           if (hit) hits.push(hit)
-          if (hits.length >= (body.details ? 10 : 1)) break
+          if (hits.length >= (body.details ? 50 : 1)) break
         }
       if (hits.length || byTitle(d, term)) results.push({ ...d, hits })
     }
@@ -740,6 +801,7 @@ function api(path, method, body, token, res) {
     return describe(getDoc(d.id), user)
   }
   if (method === 'DELETE' && !match[2]) {
+    revokeTickets(d.id)
     run('DELETE FROM docs WHERE id=?', d.id)
     if (d.kind === 'board') collab.remove(d.id)
     return {}
@@ -838,7 +900,10 @@ const server = createServer(async (req, res) => {
         (path.startsWith('/api/docs') ||
           /^\/api\/vault(?:\/[a-f0-9-]+(?:\/decrypt)?)?$/.test(path)) &&
         ['POST', 'PUT'].includes(req.method)
-      const discussion = path.startsWith('/api/review/')
+      const discussion =
+        path.startsWith('/api/review/') ||
+        path.startsWith('/api/ai/') ||
+        path.startsWith('/api/admin/s3')
       // Up to 3,000 ciphertext UUIDs can be requested for one version.
       const vaultRead = /^\/api\/vault\/[a-f0-9-]+\/read$/.test(path)
       const sync = path.startsWith('/api/collab/') && req.method === 'POST'
@@ -874,6 +939,11 @@ const server = createServer(async (req, res) => {
         req.headers.authorization?.replace(/^Bearer /, '') || '',
         res,
       )
+      if (
+        ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) &&
+        /^\/api\/(?:docs|review|vault)(?:\/|$)/.test(path)
+      )
+        fileIndex.schedule()
       if (res.writableEnded || res.destroyed) return
       res.setHeader('Content-Type', 'application/json; charset=utf-8')
       return res.end(JSON.stringify(value))
@@ -948,6 +1018,7 @@ const server = createServer(async (req, res) => {
 
 collab.attach(server)
 process.once('SIGTERM', () => {
+  remote.stop()
   collab.close()
   server.close(() => {
     db.close()

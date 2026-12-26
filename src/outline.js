@@ -274,13 +274,39 @@ export function outline({ docs, me, open, api, reload, create }) {
     if (!current) return
     const d = byId.get(current.id)
     const parent = byId.get(current.parent)
-    if (parent)
-      b.append(btn(parent.title, 'folder-tree', () => open(parent.id), 'plain'))
     if (!d) return
+    const children = sorted.filter((item) => item.parent === d.id)
+    const related = parent ? [parent, ...children] : children
+    const pageLink = (page) =>
+      btn(
+        page.title,
+        page === parent ? 'arrow-up' : 'corner-down-right',
+        () => {
+          close()
+          return open(page.id)
+        },
+        'plain related-page',
+      )
+    if (related.length === 1) b.append(pageLink(related[0]))
+    if (related.length > 1) {
+      b.append(
+        btn(
+          t('관련 문서') + ' · ' + related.length,
+          'files',
+          () => {
+            const body = modal(t('관련 문서'))
+            if (parent)
+              body.append(el('strong', t('상위 문서')), pageLink(parent))
+            body.append(el('strong', t('하위 문서')))
+            for (const page of children) body.append(pageLink(page))
+            refresh()
+          },
+          'plain related-page',
+        ),
+      )
+    }
     b.append(star(d), child(d))
     if (me.name === d.owner) b.append(mover(d))
-    for (const sub of sorted.filter((item) => item.parent === d.id))
-      b.append(btn(sub.title, 'corner-down-right', () => open(sub.id), 'plain'))
   }
   function link(editor, scope) {
     picker(

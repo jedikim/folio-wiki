@@ -71,6 +71,7 @@ test('inline calendar, time and status remember the selected values in both lang
     'datetime',
     '2028-02-29T17:15',
   )
+  if (!(await p.locator('#side').isVisible())) await p.click('#menu')
   await p.selectOption('#side select', 'en')
   await expect(p.locator('.wikigent-md .done')).toHaveText('Done')
   await expect(p.locator('time.date')).toContainText('17:15')

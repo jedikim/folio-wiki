@@ -1,0 +1,362 @@
+/* Only the context menu owns a slash in a GFM cell. */
+#app .editing-cell .milkdown-slash-menu:not(.list-commands),
+#app
+  .milkdown:has(.list-commands[data-show='true'])
+  .milkdown-slash-menu:not(.list-commands) {
+  display: none !important;
+}
+#app .wikigent-md .media-block audio {
+  width: min(300px, 100%);
+  vertical-align: middle;
+}
+#app .wikigent-md .file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #d5e6de;
+  border-radius: 8px;
+  cursor: pointer;
+  font: inherit;
+  color: var(--green, #07634c);
+  background: #eff7f3;
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  height: auto;
+  min-height: 36px;
+  padding: 0.32rem 0.6rem;
+  vertical-align: middle;
+  font-size: 0.93em;
+}
+#app .file-chip svg {
+  flex: none;
+}
+#app .pdf-name {
+  color: #07634c;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#app .wikigent-md .inline-object:is(.cell-block, :has(.web-player)) {
+  width: min(100%, 610px);
+  vertical-align: middle;
+}
+#app
+  .wikigent-md
+  :is(td, th)
+  .inline-object:is(.cell-block, :has(.web-player)) {
+  width: clamp(204px, 36vw, 410px);
+}
+#app .cell-block .embed-preview {
+  display: block;
+  width: 100%;
+  margin: 0;
+}
+#app .cell-block .embed-preview code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: left;
+  display: block;
+}
+#app .web-player {
+  display: block;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid #dce5e1;
+  background: white;
+}
+#app .player-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  aspect-ratio: 16/9;
+  min-height: 200px;
+  background: #152523;
+}
+#app .audio .player-stage {
+  aspect-ratio: auto;
+  height: 166px;
+  min-height: 166px;
+}
+#app .player-stage .load-player {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  cursor: pointer;
+  gap: 6px;
+  place-items: center;
+  align-content: center;
+  background: linear-gradient(145deg, #223835, #12201e);
+  color: #b7e4d7;
+  border: 0;
+  border-radius: 0;
+  height: 100%;
+  white-space: normal;
+}
+#app .player-stage .load-player:hover {
+  background: #21453c;
+}
+#app .player-stage .load-player strong {
+  color: white;
+  font-size: 18px;
+}
+#app .player-stage .load-player svg {
+  width: 30px;
+  height: 30px;
+}
+#app .player-stage iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  min-width: 0;
+  display: block;
+}
+#app .player-caption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  font-weight: 400;
+  color: var(--muted);
+}
+#app .player-caption small {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#app .player-caption a {
+  white-space: nowrap;
+}
+#app .pdf-viewer[open] {
+  height: 92dvh;
+  width: min(1080px, 96vw);
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 8px;
+}
+#app .pdf-viewer > .row {
+  margin: 0;
+  gap: 6px;
+}
+#app .pdf-viewer strong {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+#app .pdf-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+}
+#app .pdf-toolbar input {
+  width: 4rem;
+  padding: 6px;
+  text-align: center;
+}
+#app .pdf-toolbar button {
+  padding: 6px;
+  min-width: 32px;
+}
+#app .pdf-stage {
+  position: relative;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #e6edea;
+  border-radius: 8px;
+  padding: 12px;
+}
+#app .pdf-stage canvas {
+  display: block;
+  max-width: none;
+  height: auto;
+  margin: auto;
+  box-shadow: 0 2px 9px #14251b21;
+  background: white;
+}
+#app .pdf-status {
+  position: absolute;
+  inset: 20px auto auto 16px;
+  background: white;
+  max-width: 90%;
+  padding: 12px;
+}
+
+#app .file-chip span {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#app .search-results .open-hit {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  justify-content: start;
+  text-align: left;
+  font-size: 13px;
+  padding: 3px 12px 3px 36px;
+  min-height: 32px;
+  color: var(--green);
+}
+#app .cell-source {
+  width: 100%;
+  font: 14px/1.6 monospace;
+  resize: vertical;
+  padding: 10px;
+}
+#app .source-formats {
+  font-size: 13px;
+  color: var(--muted);
+}
+#app .source-formats summary {
+  color: var(--green);
+  cursor: pointer;
+}
+#app .source-formats p {
+  margin-top: 0.6rem;
+}
+#app .source-formats strong {
+  color: var(--ink);
+}
+#app .wikigent-md li[data-checked] .inline-object {
+  vertical-align: top;
+}
+#app .wikigent-md :is(td, th) :is(video, img) {
+  max-width: min(60vw, 510px);
+}
+#app .wikigent-md :is(td, th) .media-block {
+  max-width: 100%;
+}
+
+#app .wikigent-md[contenteditable='true'] .media-block > img,
+#app .wikigent-md .move-media {
+  cursor: grab;
+}
+#app .wikigent-md .move-media {
+  touch-action: none;
+}
+body.moving-object,
+body.moving-object * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+body.moving-object iframe {
+  pointer-events: none;
+}
+.drop-target {
+  position: fixed;
+  z-index: 89;
+  pointer-events: none;
+  outline: 2px solid #00966388;
+  outline-offset: 2px;
+}
+.drop-caret {
+  position: fixed;
+  pointer-events: none;
+  z-index: 90;
+  width: 3px;
+  background: #00865d;
+  box-shadow: 0 0 0 1px #fff;
+}
+
+body:is(.moving-object, .drag-files)
+  #app
+  .wikigent-md
+  :is(.object-tools, #tableTools) {
+  pointer-events: none;
+  opacity: 0;
+}
+#app #meta .draft-copy {
+  margin: 4px 0 4px 8px;
+  font-size: 13px;
+  color: var(--green);
+}
+
+/* No extra toolbar row. Keep the drag control outside the video surface,
+   and separate from the file's open/download action. */
+#app .wikigent-md .movable-embed {
+  position: relative;
+}
+#app .wikigent-md .move-media {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  align-items: center;
+  padding: 0;
+  width: 26px;
+  min-width: 26px;
+  height: 28px;
+  min-height: 0;
+  margin: 0;
+  border-radius: 6px;
+  color: #56776c;
+  background: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#app .wikigent-md .move-media svg {
+  width: 16px;
+  height: 16px;
+}
+#app .wikigent-md .movable-embed > .move-media {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  z-index: 2;
+  background: #fffffff2;
+  box-shadow: 0 1px 4px #102c241a;
+}
+#app .wikigent-md .block:has(> pre:not([hidden])) > .move-media {
+  display: none;
+}
+#app
+  .wikigent-md
+  .movable-embed:is(:has(> .file-chip), .locked-block, .inline-chip)
+  > .move-media {
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  box-shadow: none;
+}
+#app .wikigent-md .movable-embed > :is(.file-chip, .secret-open),
+#app .wikigent-md .movable-embed.inline-chip {
+  padding-left: 32px;
+}
+#app .wikigent-md .movable-embed .move-media:hover {
+  color: #03694d;
+  background: #e2f3eb;
+}
+#app .wikigent-md .movable-embed .player-caption {
+  padding: 3px 9px 3px 4px;
+  gap: 4px;
+  align-items: center;
+  cursor: grab;
+}
+#app .wikigent-md .movable-embed .player-caption small {
+  margin-right: auto;
+}
+#app .wikigent-md .movable-embed :is(.file-chip, .embed-preview) {
+  cursor: grab;
+}
+@media (hover: hover) and (pointer: fine) {
+  #app
+    .wikigent-md
+    .movable-embed:not(
+      :hover,
+      :focus-within,
+      :has(> .file-chip),
+      .inline-chip,
+      .locked-block
+    )
+    > .move-media {
+    opacity: 0;
+    pointer-events: none;
+  }
+}

@@ -1,3 +1,4 @@
+import { compatible } from './compat.mjs'
 // Shared matching rules for the server and unlocked browser-only attachments.
 export const fold = (value) => value.normalize('NFC').toLowerCase()
 export function parseTags(text) {
@@ -27,6 +28,13 @@ export function fileHit(path, bytes, q) {
         .normalize('NFC')
     } catch {}
     if (text) {
+      if (/\.md(?:own|x)?$|\.markdown$/i.test(path))
+        text = text.replace(
+          compatible(
+            /!\[Encrypted\]\(#wikigent-encrypted-[^\s)]*\)|WC1:[A-Za-z0-9+/=:]+/gi,
+          ),
+          '',
+        )
       const at = fold(text).indexOf(q)
       if (at >= 0) {
         const start = Math.max(0, at - 42),

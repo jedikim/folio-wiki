@@ -38,13 +38,20 @@ import '../vault.css'
   <button data-filter="stars"><i data-lucide="star"></i>즐겨찾기</button>
   <button data-filter="md"><i data-lucide="file-text"></i>Markdown</button>
   <button data-filter="board"><i data-lucide="presentation"></i>화이트보드</button>
-  <button data-filter="html"><i data-lucide="panels-top-left"></i>HTML 사이트</button>
+  <button data-filter="html"><i data-lucide="panels-top-left"></i>HTML</button>
   </nav>
   <button id="settings" class="plain"><span id="avatar"></span><b id="who"></b><i data-lucide="settings-2"></i></button>
  </aside>
  <section id="desk">
+ <div id="mast">
  <div id="top"><button id="menu" class="plain" title="메뉴"><i data-lucide="menu"></i></button>
- <button class="plain home" id="crumb">문서함</button><span id="trail"></span><span class="language guest-lang"></span><button class="plain" id="searchAll" title="검색" aria-label="검색"><i data-lucide="search"></i><span>검색</span></button><div class="row" id="actions"></div></div>
+ <button class="plain home" id="crumb">문서함</button><span id="trail"></span><span class="language guest-lang"></span>
+ <div id="relations" role="group" aria-label="문서 도구"></div>
+ <span id="fullTitle"></span>
+ <button id="fullView" class="plain" aria-pressed="false" title="전체 보기" aria-label="전체 보기"><i data-lucide="expand"></i></button>
+ <button class="plain" id="searchAll" title="검색" aria-label="검색"><i data-lucide="search"></i><span>검색</span></button><div class="row" id="actions"></div></div>
+ <div id="format"><div id="tools" class="row"></div></div>
+ </div>
  <section id="library">
  <div class="row"><h1 id="section-title"></h1><button class="import"><i data-lucide="upload"></i>가져오기</button><button class="primary create"><i data-lucide="plus"></i>새 문서</button></div>
  <label id="finder"><i data-lucide="search"></i><select aria-label="검색 범위"><option value="all">전체 파일</option><option value="tags">태그</option></select><input maxlength="240" type="search" placeholder="제목, 파일명, 본문, 작성자, #태그" aria-label="문서 검색"/><kbd>⌘ K</kbd></label>
@@ -53,12 +60,10 @@ import '../vault.css'
  </section>
  <section id="document" hidden>
  <div id="titlebar"><input id="title" aria-label="제목" placeholder="제목 없음" maxlength="200"/><div id="meta"></div><div id="tagBar"></div></div>
- <div id="relations"></div>
- <div id="format"><div id="tools" class="row"></div></div>
  <div id="surface"></div>
  <textarea id="source" aria-label="원문" spellcheck="false" hidden></textarea>
- <iframe id="preview" title="사이트 보기" sandbox="allow-scripts allow-modals" hidden></iframe>
- <iframe id="visual" title="HTML 편집" sandbox="allow-same-origin" hidden></iframe>
+ <iframe id="preview" title="HTML 보기" sandbox="allow-scripts allow-modals" hidden></iframe>
+ <iframe id="visual" title="HTML 편집" hidden></iframe>
  </section></section>
 </div>
 <dialog id="modal"><div class="row"><h2></h2><button id="close" class="plain" title="닫기"><i data-lucide="x"></i></button></div><div id="body"></div></dialog>

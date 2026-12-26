@@ -1,0 +1,7 @@
+body { font: 17px/1.5 system-ui, sans-serif; color: #16372e; background: #f6faf8; }
+main { max-width: 46rem; margin: 12vh auto; padding: 1.5rem; }
+p { color: #077057; font-weight: 600; }
+h1 { font-size: clamp(1.6rem, 5vw, 2.6rem); line-height: 1.25; }
+div { display: flex; gap: .6rem; flex-wrap: wrap; }
+button { padding: .6rem 1rem; border: 1px solid #19785d; border-radius: .5rem; background: white; color: #13543e; cursor: pointer; font: inherit; }
+button[aria-pressed="true"] { background: #056c53; color: white; }

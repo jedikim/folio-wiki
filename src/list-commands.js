@@ -13,27 +13,39 @@ import { commandLabel, slashLabel } from './slash-label'
 function trigger(view) {
   const { selection } = view.state
   const { $from, empty } = selection
+  const cell = isInTable(view.state)
   if (
     !empty ||
     !$from.parent.isTextblock ||
-    $from.depth < 3 ||
-    $from.node(-1).type.name !== 'list_item' ||
     $from.parent.type.name !== 'paragraph' ||
-    $from.parentOffset !== $from.parent.content.size ||
     $from
       .marks()
-      .some((mark) => mark.type.spec.code || mark.type.name === 'link') ||
-    isInTable(view.state)
+      .some((mark) => mark.type.spec.code || mark.type.name === 'link')
   )
     return
   const text = $from.parent.textBetween(0, $from.parentOffset, '', '\uFFFC')
-  const match = /(?:^|\s)\/([\p{L}\p{M}\p{N}_-]{0,40})$/u.exec(text)
+  const match =
+    /(?:^|[\s\uFFFC])\/([\p{L}\p{M}\p{N}_-]{0,40})$/u.exec(text) ??
+    /(?:^|\s)[\p{L}\p{N}]+\/(image|video|file|link|embed|mermaid|drawio|math|whiteboard|page|encrypt|암호화|이미지|동영상|파일|링크)$/iu.exec(
+      text,
+    )
   if (!match) return
   const prefix = text.slice(0, text.length - match[1].length - 1)
+  const inline = !cell && $from.node(-1)?.type.name !== 'list_item'
+  const query = match[1].toLowerCase()
+  const standalone =
+    inline && !prefix && $from.parentOffset === $from.parent.content.size
+  // Crepe handles standalone paragraphs. A partial paragraph must never
+  // go through its clearTextInCurrentBlock command.
+  if (inline && !('encrypt'.startsWith(query) || '암호화'.startsWith(query)))
+    return
   return {
+    inline,
+    standalone,
+    cell,
     from: $from.start() + prefix.length,
     to: $from.pos,
-    query: match[1].toLowerCase(),
+    query,
     child: !!prefix.trim(),
     leading: prefix.length - prefix.trimEnd().length,
   }
@@ -132,6 +144,13 @@ export function listCommands(view, actions) {
     shouldShow: () => !!current,
   })
   const itemType = view.state.schema.nodes.list_item
+  // A GFM cell contains exactly one paragraph. Keep unsupported block
+  // transforms (including nested tables) out of its menu.
+  const cellActions = new Set(
+    actions
+      .map((item) => item[3])
+      .filter((id) => !/^(?:table|quote|divider|h[1-6] )/.test(id)),
+  )
   const commands = [
     [t('체크리스트'), 'list-checks', null, 'task checklist todo'],
     [t('글머리 목록'), 'list', null, 'bullet list unordered'],
@@ -196,10 +215,19 @@ export function listCommands(view, actions) {
   function update() {
     if (view.composing) return
     const range = view.hasFocus() && trigger(view)
-    if (!range) return hide()
+    if (!range || range.standalone) return hide()
     if (current?.from === range.from && current.query === range.query) return
     const { query } = range
     const score = ([label, , action, alias]) => {
+      if (range.inline && alias !== 'encrypt') return 3
+      if (range.cell && !cellActions.has(alias)) return 3
+      if (
+        !range.cell &&
+        view.state.selection.$from.parentOffset !==
+          view.state.selection.$from.parent.content.size &&
+        (!action || /^(indent|outdent)$/.test(alias))
+      )
+        return 3
       if (alias === 'indent' && !action(view.state)) return 3
       if (
         alias === 'outdent' &&
@@ -207,6 +235,19 @@ export function listCommands(view, actions) {
       )
         return 3
       const words = [...label.toLowerCase().split(' · '), ...alias.split(' ')]
+      if (alias === 'encrypt') words.push('암호화')
+      if (alias === 'embed')
+        words.push(
+          'url',
+          'youtube',
+          'vimeo',
+          'spotify',
+          'soundcloud',
+          'loom',
+          '유튜브',
+        )
+      if (alias === 'file')
+        words.push('attach', 'pdf', 'ppt', 'word', 'excel', 'audio', '첨부')
       if (words.includes(query)) return 0
       if (words.some((word) => word.startsWith(query))) return 1
       return words.some((word) => word.includes(query)) ? 2 : 3
@@ -218,9 +259,13 @@ export function listCommands(view, actions) {
       .map(({ item }) => item)
     if (!matches.length) return hide()
     current = range
-    heading.textContent = range.child
-      ? slashLabel('Add a subitem', t('하위 항목 추가'))
-      : slashLabel('Insert in list', t('목록에서 삽입'))
+    heading.textContent = range.inline
+      ? t('삽입')
+      : range.cell
+        ? slashLabel('Insert in cell', t('셀에 삽입'))
+        : range.child
+          ? slashLabel('Add a subitem', t('하위 항목 추가'))
+          : slashLabel('Insert in list', t('목록에서 삽입'))
     list.replaceChildren()
     for (const [i, [label, icon, , alias]] of matches.entries()) {
       const row = el('li')
@@ -252,21 +297,67 @@ export function listCommands(view, actions) {
       }),
     { signal },
   )
+  function key(e) {
+    if (!current || e.isComposing || view.composing || e.keyCode === 229)
+      return false
+    if (e.key === 'Escape') hide()
+    else if (e.key === 'Enter') run(active)
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowDown')
+      select(
+        (active + (e.key === 'ArrowDown' ? 1 : -1) + matches.length) %
+          matches.length,
+      )
+    else return false
+    return true
+  }
+  // Resolve the typed command synchronously, even before the menu has
+  // rendered or after a mobile keyboard commits a word in one operation.
+  function typed(e) {
+    if (
+      e.isComposing ||
+      view.composing ||
+      e.keyCode === 229 ||
+      e.shiftKey ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.altKey
+    )
+      return false
+    const range = trigger(view)
+    if (!range || !/^(encrypt|암호화)$/.test(range.query)) return false
+    hide()
+    view.dispatch(closeHistory(view.state.tr).delete(range.from, range.to))
+    actions.find((item) => item[3] === 'encrypt')[2]()
+    return true
+  }
+  view.dom.addEventListener(
+    'beforeinput',
+    (e) => {
+      if (e.inputType === 'insertParagraph' && e.cancelable && typed(e)) {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+      }
+    },
+    { capture: true, signal },
+  )
+  // Crepe also listens on window for a slash at offset zero in a cell.
+  // Reserve its keyboard events for the same menu that is visible on screen.
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (
+        view.hasFocus() &&
+        ((e.key === 'Enter' && typed(e)) || (current && key(e)))
+      ) {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+      }
+    },
+    { capture: true, signal },
+  )
   return {
     update,
-    key(e) {
-      if (!current || e.isComposing || view.composing || e.keyCode === 229)
-        return false
-      if (e.key === 'Escape') hide()
-      else if (e.key === 'Enter') run(active)
-      else if (e.key === 'ArrowUp' || e.key === 'ArrowDown')
-        select(
-          (active + (e.key === 'ArrowDown' ? 1 : -1) + matches.length) %
-            matches.length,
-        )
-      else return false
-      return true
-    },
+    key,
     destroy() {
       events.abort()
       provider.destroy()

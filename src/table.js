@@ -13,10 +13,59 @@ import {
   undoDepth,
   redoDepth,
 } from '@milkdown/kit/prose/history'
+import { htmlSchema } from '@milkdown/kit/preset/commonmark'
 import { tableSchema } from '@milkdown/kit/preset/gfm'
 import { $prose } from '@milkdown/kit/utils'
 import { t } from './i18n'
 import { btn, el, refresh } from './ui'
+
+// A pipe-table cell serializes one paragraph. A literal <br> survives
+// the GFM writer, including consecutive breaks and a final empty line.
+// Render only this exact tag as a break. All other HTML stays inert.
+export const inlineBreaks = htmlSchema.extendSchema((prev) => (ctx) => {
+  const base = prev(ctx)
+  return {
+    ...base,
+    toDOM: (node) =>
+      /^<br\s*\/?\s*>$/i.test(node.attrs.value)
+        ? ['br', { 'data-cell-break': 'true' }]
+        : base.toDOM(node),
+    parseDOM: [
+      {
+        tag: 'br[data-cell-break]',
+        priority: 70,
+        getAttrs: () => ({ value: '<br>' }),
+      },
+      ...base.parseDOM,
+    ],
+  }
+})
+
+export function cellLines(view, text = '\n') {
+  const { schema, selection, tr } = view.state
+  const { $from, $to, from, to } = selection
+  if (
+    !isInTable(view.state) ||
+    !$from.sameParent($to) ||
+    $from.parent.type !== schema.nodes.paragraph
+  )
+    return false
+  const nodes = []
+  const marks = $from.marks()
+  for (const [index, line] of text.split(/\r\n?|\n/).entries()) {
+    if (index) nodes.push(schema.nodes.html.create({ value: '<br>' }))
+    if (line) nodes.push(schema.text(line, marks))
+  }
+  tr.replaceWith(from, to, nodes)
+  tr.setSelection(
+    TextSelection.create(
+      tr.doc,
+      from + nodes.reduce((n, item) => n + item.nodeSize, 0),
+    ),
+  )
+  view.dispatch(tr.scrollIntoView())
+  return true
+}
 
 // GFM allows a header and separator without body rows.
 export const headerOnly = tableSchema.extendSchema((prev) => (ctx) => ({

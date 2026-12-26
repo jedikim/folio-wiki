@@ -42,10 +42,11 @@ async function collect(transfer) {
   for (const entry of entries) await visit(entry, '')
   return files
 }
-export function enableDrop({ active, editing, receive, context }) {
+export function enableDrop({ active, editing, receive, context, editor }) {
   const cover = $('#dropCover')
   let timer
   function clear() {
+    editor()?.clear()
     cover.hidden = true
     document.body.classList.remove('drag-files')
     clearTimeout(timer)
@@ -60,6 +61,15 @@ export function enableDrop({ active, editing, receive, context }) {
       e.preventDefault()
       e.stopPropagation()
       e.dataTransfer.dropEffect = 'copy'
+      const drop = editor()
+      if (drop) {
+        cover.hidden = true
+        e.dataTransfer.dropEffect = drop.preview(e) ? 'copy' : 'none'
+        document.body.classList.add('drag-files')
+        clearTimeout(timer)
+        timer = setTimeout(clear, 450)
+        return
+      }
       const owner = $('#modal').open ? $('#modal') : $('#app')
       if (cover.parentNode !== owner) owner.append(cover)
       cover.textContent = editing() ? t('놓아서 첨부') : t('놓아서 가져오기')
@@ -77,12 +87,26 @@ export function enableDrop({ active, editing, receive, context }) {
       e.preventDefault()
       e.stopPropagation()
       clear()
+      // A link dragged from another app can include a thumbnail file.
+      if (
+        e.dataTransfer.types.includes('text/uri-list') &&
+        editor()?.dropPlayer(e)
+      )
+        return
+      const insert = editor()?.files(e)
       const start = context()
       const files = await collect(e.dataTransfer)
       if (!active() || context() !== start) return
       if (!files.length)
         throw Error(t('파일을 열 수 없습니다. 새로고침 후 다시 시도하세요.'))
-      await receive(files, { left: e.clientX, top: e.clientY })
+      if (
+        insert &&
+        files.every(
+          (file) => !file.webkitRelativePath && !file.name.includes('/'),
+        )
+      )
+        return insert(files)
+      await receive(files)
     }),
     true,
   )

@@ -14,3 +14,17 @@
 !vault.mjs
 !search.mjs
 !ops/clone-db.mjs
+!ops/backup.mjs
+!ops/restore.mjs
+!ops/recovery-key.mjs
+!ai/*.mjs
+**/.env*
+**/*.env
+**/*.pem
+**/*.pk8
+**/*.key
+**/*.wcb
+**/*.sqlite*
+**/*.db
+**/.keys/
+**/secrets/

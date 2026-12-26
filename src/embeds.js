@@ -1,8 +1,16 @@
+import {
+  embedded,
+  attachment,
+  cellBlock,
+  readBlock,
+  playerElement,
+} from './inline'
+import { isPDF, openPDF } from './pdf'
 import { boardEmbed } from './whiteboard'
 import { inlineChip } from './chips'
 import { TextSelection } from '@milkdown/kit/prose/state'
 import { closeHistory } from '@milkdown/kit/prose/history'
-import { el, btn, pick, refresh, toast } from './ui'
+import { el, btn, pick, refresh, toast, modal, close } from './ui'
 import { t } from './i18n'
 import { draw } from './draw'
 import { chooseLanguage } from './code'
@@ -241,25 +249,167 @@ export function fence(node, view, getPos, privateDoc) {
     },
   }
 }
+function inlineObject(ctx, node, view, getPos) {
+  const { src, alt } = node.attrs
+  const provider = embedded(node.attrs)
+  const block = readBlock(src)
+  const file = attachment(node.attrs)
+  if (!provider && !block && !file) return
+  const del = view.editable ? remove(view, getPos) : null
+  if (block?.key === 'whiteboard' && !ctx.private)
+    return boardEmbed({ textContent: block.value }, del)
+  const dom = el('span', null, 'media-block inline-object')
+  dom.contentEditable = 'false'
+  const tools = bar(provider?.name || block?.key || t('파일 첨부'))
+  let mounted
+  if (provider) {
+    dom.append(playerElement(provider, src, ctx.private))
+    if (del)
+      tools.append(
+        btn(
+          t('링크로 변경'),
+          'link',
+          () => {
+            const pos = getPos()
+            if (pos == null) return
+            const { schema, tr } = view.state
+            view.dispatch(
+              tr.replaceWith(
+                pos,
+                pos + node.nodeSize,
+                schema.text(src, [schema.marks.link.create({ href: src })]),
+              ),
+            )
+          },
+          'plain',
+        ),
+      )
+  } else if (file) {
+    const path = ctx.path(src)
+    const button = btn(
+      alt || src,
+      isPDF(path) ? 'file-text' : 'download',
+      async () => {
+        if (!path || !ctx.exists(path)) throw Error(t('파일을 열 수 없습니다.'))
+        const blob = await ctx.get(path)
+        if (!view.isDestroyed) {
+          if (isPDF(path)) openPDF(alt || path, blob, ctx.download)
+          else ctx.download(alt || path.split('/').pop(), blob)
+        }
+      },
+      'file-chip',
+    )
+    button.title = isPDF(path) ? t('PDF 열기') : t('다운로드')
+    dom.append(button)
+  } else {
+    const { key, value } = block
+    const plugin = embeds[key]
+    const stage = el('span', null, 'embed-preview')
+    dom.classList.add('cell-block')
+    dom.append(stage)
+    if (plugin) {
+      mounted = plugin.mount(stage)
+      mounted.render(value)
+    } else stage.append(el('code', value))
+    const replace = (text) => {
+      if (view.isDestroyed || !text || text === value) return
+      const pos = getPos()
+      if (pos == null) return
+      view.dispatch(
+        closeHistory(view.state.tr).setNodeMarkup(
+          pos,
+          null,
+          cellBlock(key, text),
+        ),
+      )
+    }
+    if (del) {
+      if (key === 'mermaid')
+        tools.append(
+          btn(
+            t('스타일'),
+            'palette',
+            () => styleDiagram(value, replace),
+            'plain',
+          ),
+        )
+      const edit = () => {
+        const body = modal(plugin?.label || t('셀 안의 코드'))
+        const input = el('textarea', null, 'cell-source')
+        input.rows = 10
+        input.value = value
+        input.spellcheck = false
+        input.setAttribute('aria-label', t('코드 편집'))
+        const apply = btn(
+          t('적용'),
+          'check',
+          () => {
+            replace(input.value)
+            close()
+          },
+          'primary',
+        )
+        body.append(input, apply)
+        refresh()
+        input.focus()
+      }
+      tools.append(btn(t('코드 편집'), 'code-xml', edit, 'plain'))
+      stage.ondblclick = edit
+      if (mounted?.expand)
+        tools.append(
+          btn(t('크게 보기'), 'maximize-2', mounted.expand, 'plain', true),
+        )
+    } else if (mounted?.expand) {
+      stage.tabIndex = 0
+      stage.setAttribute('role', 'button')
+      stage.setAttribute('aria-label', t('크게 보기'))
+      stage.onclick = mounted.expand
+      stage.onkeydown = (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          mounted.expand()
+        }
+      }
+    }
+  }
+  if (del) {
+    dom.tabIndex = 0
+    tools.append(del)
+    dom.prepend(tools)
+  }
+  return {
+    dom,
+    stopEvent: (e) => !!e.target.closest('button,a,iframe,.embed-preview'),
+    ignoreMutation: () => true,
+    destroy: () => mounted?.destroy?.(),
+  }
+}
 export function media(ctx, node, view, getPos) {
   const chip = inlineChip(node, view, getPos)
   if (chip) return chip
+  const object = inlineObject(ctx, node, view, getPos)
+  if (object) return object
   const { src, alt, title } = node.attrs
   const video = /\.(mp4|mov|webm|ogv|m4v)([?#]|$)/i.test(src) || alt === 'video'
+  const audio =
+    /\.(mp3|m4a|aac|wav|flac|ogg|opus)([?#]|$)/i.test(src) || alt === 'audio'
   const drawing = src.endsWith('.drawio.png') && ctx.path(src)
-  const asset = el(video ? 'video' : 'img')
+  const asset = el(video ? 'video' : audio ? 'audio' : 'img')
   const dom = el('span', null, 'media-block')
   dom.contentEditable = 'false'
   asset.alt = alt || ''
   if (title) asset.title = title
-  if (video) {
+  if (video || audio) {
+    if (video) asset.playsInline = true
     asset.controls = true
     asset.preload = 'metadata'
   }
   const url = ctx.url(src)
   if (url) asset.src = url
   if (view.editable) {
-    const tools = bar(drawing ? 'draw.io' : video ? t('동영상') : t('이미지'))
+    const tools = bar(
+      drawing ? 'draw.io' : audio ? 'Audio' : video ? t('동영상') : t('이미지'),
+    )
     const edit = (attrs) => {
       const pos = getPos()
       if (pos != null && !view.isDestroyed)
@@ -281,12 +431,15 @@ export function media(ctx, node, view, getPos) {
           t('교체'),
           'upload',
           () =>
-            pick({ accept: video ? 'video/*' : 'image/*' }, ([file]) => {
-              if (!file || view.isDestroyed || getPos() == null) return
-              const path = ctx.unique(file.name)
-              ctx.put(path, file)
-              edit({ src: ctx.relative(path) })
-            }),
+            pick(
+              { accept: audio ? 'audio/*' : video ? 'video/*' : 'image/*' },
+              ([file]) => {
+                if (!file || view.isDestroyed || getPos() == null) return
+                const path = ctx.unique(file.name)
+                ctx.put(path, file)
+                edit({ src: ctx.relative(path) })
+              },
+            ),
           'plain',
         ),
       )
@@ -310,7 +463,7 @@ export function media(ctx, node, view, getPos) {
   if (title) dom.append(el('span', title, 'caption'))
   return {
     dom,
-    stopEvent: (e) => !!e.target.closest('.object-tools,video'),
+    stopEvent: (e) => !!e.target.closest('.object-tools,video,audio'),
     ignoreMutation: () => true,
   }
 }

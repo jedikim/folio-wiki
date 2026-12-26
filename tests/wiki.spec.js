@@ -93,7 +93,10 @@ test('HTML with JavaScript, visual edit, original source and isolation', async (
   const view = p.frameLocator('#preview')
   await expect(view.locator('#log')).toHaveText('isolated')
   await click(p, '편집')
-  const h = p.frameLocator('#visual').locator('h1')
+  const h = p
+    .frameLocator('#visual')
+    .frameLocator('.jodit-wysiwyg_iframe')
+    .locator('h1')
   await h.click()
   await p.keyboard.press('End')
   await p.keyboard.type(' changed')

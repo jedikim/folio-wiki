@@ -1,3 +1,12 @@
+import {
+  atomToLink,
+  linkToAtom,
+  cellBlock,
+  linkAtom,
+  urlDialog,
+} from './inline'
+import { player } from './players'
+import { editorDrop, transferURL, movable } from './editor-drop'
 import { pickBoard } from './whiteboard'
 import { pickDate, pickStatus } from './chips'
 import { CrepeBuilder } from '@milkdown/crepe/builder'
@@ -39,10 +48,22 @@ import { fence, media, embeds } from './embeds'
 import { floatingTools } from './floating'
 import { editorToolbar } from './toolbar'
 import { commandLabel, slashLabel, slashGroups } from './slash-label'
-import { encryptSelection, lockedBlock, isLocked } from './locked-block'
+import {
+  encryptSelection,
+  lockedBlock,
+  isLocked,
+  lockPrefix,
+} from './locked-block'
 import { listCommands } from './list-commands'
 import { syntax, chooseLanguage } from './code'
-import { currentCell, headerOnly, tableControls, tabCell } from './table'
+import {
+  currentCell,
+  headerOnly,
+  tableControls,
+  tabCell,
+  inlineBreaks,
+  cellLines,
+} from './table'
 
 const korean = {
   'common.confirm': '확인',
@@ -86,6 +107,17 @@ const korean = {
   'footnote.menu': '각주',
 }
 for (let i = 1; i <= 6; i++) korean['block.heading' + i] = '제목 ' + i
+
+const editorLocale = Object.fromEntries(
+  Object.entries(korean).map(([id, label]) => [
+    id,
+    lang === 'ko'
+      ? label
+      : id.startsWith('block.heading')
+        ? '見出し ' + id.slice(-1)
+        : t(label.split(' · ')[0]),
+  ]),
+)
 
 function listItem(node, view, getPos) {
   const dom = el('li')
@@ -148,6 +180,9 @@ function list(view, task) {
   })
 }
 export async function markdown(ctx, content, editable) {
+  const ios =
+    /Apple Computer/.test(navigator.vendor) &&
+    (/Mobile\//.test(navigator.userAgent) || navigator.maxTouchPoints > 2)
   const host = el('div')
   $('#surface').append(host)
   let view, update, floating, commands, controls
@@ -156,7 +191,7 @@ export async function markdown(ctx, content, editable) {
     defaultValue: content,
     preserveSource: true,
     ariaLabel: 'Markdown',
-    locale: lang === 'ko' ? korean : {},
+    locale: lang === 'en' ? {} : editorLocale,
   })
   const insert = (node, focusInside = false) => {
     const { state } = view
@@ -188,6 +223,9 @@ export async function markdown(ctx, content, editable) {
   }
   const insertLink = (label, href, range) => {
     const { schema, selection, tr } = view.state
+    const info = !label && player(href)
+    if (info && !range && selection.empty)
+      return insert(schema.nodes.image.create(linkAtom(href, info.name, true)))
     const link = schema.marks.link.create({ href })
     if (range)
       view.dispatch(
@@ -201,6 +239,14 @@ export async function markdown(ctx, content, editable) {
   }
   const insertFence = (name, plugin) => {
     const { schema } = view.state
+    const { $from } = view.state.selection
+    if (
+      isInTable(view.state) ||
+      ($from.node(-1)?.type.name === 'list_item' &&
+        (!$from.parent.content.size ||
+          $from.parentOffset < $from.parent.content.size))
+    )
+      return chip(cellBlock(name, plugin.sample))
     insert(
       schema.nodes.code_block.create(
         { language: name },
@@ -208,11 +254,17 @@ export async function markdown(ctx, content, editable) {
       ),
     )
   }
-  const attachMedia = (file) => {
-    if (view.isDestroyed) return
-    const path = ctx.unique(file.name)
+  const mediaNode = (file) => {
+    const type = /^(image|video|audio)\//.exec(file.type)?.[1]
+    const path = ctx.unique(file.name, type ? 'media' : 'attachments')
     ctx.put(path, file)
-    ctx.insert(path, file.type.startsWith('video/') ? 'video' : 'image')
+    const src = ctx.relative(path)
+    return view.state.schema.nodes.image.create(
+      type ? { src, alt: type } : linkAtom(src, file.name),
+    )
+  }
+  const attachMedia = (file) => {
+    if (!view.isDestroyed) insert(mediaNode(file))
   }
   ctx.insert = (path, alt) =>
     insert(
@@ -244,6 +296,9 @@ export async function markdown(ctx, content, editable) {
     [t('문서 연결'), 'file-plus', () => ctx.link({ insertLink }), 'page'],
     [t('이미지'), 'image', () => upload('image/*'), 'image'],
     [t('동영상'), 'film', () => upload('video/*'), 'video'],
+    [t('파일 첨부'), 'files', () => upload(''), 'file'],
+    [t('임베드 URL'), 'external-link', () => urlDialog(insertLink), 'embed'],
+    [t('링크'), 'link', () => ctx.link({ insertLink }), 'link'],
     ...Object.entries(embeds).map(([key, plugin]) => [
       plugin.label,
       plugin.icon,
@@ -261,6 +316,27 @@ export async function markdown(ctx, content, editable) {
         ? setBlockType(nodes.paragraph)
         : setBlockType(nodes.heading, { level: 2 }),
     )
+  }
+  const cellCode = () => {
+    const b = modal(t('셀 안의 코드'))
+    const input = el('textarea', null, 'cell-source')
+    input.rows = 7
+    input.spellcheck = false
+    b.append(
+      input,
+      btn(
+        t('삽입'),
+        'check',
+        () => {
+          if (!input.value) return
+          close()
+          chip(cellBlock('code', input.value))
+        },
+        'primary',
+      ),
+    )
+    refresh()
+    input.focus()
   }
   const buttons = [
     [t('제목'), 'heading-2', toggleHeading],
@@ -281,12 +357,16 @@ export async function markdown(ctx, content, editable) {
       t('코드 블록'),
       'code-xml',
       () =>
-        chooseLanguage('', (language) =>
-          insert(view.state.schema.nodes.code_block.create({ language }), true),
-        ),
+        isInTable(view.state)
+          ? cellCode()
+          : chooseLanguage('', (language) =>
+              insert(
+                view.state.schema.nodes.code_block.create({ language }),
+                true,
+              ),
+            ),
     ],
     ...objects,
-    [t('링크'), 'link', () => ctx.link({ insertLink })],
   ]
   crepe.addFeature(table, { selectCellOnClick: false })
   if (editable) {
@@ -317,20 +397,37 @@ export async function markdown(ctx, content, editable) {
   }
   crepe.setReadonly(!editable)
   crepe.editor
+    .use(atomToLink)
+    .use(linkToAtom)
     .use(syntax)
     .use(headerOnly)
+    .use(inlineBreaks)
     .use($view(listItemSchema.node, () => listItem))
     .use(
       $view(
         codeBlockSchema.node,
         (c) => (node, v, pos) =>
-          isLocked(node.attrs.language)
-            ? lockedBlock(node, v, pos, () => c.get(parserCtx))
-            : fence(node, v, pos, ctx.private),
+          movable(
+            v,
+            pos,
+            isLocked(node.attrs.language)
+              ? lockedBlock(node, v, pos, () => c.get(parserCtx))
+              : fence(node, v, pos, ctx.private),
+          ),
       ),
     )
     .use(
-      $view(imageSchema.node, () => (node, v, pos) => media(ctx, node, v, pos)),
+      $view(
+        imageSchema.node,
+        (c) => (node, v, pos) =>
+          movable(
+            v,
+            pos,
+            lockPrefix.test(node.attrs.src)
+              ? lockedBlock(node, v, pos, () => c.get(parserCtx))
+              : media(ctx, node, v, pos),
+          ),
+      ),
     )
   if (editable)
     crepe.editor
@@ -359,37 +456,89 @@ export async function markdown(ctx, content, editable) {
           ...options,
           handleKeyDown(v, e) {
             if (commands?.key(e)) return true
-            // An IME commit or fast Enter can beat the debounced slash menu.
-            // Only consume an exact standalone command, never code or prose.
             if (
               e.key === 'Enter' &&
               !e.isComposing &&
               !v.composing &&
-              e.keyCode !== 229 &&
               !e.shiftKey &&
-              !e.altKey &&
               !e.metaKey &&
               !e.ctrlKey
             ) {
               const { empty, $from } = v.state.selection
+              const raw = $from.parent.textContent
+              const info = player(raw)
               if (
+                info &&
                 empty &&
                 $from.parent.type.name === 'paragraph' &&
-                $from.parentOffset === $from.parent.content.size &&
                 $from.parent.childCount === 1 &&
-                !$from.parent.firstChild.marks.length &&
-                /^\/(encrypt|암호화)$/i.test($from.parent.textContent)
+                $from.parent.firstChild.isText &&
+                !$from.parent.firstChild.marks.some(
+                  (m) => m.type.name !== 'link',
+                ) &&
+                $from.parentOffset === raw.length
               ) {
-                v.dispatch(v.state.tr.delete($from.start(), $from.end()))
-                encrypt()
+                const atom = v.state.schema.nodes.image.create(
+                  linkAtom(raw, info.name, true),
+                )
+                v.dispatch(
+                  v.state.tr.replaceWith($from.start(), $from.end(), atom),
+                )
                 return true
               }
             }
+            if (
+              e.key === 'Enter' &&
+              !e.ctrlKey &&
+              !e.metaKey &&
+              !e.altKey &&
+              !e.isComposing &&
+              e.keyCode !== 229 &&
+              !v.composing &&
+              cellLines(v)
+            )
+              return true
             return tabCell(v, e)
           },
           handleDOMEvents: {
             ...options.handleDOMEvents,
+            keydown(v, e) {
+              // iOS defers ProseMirror's Enter handler for up to 200 ms.
+              // Handle a cell break once, before that timer can put the
+              // break after the next word. Other browsers sync pending
+              // selection changes in the regular key handler.
+              if (
+                ios &&
+                e.key === 'Enter' &&
+                e.cancelable &&
+                e.keyCode !== 229 &&
+                !e.isComposing &&
+                !v.composing &&
+                !e.ctrlKey &&
+                !e.metaKey &&
+                !e.altKey &&
+                isInTable(v.state) &&
+                v.props.handleKeyDown(v, e)
+              ) {
+                e.preventDefault()
+                return true
+              }
+              return options.handleDOMEvents?.keydown?.(v, e) ?? false
+            },
             beforeinput(v, e) {
+              if (
+                e.cancelable &&
+                !e.isComposing &&
+                !v.composing &&
+                (e.inputType === 'insertParagraph' ||
+                  e.inputType === 'insertLineBreak' ||
+                  (e.inputType === 'insertText' &&
+                    /[\r\n]/.test(e.data || ''))) &&
+                cellLines(v, e.inputType === 'insertText' ? e.data : '\n')
+              ) {
+                e.preventDefault()
+                return true
+              }
               // WebKit can split a single multiline insertion into paragraphs
               // outside the code node, even though both lines appear on screen.
               const { $from, $to } = v.state.selection
@@ -434,10 +583,34 @@ export async function markdown(ctx, content, editable) {
             return true
           },
           handlePaste(v, e) {
-            const files = [...e.clipboardData.files].filter((f) =>
-              /^(image|video)\//.test(f.type),
+            const files = [...e.clipboardData.files]
+            const text = e.clipboardData.getData('text/plain')
+            if (
+              !files.length &&
+              /[\r\n]/.test(text) &&
+              !text.includes('\t') &&
+              !/<table\b/i.test(e.clipboardData.getData('text/html')) &&
+              cellLines(v, text)
             )
-            if (!files.length) return false
+              return true
+            const raw = transferURL(e.clipboardData)
+            if (!files.length || player(raw)) {
+              const { empty, $from } = v.state.selection
+              if (
+                !empty ||
+                !/^https?:\/\/[^\s]+$/i.test(raw) ||
+                !URL.canParse(raw) ||
+                new URL(raw).username ||
+                new URL(raw).password ||
+                $from.parent.type.spec.code ||
+                $from
+                  .marks()
+                  .some((m) => m.type.spec.code || m.type.name === 'link')
+              )
+                return false
+              insertLink(null, raw)
+              return true
+            }
             files.forEach(attachMedia)
             return true
           },
@@ -503,10 +676,12 @@ export async function markdown(ctx, content, editable) {
       [
         t('코드 블록'),
         'code-xml',
-        () => insert(nodes.code_block.create(), true),
+        () =>
+          isInTable(view.state)
+            ? cellCode()
+            : insert(nodes.code_block.create(), true),
         'code',
       ],
-      [t('링크'), 'link', () => ctx.link({ insertLink }), 'link'],
       [
         t('인용문'),
         'quote',
@@ -522,14 +697,18 @@ export async function markdown(ctx, content, editable) {
       ]),
       [t('구분선'), 'minus', () => insert(nodes.hr.create()), 'divider'],
     ])
-    update = () => floating.update(syncTable())
+    update = () => {
+      host.classList.toggle('editing-cell', isInTable(view.state))
+      floating.update(syncTable())
+    }
     update()
     refresh()
   }
+  const drop = editable ? editorDrop(view, mediaNode) : null
   return {
     view,
+    drop,
     link: () => ctx.link({ insertLink }),
-    attachMedia,
     select(pos) {
       const { doc, tr } = view.state
       const next = TextSelection.near(
@@ -540,6 +719,7 @@ export async function markdown(ctx, content, editable) {
     },
     getMarkdown: () => crepe.getMarkdown(),
     destroy() {
+      drop?.destroy()
       controls?.destroy()
       commands?.destroy()
       floating?.destroy()

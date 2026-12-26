@@ -1,3 +1,4 @@
+import { isPDF, openPDF } from './pdf'
 import { textRange, showRange } from './text-range'
 import { $, el, btn, icon, refresh, modal, close, guard } from './ui'
 import { t } from './i18n'
@@ -152,7 +153,9 @@ export function searchPanel({
   kindIcon,
   tag,
   currentId,
+  download,
   page,
+  ask,
 }) {
   const box = modal(t('검색'))
   CSS.highlights?.delete('wikigent-search')
@@ -200,6 +203,7 @@ export function searchPanel({
     button.dataset.scope = id
     tabs.append(button)
   }
+  tabs.append(btn(t('AI 검색'), null, ask, 'plain ai-launch'))
   const popular = new Map()
   for (const d of docs)
     for (const label of d.tags ?? []) {
@@ -355,12 +359,38 @@ export function searchPanel({
           )
           for (const hit of item.kind === 'sealed' ? [] : (item.hits ?? [])) {
             const path = el('div', null, 'result-path')
+            if (hit.analysis) path.append('Gemini · ')
             path.append(mark(hit.path, q))
             content.append(path)
             if (hit.snippet) content.append(mark(hit.snippet, q))
           }
           row.append(content)
           list.append(row)
+          for (const hit of item.hits ?? []) {
+            if (!isPDF(hit.path) || item.kind === 'sealed') continue
+            const show = btn(
+              t('PDF 열기') + ' · ' + hit.path.split('/').pop(),
+              'eye',
+              async () => {
+                const file = await api('docs/' + item.id)
+                if (file.kind === 'sealed' || file.revision !== item.revision)
+                  throw Error(
+                    t('문서 또는 자료가 변경됐습니다. 다시 열어 주세요.'),
+                  )
+                const r = await fetch(
+                  file.base +
+                    hit.path.split('/').map(encodeURIComponent).join('/') +
+                    '?raw',
+                )
+                if (!r.ok) throw Error(t('파일을 찾을 수 없습니다.'))
+                const blob = await r.blob()
+                if (show.isConnected && $('#modal').open)
+                  openPDF(hit.path, blob, download)
+              },
+              'plain open-hit',
+            )
+            list.append(show)
+          }
         }
         if (results.length) list.children[0].classList.add('chosen')
         refresh()

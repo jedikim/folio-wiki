@@ -8,7 +8,9 @@ export async function checkWorkspace(p, { user, password, evidence }) {
   await p.setViewportSize({ width: 1350, height: 884 })
   await p.goto('/')
   await expect(p.locator('#login .brand')).toHaveText('Wikigent')
-  await expect(p.locator('link[href="/favicon.svg"]')).toHaveCount(1)
+  await expect(
+    p.locator('link[rel="shortcut icon"][href="/favicon.svg?v=wikigent"]'),
+  ).toHaveCount(1)
   await expect
     .poll(() => p.locator('#login .brand img').evaluate((n) => n.naturalWidth))
     .toBeGreaterThan(0)
