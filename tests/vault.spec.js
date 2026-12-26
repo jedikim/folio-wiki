@@ -238,6 +238,14 @@ test('encrypted HTML import stays offline and renders only local static content'
   const h = p.frameLocator('#preview').locator('h1')
   await expect(h).toHaveText(secret)
   await expect(h).toHaveCSS('color', 'rgb(2, 4, 6)')
+  await p.click('#searchAll')
+  await p.fill('.search-box input', secret)
+  await expect(p.locator('.search-box .result mark')).toHaveText(secret)
+  await p.fill('.search-box input', 'rgb(2, 4, 6)')
+  await expect(p.locator('.search-box [aria-live=polite]')).toHaveText(
+    '검색 결과가 없습니다',
+  )
+  await p.click('#close')
   await p.click('#actions .primary')
   await expect(p.locator('#source')).toHaveValue(new RegExp(secret))
   await p.fill('#source', '<h1>' + secret + ' 2</h1>')
@@ -383,4 +391,95 @@ test('remove Markdown encryption restores the same page, comments, versions, tag
   expect(await (await r.get(restored.base + 'folder/old.txt?raw')).text()).toBe(
     'old attachment',
   )
+})
+
+test('current page stays separate from other titles, sibling files, and tags and can jump between matches', async ({
+  page: p,
+  request: r,
+}) => {
+  const headers = await login(p)
+  const create = async (title, text) => {
+    const resp = await r.post('/api/docs', {
+      headers,
+      data: {
+        title,
+        kind: 'md',
+        entry: 'index.md',
+        files: [
+          sample('index.md', text),
+          sample('other.txt', 'Sibling text 817'),
+        ],
+      },
+    })
+    expect(resp.ok()).toBeTruthy()
+    return resp.json()
+  }
+  await create('Only in the library 817', 'Another page')
+  const d = await create(
+    'Search within 817',
+    '# 오늘의 회의\n\n오늘의 **회의** #오늘817\n\n마지막 문장',
+  )
+  await p.goto('/d/' + d.id)
+  await expect(p.locator('.wikicrew-md')).toContainText('마지막 문장')
+  const searches = []
+  p.on('request', (req) => {
+    if (req.url().endsWith('/api/find')) searches.push(req.postDataJSON().query)
+  })
+  await p.click('#searchAll')
+  const input = p.locator('.search-box input')
+  const scope = p.locator('[data-scope=local]')
+  const rows = p.locator('.search-box .result')
+  await expect(scope).toHaveAttribute('aria-pressed', 'true')
+  for (const term of [
+    'Only in the library 817',
+    'Sibling text 817',
+    'other.txt',
+  ]) {
+    await input.fill(term)
+    await expect(p.locator('.search-box [aria-live=polite]')).toHaveText(
+      '검색 결과가 없습니다',
+    )
+  }
+  await input.fill('Search within')
+  await expect(rows).toHaveCount(1)
+  await input.fill('#오늘817')
+  await expect(rows.locator('mark')).toHaveText('#오늘817')
+  await expect(scope).toHaveAttribute('aria-pressed', 'true')
+  await input.fill('오늘의 회의')
+  await expect(rows).toHaveCount(2)
+  await input.press('ArrowDown')
+  await input.press('Enter')
+  await expect(p.locator('.search-box')).toBeHidden()
+  await expect
+    .poll(() =>
+      p.evaluate(() => {
+        const range =
+          CSS.highlights?.get('wikicrew-search')?.values().next().value ??
+          getSelection().getRangeAt(0)
+        return (
+          range.startContainer.parentElement.tagName + ' ' + range.toString()
+        )
+      }),
+    )
+    .toBe('P 오늘의 회의')
+  await p.click('#actions .primary')
+  await p.click('#actions .mode')
+  await p.fill('#source', 'New unsaved phrase 817')
+  await p.click('#searchAll')
+  await input.fill('unsaved phrase')
+  await expect(rows.locator('mark')).toHaveText('unsaved phrase')
+  await rows.first().click()
+  expect(
+    await p
+      .locator('#source')
+      .evaluate((s) => s.value.slice(s.selectionStart, s.selectionEnd)),
+  ).toBe('unsaved phrase')
+  expect(searches).toEqual([])
+  await p.click('#searchAll')
+  await input.fill('Only in the library 817')
+  await p.click('[data-scope=all]')
+  await expect(input).toHaveValue('')
+  await input.fill('Sibling text 817')
+  await expect(rows).toHaveCount(2)
+  expect(searches).toEqual(['sibling text 817'])
 })

@@ -283,3 +283,24 @@
 #app .secret-dialog .vault-error:not(:empty) {
   margin-top: 8px;
 }
+
+#app #search-hint {
+  display: flex;
+  align-items: start;
+  gap: 7px;
+  line-height: 1.5;
+}
+#app #search-hint svg {
+  flex: none;
+  color: var(--green);
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+#app .search-scopes {
+  flex-wrap: wrap;
+}
+::highlight(wikicrew-search) {
+  color: #312400;
+  background: #ffdf76;
+}

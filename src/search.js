@@ -1,13 +1,7 @@
+import { textRange, showRange } from './text-range'
 import { $, el, btn, icon, refresh, modal, close, guard } from './ui'
 import { t } from './i18n'
-import {
-  byTitle,
-  fold,
-  parseTags,
-  byTag,
-  matchesTags,
-  fileHit,
-} from '../search.mjs'
+import { fold, parseTags, byTag, matchesTags } from '../search.mjs'
 
 export function tagBar(doc, me, search, save) {
   const bar = $('#tagBar')
@@ -101,10 +95,64 @@ function mark(text, needle) {
     )
   return span
 }
-export function searchPanel({ api, docs, open, kindIcon, tag, doc, local }) {
-  const box = modal(t('전체 파일 검색'))
+// Keep page searches separate from the library index and the server. Only
+// inspect the visible Markdown blocks or the active editor/HTML file.
+function pageMatches(page, html, q) {
+  const hits = []
+  function scan(target, text) {
+    const normalized = fold(text)
+    let at = normalized.indexOf(q)
+    while (at >= 0 && hits.length < 51) {
+      const start = Math.max(0, at - 42)
+      const end = at + q.length + 72
+      const snippet = el('span')
+      snippet.append(
+        (start ? '…' : '') + text.slice(start, at),
+        el('mark', text.slice(at, at + q.length)),
+        text.slice(at + q.length, end) + (end < text.length ? '…' : ''),
+      )
+      hits.push({ target, at, snippet })
+      at = normalized.indexOf(q, at + q.length)
+    }
+  }
+  scan(page.title, page.title.value)
+  if (page.root) {
+    for (const block of page.root.querySelectorAll('p,h1,h2,h3,h4,h5,h6,pre')) {
+      if (block.closest('[hidden],.object-tools,.embed-preview')) continue
+      scan(block, block.textContent)
+      if (hits.length > 50) break
+    }
+  } else if (page.source) scan(page.source, page.source.value)
+  else scan(null, html)
+  return hits
+}
+function jumpToMatch(target, at, q) {
+  if (!target?.isConnected) return
+  if (target.matches('input,textarea')) {
+    target.scrollIntoView({ block: 'center' })
+    target.focus()
+    target.setSelectionRange(at, at + q.length)
+    return
+  }
+  const range = textRange(target, at, q.length)
+  if (!range || fold(range.toString()) !== q) return
+  showRange(range, 'wikicrew-search')
+}
+export function searchPanel({
+  api,
+  docs,
+  open,
+  kindIcon,
+  tag,
+  currentId,
+  page,
+}) {
+  const box = modal(t('검색'))
+  CSS.highlights?.delete('wikicrew-search')
   $('#modal').className = 'search-box'
-  const tabs = el('div', null, 'row')
+  const tabs = el('div', null, 'row search-scopes')
+  tabs.setAttribute('role', 'group')
+  tabs.setAttribute('aria-label', t('검색 범위'))
   const input = el('input')
   input.type = 'search'
   input.maxLength = 240
@@ -112,25 +160,29 @@ export function searchPanel({ api, docs, open, kindIcon, tag, doc, local }) {
   input.setAttribute('aria-label', t('검색어'))
   input.spellcheck = false
   const hint = el('p')
+  hint.id = 'search-hint'
+  input.setAttribute('aria-describedby', hint.id)
   const chips = el('div', null, 'tags')
   const list = el('div', null, 'search-results')
   const count = el('small')
   count.setAttribute('aria-live', 'polite')
   let timer,
+    html,
     seq = 0,
     active = 0,
-    scope = tag ? 'tags' : local ? 'local' : 'all'
+    scope = tag ? 'tags' : page ? 'local' : 'all'
   const choices = [
     ['all', t('전체 파일')],
     ['tags', t('태그')],
   ]
-  if (local) choices.unshift(['local', t('이 기기에서 찾기')])
+  if (page) choices.unshift(['local', t('현재 페이지')])
   for (const [id, label] of choices) {
     const button = btn(
       label,
       null,
       () => {
-        if (scope === id && !byTag(input.value, false)) return
+        if (scope === id && (id === 'local' || !byTag(input.value, false)))
+          return
         scope = id
         input.value = ''
         update()
@@ -183,7 +235,8 @@ export function searchPanel({ api, docs, open, kindIcon, tag, doc, local }) {
   function update() {
     const id = ++seq
     const q = fold(input.value.trim())
-    const tags = byTag(q, scope === 'tags')
+    const local = scope === 'local'
+    const tags = !local && byTag(q, scope === 'tags')
     for (const button of tabs.children) {
       const on = button.dataset.scope === (tags ? 'tags' : scope)
       button.setAttribute('aria-pressed', String(on))
@@ -192,38 +245,77 @@ export function searchPanel({ api, docs, open, kindIcon, tag, doc, local }) {
     clearTimeout(timer)
     active = 0
     list.replaceChildren()
-    chips.hidden = !!q && !tags
-    input.placeholder = tags
-      ? t('#기획 #회의')
-      : t('제목, 파일명, 본문, 작성자, #태그')
-    hint.textContent = tags
-      ? t('입력한 태그가 모두 있는 문서를 찾습니다.')
-      : scope === 'local'
-        ? t('제목과 지금 연 암호화 문서의 파일을 기기에서만 검색합니다.')
-        : t('검색어를 서버로 보냅니다. 암호화 문서는 제목과 작성자로 찾습니다.')
+    chips.hidden = local || (!!q && !tags)
+    input.placeholder = local
+      ? page.root
+        ? t('이 페이지의 제목 또는 본문')
+        : t('이 페이지의 제목 또는 원문')
+      : tags
+        ? t('#기획 #회의')
+        : t('제목, 파일명, 본문, 작성자, #태그')
+    if (local && !hint.firstElementChild) {
+      hint.replaceChildren(
+        icon(page.encrypted ? 'lock-keyhole-open' : 'file-text'),
+        el(
+          'span',
+          page.encrypted
+            ? t(
+                '잠금을 푼 이 페이지만 검색합니다. 검색어는 서버로 보내지 않습니다.',
+              )
+            : t('이 페이지만 검색합니다. 검색어는 서버로 보내지 않습니다.'),
+        ),
+      )
+      refresh()
+    } else if (!local)
+      hint.textContent = tags
+        ? t('입력한 태그가 모두 있는 문서를 찾습니다.')
+        : t(
+            '검색어를 서버로 보냅니다. 암호화 문서는 잠금을 풀어도 본문과 파일명을 검색하지 않습니다.',
+          )
     count.textContent = q ? t('검색 중…') : ''
     if (!q && !tags) return
     timer = setTimeout(
       guard(async () => {
-        let results
-        if (tags) {
-          const terms = parseTags(q)
-          results = docs.filter((d) => matchesTags(d, terms))
-        } else if (scope === 'local') {
-          const hits = []
-          for (const [path, blob] of local) {
-            const result = fileHit(
-              path,
-              new Uint8Array(await blob.arrayBuffer()),
-              q,
+        if (local) {
+          if (!page.root && !page.source) html ??= await page.readHTML()
+          if (id !== seq || !list.isConnected) return
+          const matches = pageMatches(page, html, q)
+          count.textContent = matches.length
+            ? t('일치 항목') +
+              ' ' +
+              (matches.length > 50 ? '50+' : matches.length)
+            : t('검색 결과가 없습니다')
+          for (const { target, at, snippet } of matches.slice(0, 50)) {
+            const row = btn(
+              snippet.textContent,
+              'search',
+              () => {
+                close()
+                jumpToMatch(target, at, q)
+              },
+              'plain result',
+              true,
             )
-            if (id !== seq) return
-            if (result) hits.push(result)
+            const content = el('div')
+            content.append(
+              el(
+                'div',
+                target === page.title ? t('제목') : page.path,
+                'result-path',
+              ),
+              snippet,
+            )
+            row.append(content)
+            list.append(row)
           }
-          results = docs.filter((d) => d.id !== doc.id && byTitle(d, q))
-          if (hits.length || byTitle(doc, q))
-            results.unshift({ ...doc, kind: 'sealed', hits })
-        } else results = await api('find', 'POST', { query: q, details: true })
+          list.firstElementChild?.classList.add('chosen')
+          refresh()
+          return
+        }
+        const terms = tags && parseTags(q)
+        const results = tags
+          ? docs.filter((d) => matchesTags(d, terms))
+          : await api('find', 'POST', { query: q, details: true })
         if (id !== seq || !list.isConnected) return
         count.textContent = results.length
           ? t('문서  ') + results.length
@@ -234,7 +326,7 @@ export function searchPanel({ api, docs, open, kindIcon, tag, doc, local }) {
             kindIcon(item),
             async () => {
               close()
-              if (doc && item.id === doc.id) return
+              if (item.id === currentId) return
               await open(item.id)
             },
             'plain result',
@@ -254,7 +346,7 @@ export function searchPanel({ api, docs, open, kindIcon, tag, doc, local }) {
               'result-meta',
             ),
           )
-          for (const hit of item.hits ?? []) {
+          for (const hit of item.kind === 'sealed' ? [] : (item.hits ?? [])) {
             const path = el('div', null, 'result-path')
             path.append(mark(hit.path, q))
             content.append(path)
@@ -290,6 +382,8 @@ export function searchPanel({ api, docs, open, kindIcon, tag, doc, local }) {
       ++seq
       clearTimeout(timer)
       input.value = ''
+      list.replaceChildren()
+      html = null
     },
     { once: true },
   )

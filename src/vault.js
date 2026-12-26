@@ -115,7 +115,7 @@ function keypad(title, setup, handler, conversion = null) {
     const cancel = btn(t('닫기'), 'x', () => d.close(), 'plain', true)
     head.append(heading, cancel)
     const form = el('div', null, 'vault-form')
-    const label = el('label', t('앞 10자 입력'))
+    const label = el('label', t('10자 이상 입력'))
     const input = el('input')
     input.type = 'password'
     input.autocomplete = 'off'
@@ -123,7 +123,7 @@ function keypad(title, setup, handler, conversion = null) {
     input.spellcheck = false
     input.dataset.vault = 'password'
     const counter = el('small')
-    input.setAttribute('aria-label', t('앞 10자 입력'))
+    input.setAttribute('aria-label', t('10자 이상 입력'))
     label.append(input, counter)
     const pad = el('div', null, 'vault-keys')
     const status = el('div', null, 'vault-pin row')
@@ -161,10 +161,10 @@ function keypad(title, setup, handler, conversion = null) {
     )
     function update() {
       const length = [...input.value.normalize('NFC')].length
-      counter.textContent = length + ' / 10'
-      counter.classList.toggle('danger', length > 10)
+      counter.textContent = length + (length >= 10 ? ' ✓' : '')
+      counter.classList.toggle('danger', length > 0 && length < 10)
       dots.textContent = '●'.repeat(pin.length) + '○'.repeat(4 - pin.length)
-      ok.disabled = running || length !== 10 || pin.length !== 4
+      ok.disabled = running || length < 10 || pin.length !== 4
       for (const button of pad.children)
         button.disabled =
           running ||

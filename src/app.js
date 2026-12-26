@@ -378,6 +378,8 @@ function reset() {
   urls.clear()
 }
 function clear() {
+  if ($('#modal.search-box[open]')) close()
+  CSS.highlights?.delete('wikicrew-search')
   clearTimeout(autoTimer)
   uncertain = null
   conflict = composing = false
@@ -499,20 +501,21 @@ $('#finder input').oninput = searchBody
 $('#finder select').onchange = searchBody
 function searchAll(tag) {
   if (!me || busy || publicView) return
-  if (doc?.vault) capture()
-  searchPanel({
-    api,
-    docs,
-    open,
-    kindIcon,
-    tag,
-    doc,
-    local: doc?.vault
-      ? new Map(
-          paths().map((p) => [p, pending.get(p) ?? doc.vault.files.get(p)]),
-        )
-      : null,
-  })
+  const page = doc &&
+    doc.kind !== 'board' && {
+      title,
+      path: selected,
+      encrypted: !!doc.vault,
+      root: editor?.view?.dom,
+      source: mode === 'source' ? source : null,
+      // The sandboxed HTML preview cannot be inspected. Use only its entry
+      // file. An unlocked page is always read from memory by get().
+      readHTML: async () =>
+        mode === 'visual' && visualLoaded
+          ? visual.contentDocument.body.innerText
+          : (await get(selected)).text(),
+    }
+  searchPanel({ api, docs, open, kindIcon, tag, currentId: doc?.id, page })
 }
 $('#searchAll').onclick = () => searchAll()
 function showTags() {

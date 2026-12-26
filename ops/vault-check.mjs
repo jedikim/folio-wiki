@@ -11,7 +11,8 @@ export async function checkVault(
   const name = 'Vault QA ' + randomUUID().slice(0, 10)
   const note = 'secret-body-' + randomUUID()
   const file = 'secret-file-' + randomUUID() + '.png'
-  const prefix = '공' + randomBytes(5).toString('hex').slice(0, 9)
+  const base = '공' + randomBytes(5).toString('hex').slice(0, 9)
+  const prefix = mobile ? base + '추가문자🔑xyz' : base
   const suffix = '0427'
   const context = await browser.newContext({
     baseURL,
@@ -46,9 +47,12 @@ export async function checkVault(
   page.on('pageerror', (e) => issues.push(e.name))
   const click = async (s) =>
     mobile ? page.locator(s).tap() : page.locator(s).click()
-  const pin = async (s = suffix) => {
-    await page.fill('.vault-pad input', prefix)
+  const digits = async (s) => {
     for (const n of s) await click('.vault-pad [data-digit="' + n + '"]')
+  }
+  const pin = async (s = suffix, typed = prefix) => {
+    await page.fill('.vault-pad input', typed)
+    await digits(s)
     await click('.vault-pad .primary')
   }
   const shot = async (locator, what) => {
@@ -77,14 +81,25 @@ export async function checkVault(
     await page.fill('#new-title', name)
     await click('.encrypt-toggle')
     await click('#create-page')
-    await page.fill('.vault-pad input', prefix + '7')
-    await expect(page.locator('.vault-pad .primary')).toBeDisabled()
-    await page.fill('.vault-pad input', prefix)
-    await page.keyboard.type(suffix)
-    await expect(page.locator('.vault-pad .primary')).toBeDisabled()
-    await page.fill('.vault-pad input', '')
+    const field = page.locator('.vault-pad input')
+    const submit = page.locator('.vault-pad .primary')
+    await expect(field).toHaveAccessibleName(
+      language === 'en' ? 'Type at least 10 characters' : '10자 이상 입력',
+    )
     await shot('.vault-pad', 'setup')
-    await pin()
+    await field.fill(base + suffix)
+    await expect(submit).toBeDisabled()
+    // Count normalized characters, not UTF-16 units or decomposed Hangul.
+    await field.fill((base.slice(0, 8) + '🔑').normalize('NFD'))
+    await digits(suffix)
+    await expect(submit).toBeDisabled()
+    await field.fill(base)
+    await expect(submit).toBeEnabled()
+    await field.fill(base + '길게'.repeat(16))
+    await expect(submit).toBeEnabled()
+    await expect(page.locator('.vault-keys [data-digit="5"]')).toBeDisabled()
+    await field.fill(prefix)
+    await click('.vault-pad .primary')
     await pin('0027')
     await expect(page.locator('.vault-error')).not.toBeEmpty()
     await pin()
@@ -121,16 +136,63 @@ export async function checkVault(
     await expect(page.locator('#tagBar .tag')).toHaveCount(2)
     await click('#searchAll')
     local = true
-    await page.fill('.search-box input', note)
+    const input = page.locator('.search-box input')
+    const scope = page.locator('[data-scope=local]')
+    const hint = page.locator('#search-hint')
+    await expect(scope).toHaveText(
+      language === 'en' ? 'Current page' : '현재 페이지',
+    )
+    await expect(scope).toHaveAttribute('aria-pressed', 'true')
+    await expect(hint).toContainText(
+      language === 'en' ? 'only this unlocked page' : '잠금을 푼 이 페이지만',
+    )
+    await expect(page.locator('.search-box .tags')).toBeHidden()
+    for (const term of ['#기획', owner[0]]) {
+      await input.fill(term)
+      await expect(page.locator('.search-box [aria-live=polite]')).toHaveText(
+        language === 'en' ? 'No results' : '검색 결과가 없습니다',
+      )
+      await expect(scope).toHaveAttribute('aria-pressed', 'true')
+    }
+    await input.fill(note)
     await expect(page.locator('.result')).toHaveCount(1)
     await expect(page.locator('.result-path')).toContainText('index.md')
-    await click('#close')
+    await shot('.search-box', 'page')
+    await click('.result')
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            CSS.highlights
+              ?.get('wikicrew-search')
+              ?.values()
+              .next()
+              .value.toString() ?? getSelection().toString(),
+        ),
+      )
+      .toBe(note)
+    await click('#searchAll')
+    await input.fill(note)
+    await click('[data-scope=all]')
+    await expect(input).toHaveValue('')
+    await expect(page.locator('.result')).toHaveCount(0)
+    await expect(hint).toContainText(
+      language === 'en' ? 'even when unlocked' : '잠금을 풀어도',
+    )
     local = false
+    await input.fill(name)
+    await expect(page.locator('.result').filter({ hasText: name })).toHaveCount(
+      1,
+    )
+    await expect(page.locator('.result-path')).toHaveCount(0)
+    await expect(page.locator('.search-box')).not.toContainText(note)
+    await click('#close')
     await page.reload()
     await page.waitForSelector('.vault-pad')
     await expect(page.locator('#surface')).toBeEmpty()
     await shot('.vault-pad', 'unlock')
-    await pin('9427')
+    if (mobile) await pin(suffix, base)
+    else await pin('9427')
     await expect(page.locator('.vault-error')).not.toBeEmpty()
     await expect(page.locator('#surface')).toBeEmpty()
     await pin()
@@ -158,7 +220,7 @@ export async function checkVault(
     assert(env.index && env.wrapped)
     for (const text of [prefix, note, file])
       assert(!JSON.stringify(env).includes(text))
-    if (checkMcp) await checkMcp(id)
+    if (checkMcp) await checkMcp(id, { name, note, file })
     await click(
       '#actions [title="' +
         (language === 'en' ? 'Lock again' : '다시 잠그기') +
@@ -170,6 +232,7 @@ export async function checkVault(
     await page.fill('#finder input', name)
     await expect(page.locator('#list .page-row')).toHaveCount(1)
     await click('#searchAll')
+    await expect(scope).toHaveCount(0)
     await page.fill('.search-box input', '#기획 #회의')
     await expect(page.locator('.result').filter({ hasText: name })).toHaveCount(
       1,

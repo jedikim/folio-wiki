@@ -1,3 +1,4 @@
+import { textRange, showRange } from './text-range'
 import { anchorOffset, occurrence } from '../anchors.mjs'
 import { mentionMenu } from './inbox'
 import { person, mention } from './identity'
@@ -45,19 +46,7 @@ function locate(root, anchor, sameVersion) {
   const { quote } = anchor
   const start = anchorOffset(root.textContent, anchor, sameVersion)
   if (start < 0) return
-  const range = document.createRange()
-  const nodes = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
-  let pos = 0,
-    node
-  while ((node = nodes.nextNode())) {
-    const end = pos + node.length
-    if (pos <= start && start < end) range.setStart(node, start - pos)
-    if (start + quote.length <= end) {
-      range.setEnd(node, start + quote.length - pos)
-      return range
-    }
-    pos = end
-  }
+  return textRange(root, start, quote.length)
 }
 function comparison(host, old, now) {
   const manifest = (file) => new Map(file.files.map((f) => [f.path, f.digest]))
@@ -346,19 +335,7 @@ export function reviewPage({ doc, me, api, root, reopen }) {
     const range = ranges.get(id) ?? resolved.get(id)
     if (!range) return
     if (innerWidth <= 1100) show('')
-    range.startContainer.parentElement.scrollIntoView({
-      behavior: 'instant',
-      block: 'center',
-    })
-    const rect = range.getBoundingClientRect()
-    if (rect.top < 80 || rect.bottom > innerHeight)
-      window.scrollBy(0, rect.top - innerHeight / 3)
-    if (CSS.highlights && window.Highlight)
-      CSS.highlights.set('wikicrew-active', new Highlight(range))
-    else {
-      getSelection().removeAllRanges()
-      getSelection().addRange(range)
-    }
+    showRange(range, 'wikicrew-active')
   }
   function note(i) {
     const card = el('div', null, 'review-note')

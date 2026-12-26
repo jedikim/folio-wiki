@@ -53,7 +53,6 @@
   "띄어쓰기나 쉼표로 구분하세요. 암호화 문서도 태그는 모든 팀원에게 표시됩니다.": [
     "Separate tags with spaces or commas. All team members can see tags, including those on encrypted documents."
   ],
-  "전체 파일 검색": ["Search all files"],
   "검색 범위": ["Search scope"],
   "검색어": ["Search term"],
   "검색": ["Search"],
@@ -61,16 +60,22 @@
   "태그": ["Tags"],
   "태그 편집": ["Edit tags"],
   "태그 추가": ["Add tags"],
-  "이 기기에서 찾기": ["On device"],
+  "현재 페이지": ["Current page"],
+  "이 페이지의 제목 또는 본문": ["Title or text on this page"],
+  "이 페이지의 제목 또는 원문": ["Title or source of this page"],
+  "잠금을 푼 이 페이지만 검색합니다. 검색어는 서버로 보내지 않습니다.": [
+    "Search only this unlocked page. Your search stays in this browser."
+  ],
+  "이 페이지만 검색합니다. 검색어는 서버로 보내지 않습니다.": [
+    "Search only this page. Your search stays in this browser."
+  ],
+  "일치 항목": ["Matches"],
   "제목, 파일명, 본문, 작성자, #태그": ["Title, file, content, author, #tag"],
   "입력한 태그가 모두 있는 문서를 찾습니다.": [
     "Find documents that have all the specified tags."
   ],
-  "제목과 지금 연 암호화 문서의 파일을 기기에서만 검색합니다.": [
-    "Search titles and files in the unlocked document on this device only."
-  ],
-  "검색어를 서버로 보냅니다. 암호화 문서는 제목과 작성자로 찾습니다.": [
-    "Search terms go to the server. Encrypted documents are searchable by title and author."
+  "검색어를 서버로 보냅니다. 암호화 문서는 잠금을 풀어도 본문과 파일명을 검색하지 않습니다.": [
+    "Search terms go to the server. Encrypted content and filenames are excluded, even when unlocked."
   ],
   "검색 중…": ["Searching…"],
   "암호화 모듈을 실행할 수 없습니다.": [
@@ -79,7 +84,7 @@
   "HTTPS와 WebAssembly를 지원하는 브라우저가 필요합니다.": [
     "Use HTTPS and a browser that supports WebAssembly."
   ],
-  "앞 10자 입력": ["Type the first 10 characters"],
+  "10자 이상 입력": ["Type at least 10 characters"],
   "뒤 4자리 숫자 선택": ["Tap the last 4 digits"],
   "제목은 검색에 표시됩니다. 비밀번호를 잊으면 복구할 수 없습니다.": [
     "The title is searchable. A lost password cannot be recovered."
