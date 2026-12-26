@@ -14,13 +14,14 @@
   - Read comments, edit a quoted passage with revision checks and reply to a thread.
 - **Per-page encryption** — choose Private or Team independently. Encrypt or decrypt Markdown and HTML with a separate password. The browser unlocks the body and files. Authorized readers can still search titles and tags.
 - **Markdown editing** — visual and source modes, autosave, slash commands, drag and drop, multiline tables and nested task lists.
-  - **Encrypted text** — use `/encrypt` to protect a password, key or other sensitive text. Enter it directly in a fresh block. Previously saved plaintext and attachments remain outside that block.
+  - **Inline comments** — select a word or sentence to start a discussion, reply in the thread and mention teammates with @ to notify them.
+  - **Encrypted text** — use `/encrypt` to protect a password, key or other sensitive text.
   - **Diagrams and code** — draw.io, styled Mermaid diagrams, Excalidraw boards, syntax-highlighted code blocks and KaTeX math.
   - **Media and files** — images, video, embedded YouTube, Vimeo, Loom, SoundCloud and Spotify players, a built-in PDF viewer on click and attachment cards for Word, PowerPoint, Excel and other files.
   - **Links and dates** — type `[[` for page links, add external URLs, schedule a date and time or insert a status.
-- **HTML and JavaScript** — edit with Jodit or in source mode. Agents can generate interactive HTML pages such as filterable tables and charts. Encrypted HTML blocks script execution.
+- **HTML and JavaScript** — edit with Jodit or in source mode. Agents can generate interactive HTML pages such as filterable tables and charts.
 - **Live whiteboards** — account-based access, concurrent drawing, autosave, reconnect and Markdown embeds.
-- **Knowledge management** — collapsible trees, favorites, current page, all files and tag search, Markdown versions, inline discussion, mentions and notifications.
+- **Knowledge management** — collapsible trees, favorites, current page, all files and tag search, Markdown version comparison and restoration.
 - **S3 backup and recovery** — schedule encrypted full snapshots of the database and server key store with download verification. A separate SQLite clone is also available.
 - **한국어, English and 日本語** — switch at sign-in or in the sidebar. The default is Korean. Changing languages leaves your documents untouched.
 

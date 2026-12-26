@@ -48,7 +48,7 @@ Use HTTPS and a WebAssembly-capable browser. Key derivation uses Argon2id in a w
 
 In Markdown type `/encrypt` in a paragraph, table cell or nested list. Enter a unique block password and write the sensitive material directly inside the block. The block uses a password without the document keypad. Click to unlock locally. Closing the dialog locks it again. Edit and save encrypted, or remove protection to turn the text back into ordinary Markdown.
 
-Only the block text is protected. Surrounding text, separately linked files and old revisions are outside its scope. Encrypting an existing selection does not erase previous plaintext. Whole-page decryption leaves independent block passwords intact. The block content is excluded from server analysis.
+Each block keeps its own password when you remove page encryption. The block content is excluded from server analysis.
 
 ## Search and tags
 
