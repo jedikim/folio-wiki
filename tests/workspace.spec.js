@@ -9,8 +9,8 @@ async function signIn(p) {
 }
 async function create(p, name, text) {
   await p.click('#library .create')
-  await p.fill('dialog input', name)
-  await p.click('dialog [title=Markdown]')
+  await p.fill('#new-title', name)
+  await p.click('#create-page')
   await p.locator('.wikicrew-md').fill(text)
   await p.click('#actions [title=저장]')
   await p.waitForSelector('#actions [title=편집]')
@@ -25,8 +25,8 @@ test('languages on mobile, account and editor text, unchanged user content', asy
   await signIn(p)
   await expect(p.locator('#section-title')).toHaveText('All pages')
   await p.click('#library .create')
-  await p.fill('dialog input', '새 문서')
-  await p.click('dialog [title=Markdown]')
+  await p.fill('#new-title', '새 문서')
+  await p.click('#create-page')
   await p.locator('.wikicrew-md').fill('제목')
   await p.click('[title=Save]')
   await p.waitForSelector('[title=Edit]')
@@ -111,8 +111,8 @@ test('page tree, favorites, body search, link, drag reparent and cycle preventio
   await p.click('#relations [title="즐겨찾기에 추가"]')
   await p.waitForSelector('#relations [title="즐겨찾기 해제"]')
   await p.click('#relations [title="하위 문서 추가"]')
-  await p.fill('dialog input', child)
-  await p.click('dialog [title=Markdown]')
+  await p.fill('#new-title', child)
+  await p.click('#create-page')
   await p.click('#tools [title="문서 연결"]')
   await p.locator('dialog button').filter({ hasText: parent }).click()
   await p.click('#actions [title=저장]')
@@ -161,8 +161,8 @@ test('page tree, favorites, body search, link, drag reparent and cycle preventio
   await p.fill('#finder input', '')
   await p.click('#library .create')
   const target = 'target-' + browserName
-  await p.fill('dialog input', target)
-  await p.click('dialog [title=Markdown]')
+  await p.fill('#new-title', target)
+  await p.click('#create-page')
   await p.click('#actions [title=저장]')
   await p.waitForSelector('#actions [title=편집]')
   await p.click('#crumb')
@@ -182,7 +182,7 @@ test('block handle drag reorders paragraphs and saves Markdown', async ({
 }) => {
   await signIn(p)
   await p.click('#library .create')
-  await p.click('dialog [title=Markdown]')
+  await p.click('#create-page')
   const ed = p.locator('.wikicrew-md')
   await ed.fill('Alpha')
   for (const txt of ['Bravo', 'Charlie']) {

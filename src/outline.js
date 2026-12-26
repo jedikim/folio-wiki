@@ -318,15 +318,44 @@ export function outline({ docs, me, open, api, reload, create }) {
     )
   }
   function tree(active, kindIcon, reveal = false, expand) {
-    for (const label of document.querySelectorAll('#side [data-filter]')) {
-      const type = label.dataset.filter
+    const key = 'wikicrew-section:' + me.name
+    const sections = Array.from(
+      document.querySelectorAll('#side [data-filter]'),
+      (label) => {
+        const type = label.dataset.filter
+        const storage =
+          'wikicrew-tree:' + me.name + (type === 'all' ? '' : ':' + type)
+        let state
+        try {
+          state = JSON.parse(localStorage.getItem(storage))
+        } catch {}
+        return { label, type, storage, state }
+      },
+    )
+    // Older clients could remember several open sections. Keep the first
+    // one on upgrade. An empty string means the user closed the last one.
+    const selected =
+      expand ??
+      localStorage.getItem(key) ??
+      sections.find(({ type, state }) => !(state?.hidden ?? type !== 'all'))
+        ?.type ??
+      ''
+    localStorage.setItem(key, selected)
+    for (const section of sections) {
+      const { type } = section
       const items = sorted.filter((d) => matchesFilter(d, type, me.name))
-      branch(label, items, active, kindIcon, reveal, expand === type)
+      branch(section, items, active, kindIcon, reveal, selected !== type)
     }
     refresh()
   }
-  function branch(label, items, active, kindIcon, reveal, expand) {
-    const type = label.dataset.filter
+  function branch(
+    { label, type, storage, state },
+    items,
+    active,
+    kindIcon,
+    reveal,
+    hidden,
+  ) {
     const prefix = type === 'all' ? 'tree' : type + '-tree'
     let section = label.closest('.nav-branch')
     if (!section) {
@@ -344,12 +373,6 @@ export function outline({ docs, me, open, api, reload, create }) {
     }
     const tools = section.firstElementChild,
       pages = section.lastElementChild
-    const key = 'wikicrew-tree:' + me.name + (type === 'all' ? '' : ':' + type)
-    let state
-    try {
-      state = JSON.parse(localStorage.getItem(key))
-    } catch {}
-    let hidden = expand ? false : (state?.hidden ?? type !== 'all')
     const ids = new Set(items.map((d) => d.id))
     const parents = new Set(
       items.map((d) => d.parent).filter((id) => ids.has(id)),
@@ -367,13 +390,14 @@ export function outline({ docs, me, open, api, reload, create }) {
       }
     }
     function draw(focus) {
-      localStorage.setItem(key, JSON.stringify({ hidden, folded: [...folded] }))
+      if (!hidden)
+        localStorage.setItem(storage, JSON.stringify({ folded: [...folded] }))
       const toggle = btn(
         label.textContent + ' · ' + (hidden ? t('펼치기') : t('접기')),
         'chevron-right',
         () => {
-          hidden = !hidden
-          draw('toggle')
+          tree(active, kindIcon, false, hidden ? type : '')
+          document.getElementById(toggle.id)?.focus({ preventScroll: true })
         },
         'plain branch-toggle',
         true,
@@ -382,7 +406,6 @@ export function outline({ docs, me, open, api, reload, create }) {
       toggle.setAttribute('aria-expanded', String(!hidden))
       toggle.setAttribute('aria-controls', pages.id)
       const all = (expand) => {
-        hidden = false
         folded.clear()
         if (!expand) for (const id of parents) folded.add(id)
         draw(expand ? 'expand' : 'collapse')
@@ -406,7 +429,7 @@ export function outline({ docs, me, open, api, reload, create }) {
       section.classList.toggle('folded', hidden)
       pages.hidden = hidden
       const fragment = document.createDocumentFragment()
-      let target = { toggle, expand, collapse }[focus]
+      let target = { expand, collapse }[focus]
       if (!hidden)
         for (const { doc: d, depth } of hierarchy(items, folded)) {
           const line = el('div', null, 'tree-row')
@@ -446,7 +469,7 @@ export function outline({ docs, me, open, api, reload, create }) {
       pages.replaceChildren(fragment)
       if (focus) refresh()
       target?.focus({ preventScroll: true })
-      if (reveal && !focus && type === 'all')
+      if (reveal && !focus && !hidden)
         pages
           .querySelector('[aria-current]')
           ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })

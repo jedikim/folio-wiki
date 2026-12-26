@@ -16,7 +16,7 @@ import {
 import { tableSchema } from '@milkdown/kit/preset/gfm'
 import { $prose } from '@milkdown/kit/utils'
 import { t } from './i18n'
-import { $, btn, el, refresh } from './ui'
+import { btn, el, refresh } from './ui'
 
 // GFM allows a header and separator without body rows.
 export const headerOnly = tableSchema.extendSchema((prev) => (ctx) => ({
@@ -112,7 +112,7 @@ export function tabCell(view, e) {
   return true
 }
 
-export function tableControls(view) {
+export function tableControls(view, tools) {
   const bar = el('div')
   bar.id = 'tableTools'
   bar.hidden = true
@@ -126,7 +126,6 @@ export function tableControls(view) {
   bar.onpointerdown = (e) => e.stopPropagation()
   bar.onclick = (e) => e.stopPropagation()
   const controls = new Map()
-  const tools = $('#tools')
   const apply = (action) => change(view, action)
   for (const [action, label, icon] of [
     ['addRowBefore', t('위에 행 추가'), 'arrow-up'],

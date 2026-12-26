@@ -41,7 +41,7 @@ test('inline calendar, time and status remember the selected values in both lang
   await p.fill('[name=password]', 'test-only-12345')
   await p.click('#signin button')
   await p.click('#library .create')
-  await p.click('dialog [title=Markdown]')
+  await p.click('#create-page')
   await p.locator('.wikicrew-md').fill('리뷰 회의 ')
   await p.click('#tools [title="날짜 및 시간"]')
   await p.click('dialog [title="지금"]')

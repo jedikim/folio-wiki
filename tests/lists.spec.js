@@ -28,7 +28,7 @@ async function startList(p, source) {
   await p.selectOption('#side .language select', 'en')
   await expect(p.locator('html')).toHaveAttribute('lang', 'en')
   await p.click('#library .create')
-  await p.click('dialog [title=Markdown]')
+  await p.click('#create-page')
   await p.click('#actions .mode')
   await p.fill('#source', source)
   await p.click('#actions .mode')

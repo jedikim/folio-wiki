@@ -68,8 +68,13 @@ export async function checkWorkspace(p, { user, password, evidence }) {
     ).toHaveAttribute('data-depth', '3')
     await mine.locator('[data-tree-fold="' + middle + '"]').click()
     await expect(mine.locator('[data-page="' + target + '"]')).toHaveCount(0)
+    await expect(p.locator('#tree-pages')).toBeHidden()
+    await p.click('#tree-toggle')
+    await expect(mine).toBeHidden()
     await expect(link(target)).toBeVisible()
     await p.click('#mine-tree-toggle')
+    await expect(mine.locator('[data-page="' + target + '"]')).toHaveCount(0)
+    await p.click('#tree-toggle')
     const x = async (id) => (await link(id).boundingBox()).x
     expect(await x(target)).toBeGreaterThan(await x(sub))
     await toggle(middle).click()

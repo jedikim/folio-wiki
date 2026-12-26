@@ -74,9 +74,9 @@ export async function checkVault(
     }
     watch = true
     await click('#library .create')
-    await page.fill('#modal input', name)
+    await page.fill('#new-title', name)
     await click('.encrypt-toggle')
-    await click('#modal button[title=Markdown]')
+    await click('#create-page')
     await page.fill('.vault-pad input', prefix + '7')
     await expect(page.locator('.vault-pad .primary')).toBeDisabled()
     await page.fill('.vault-pad input', prefix)

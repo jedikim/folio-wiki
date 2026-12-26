@@ -128,6 +128,9 @@ test('MCP lifecycle, nested assets, conflict detection and team access', async (
     await expect(
       page.locator('#mine-tree-pages [data-page="' + id + '"]'),
     ).toHaveCount(0)
+    await expect(page.locator('#tree-pages')).toBeHidden()
+    await page.click('#tree-toggle')
+    await expect(page.locator('#mine-tree-pages')).toBeHidden()
     await expect(
       page.locator('#tree-pages [data-page="' + id + '"]'),
     ).toHaveCount(1)

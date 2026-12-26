@@ -1247,13 +1247,75 @@ body.drag-files iframe {
   white-space: normal;
 }
 
+#app #tools:has(.tool-window) {
+  container-type: inline-size;
+  overflow: visible;
+}
 #app #tools .insert-menu {
-  position: sticky;
-  left: 0;
   background: #ebf4ef;
   color: var(--green);
-  z-index: 1;
 }
+#app .tool-window,
+#app .tool-strip {
+  flex: 1;
+  min-width: 0;
+}
+#app .tool-window {
+  display: flex;
+}
+#app .tool-strip {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+#app .tool-strip::-webkit-scrollbar {
+  display: none;
+}
+#app .tool-track {
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+}
+#app #tools .tool-track button {
+  flex: 1 0 0;
+  min-width: 0;
+  border: 0;
+  padding-inline: 0;
+  scroll-snap-align: start;
+}
+#app #tools .tool-track:not(.compact) button:has(> span) {
+  flex-grow: 2;
+}
+#app .tool-track:not(.compact) button:has(> span) svg,
+#app .tool-track.compact button > span {
+  display: none;
+}
+#app #tools .tool-step {
+  color: var(--green);
+  background: var(--mint);
+  min-width: 32px;
+  -webkit-tap-highlight-color: transparent;
+}
+#app #tools .tool-step:is(:hover, :active) {
+  background: #d1ecdf;
+}
+#app .tool-step[data-direction='left'] svg {
+  transform: rotate(180deg);
+}
+@container (width < 810px) {
+  #app #tools .tool-window + small {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  #app #tools .tool-step,
+  #app #tools .tool-track button,
+  #app #tools .insert-menu {
+    min-height: 42px;
+  }
+}
+
 #app .insert-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1649,4 +1711,44 @@ body.drag-files iframe {
   #app .wikicrew-md .object-tools .style-diagram span {
     display: none;
   }
+}
+#app .new-options {
+  display: flex;
+  gap: 16px;
+  align-items: flex-end;
+}
+#app .new-options > :first-child {
+  min-width: 0;
+  flex: 1;
+}
+#app .new-encrypt {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+  padding-inline: 4px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  font-size: 14px;
+  color: var(--ink);
+}
+#app .new-encrypt input {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  accent-color: var(--green);
+  cursor: pointer;
+}
+#app #body .new-hint {
+  font-size: 13px;
+  line-height: 1.5;
+}
+#app .new-actions {
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+#app #create-page {
+  min-width: 92px;
+  min-height: 40px;
 }

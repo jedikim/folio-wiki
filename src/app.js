@@ -550,29 +550,39 @@ function choose(parent = null) {
   const input = field(t('제목'))
   input.placeholder = t('문서 제목')
   input.focus()
-  let encrypted = false
-  const toggle = btn(
-    t('문서 암호화'),
-    'lock-keyhole',
-    () => {
-      encrypted = !encrypted
-      toggle.classList.toggle('chosen', encrypted)
-      toggle.setAttribute('aria-pressed', String(encrypted))
-      board.disabled = encrypted
-      hint.hidden = !encrypted
-    },
-    'encrypt-toggle',
-  )
-  toggle.setAttribute('aria-pressed', 'false')
+  input.maxLength = 200
+  input.id = 'new-title'
+  const options = el('div', null, 'new-options')
+  const typeLabel = el('label', t('문서 유형'))
+  const type = el('select')
+  type.id = 'new-kind'
+  for (const [value, label] of [
+    ['md', 'Markdown'],
+    ['board', t('화이트보드')],
+    ['html', t('HTML 사이트')],
+  ])
+    type.add(new Option(label, value))
+  typeLabel.append(type)
+  const encrypt = el('input', null, 'encrypt-toggle')
+  encrypt.type = 'checkbox'
+  const option = el('label', null, 'new-encrypt')
+  option.append(encrypt, el('span', t('암호화')))
+  options.append(typeLabel, option)
   const hint = el(
     'p',
-    t(
-      '제목과 공개 태그는 검색할 수 있습니다. 내용과 첨부파일은 브라우저에서 암호화합니다.',
-    ),
+    t('본문과 첨부파일을 암호화합니다. 제목과 공개 태그는 검색에 표시됩니다.'),
+    'new-hint',
   )
-  hint.hidden = true
-  const board = btn(t('화이트보드'), 'presentation', () => create('board'))
-  const create = async (kind) => {
+  function sync() {
+    const markdown = type.value === 'md'
+    option.hidden = encrypt.disabled = !markdown
+    hint.hidden = !markdown || !encrypt.checked
+  }
+  type.onchange = encrypt.onchange = sync
+  sync()
+  const create = async () => {
+    const kind = type.value
+    const encrypted = kind === 'md' && encrypt.checked
     const vault = encrypted ? await setupVault() : null
     if (encrypted && !vault) return
     const name = input.value.trim() || t('제목 없음')
@@ -607,19 +617,30 @@ function choose(parent = null) {
       true,
     )
   }
-  b.append(
-    toggle,
-    hint,
-    btn('Markdown', 'file-text', () => create('md')),
-    board,
-    btn(t('HTML 사이트'), 'panels-top-left', () => create('html')),
+  const actions = el('div', null, 'row new-actions')
+  const submit = btn(
+    t('만들기'),
+    null,
+    async () => {
+      if (submit.disabled) return
+      submit.disabled = true
+      try {
+        await create()
+      } finally {
+        submit.disabled = false
+      }
+    },
+    'primary',
   )
-  input.onkeydown = guard((e) => {
+  submit.id = 'create-page'
+  actions.append(btn(t('취소'), null, close, 'plain'), submit)
+  b.append(options, hint, actions)
+  input.onkeydown = (e) => {
     if (e.key === 'Enter' && !e.isComposing) {
       e.preventDefault()
-      return create('md')
+      submit.click()
     }
-  })
+  }
   refresh()
 }
 document.querySelectorAll('.create').forEach(

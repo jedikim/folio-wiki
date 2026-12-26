@@ -34,8 +34,8 @@ const start = async (p, text) => {
   await p.fill('[name=password]', 'test-only-12345')
   await p.click('#signin button')
   await p.click('#library .create')
-  await p.fill('dialog input', '편집기 확인')
-  await p.click('dialog [title=Markdown]')
+  await p.fill('#new-title', '편집기 확인')
+  await p.click('#create-page')
   if (text) {
     await p.click('#actions [title=원문]')
     await p.fill('#source', text)

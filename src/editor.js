@@ -35,6 +35,7 @@ import { $, el, btn, pick, refresh, menuIcon, modal, close } from './ui'
 import { draw } from './draw'
 import { fence, media, embeds } from './embeds'
 import { floatingTools } from './floating'
+import { editorToolbar } from './toolbar'
 import { listCommands } from './list-commands'
 import { syntax, chooseLanguage } from './code'
 import { currentCell, headerOnly, tableControls, tabCell } from './table'
@@ -145,7 +146,7 @@ function list(view, task) {
 export async function markdown(ctx, content, editable) {
   const host = el('div')
   $('#surface').append(host)
-  let view, update, floating, commands
+  let view, update, floating, commands, controls
   const crepe = new CrepeBuilder({
     root: host,
     defaultValue: content,
@@ -432,12 +433,12 @@ export async function markdown(ctx, content, editable) {
       'plain insert-menu',
       true,
     )
-    $('#tools').append(
-      more,
+    controls = editorToolbar($('#tools'), more)
+    controls.track.append(
       ...buttons.map(([label, icon, action]) =>
         btn(
           label,
-          icon,
+          icon || 'pencil',
           () => {
             view.focus()
             if (icon === 'table-2' && isInTable(view.state)) return
@@ -448,7 +449,7 @@ export async function markdown(ctx, content, editable) {
         ),
       ),
     )
-    const syncTable = tableControls(view)
+    const syncTable = tableControls(view, controls.track)
     floating = floatingTools(view)
     const { nodes } = view.state.schema
     commands = listCommands(view, [
@@ -499,6 +500,7 @@ export async function markdown(ctx, content, editable) {
     },
     getMarkdown: () => crepe.getMarkdown(),
     destroy() {
+      controls?.destroy()
       commands?.destroy()
       floating?.destroy()
       update = null

@@ -128,8 +128,9 @@ export async function checkBoards(
     }
     other = await auth(b, peer)
     await a.click('#library .create')
-    await a.fill('dialog input', title)
-    await a.click('dialog [title=화이트보드]')
+    await a.fill('#new-title', title)
+    await a.selectOption('#new-kind', 'board')
+    await a.click('#create-page')
     await a.waitForURL('**/d/*')
     const url = a.url(),
       id = url.split('/').pop()
@@ -297,8 +298,8 @@ export async function checkBoards(
       'Reload, owner-only settings, live downgrade and ID-based restore passed',
     )
     await a.click('#side .create')
-    await a.fill('dialog input', title + ' MD')
-    await a.click('dialog [title=Markdown]')
+    await a.fill('#new-title', title + ' MD')
+    await a.click('#create-page')
     await a.click('#tools [title=화이트보드]')
     await a.click('dialog [title="' + title + '"]')
     await expect(a.locator('.board-embed')).toContainText(title)

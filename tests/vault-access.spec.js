@@ -48,9 +48,9 @@ test('desktop owner to mobile reader with one shared document password and owner
     ).toBe(true)
     await owner.click('#library .create')
     const label = '디자인 리뷰 · ' + browserName
-    await owner.fill('#modal input', label)
+    await owner.fill('#new-title', label)
     await owner.click('#modal .encrypt-toggle')
-    await owner.click('#modal [title=Markdown]')
+    await owner.click('#create-page')
     await submit(owner)
     await submit(owner)
     await owner.click('#actions .mode')

@@ -32,8 +32,8 @@ test('Markdown, slash menu, Mermaid, files, public URL and revocation', async ({
 }) => {
   await login(p)
   await click(p, '새 문서')
-  await p.fill('dialog input', '설계 기록')
-  await p.click('dialog button[title=Markdown]')
+  await p.fill('#new-title', '설계 기록')
+  await p.click('#create-page')
   const content = p.locator('.wikicrew-md')
   await content.pressSequentially('hello')
   await content.press('Enter')
@@ -108,7 +108,7 @@ test('mobile editing and reading', async ({ page: p }) => {
   await p.setViewportSize({ width: 390, height: 844 })
   await login(p)
   await click(p, '새 문서')
-  await p.click('dialog button[title=Markdown]')
+  await p.click('#create-page')
   await p.locator('.wikicrew-md').fill('모바일에서 작성')
   await click(p, '저장')
   await expect(p.locator('.wikicrew-md')).toContainText('모바일에서 작성')
@@ -119,7 +119,7 @@ test('self-hosted draw.io inserts editable XML and a rendered PNG', async ({
 }) => {
   await login(p)
   await click(p, '새 문서')
-  await p.click('dialog button[title=Markdown]')
+  await p.click('#create-page')
   await click(p, 'draw.io')
   const frame = p.frameLocator('dialog iframe')
   await frame.locator('.geSidebar .geItem').first().click({ timeout: 12000 })

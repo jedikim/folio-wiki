@@ -33,8 +33,9 @@ export async function checkEditing(browser, { baseURL, account, evidence }) {
   const create = async (kind, title) => {
     await p.goto('/')
     await p.click('#library .create')
-    await p.fill('dialog input', prefix + title)
-    await p.click('dialog [title="' + kind + '"]')
+    await p.fill('#new-title', prefix + title)
+    await p.selectOption('#new-kind', { label: kind })
+    await p.click('#create-page')
     await p.waitForSelector('#actions [title=저장]')
   }
   const zip = async () => {

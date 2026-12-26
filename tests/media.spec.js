@@ -26,7 +26,7 @@ test('mobile media upload, Markdown export, round trip and public video seeking'
   await p.setViewportSize({ width: 375, height: 720 })
   await signIn(p)
   await p.click('#library .create')
-  await p.click('dialog button[title=Markdown]')
+  await p.click('#create-page')
   for (const [name, mimeType, buffer, label] of [
     ['red.png', 'image/png', png, '이미지'],
     ['movie.mp4', 'video/mp4', mp4, '동영상'],
@@ -170,8 +170,9 @@ test('new drafts are private until saved and cancel leaves no documents', async 
   await signIn(p)
   for (const kind of ['Markdown', 'HTML 사이트']) {
     await p.click('#library .create')
-    await p.fill('dialog input', 'cancel-only')
-    await p.click('dialog button[title="' + kind + '"]')
+    await p.fill('#new-title', 'cancel-only')
+    await p.selectOption('#new-kind', { label: kind })
+    await p.click('#create-page')
     await expect(p.locator('#actions [title=저장]')).toBeVisible()
     await p.click('#actions [title=취소]')
     await expect(p.locator('#library')).toBeVisible()
@@ -186,7 +187,7 @@ test('replace an image, caption it and remove the embed from its own toolbar', a
 }) => {
   await signIn(p)
   await p.click('#library .create')
-  await p.click('dialog [title=Markdown]')
+  await p.click('#create-page')
   const media = p.locator('.wikicrew-md .media-block')
   const add = async (button, w) => {
     const pick = p.waitForEvent('filechooser')
