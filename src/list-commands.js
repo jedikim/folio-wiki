@@ -6,6 +6,7 @@ import { closeHistory } from '@milkdown/kit/prose/history'
 import { isInTable } from '@milkdown/kit/prose/tables'
 import { el, menuIcon } from './ui'
 import { t } from './i18n'
+import { commandLabel, slashLabel } from './slash-label'
 
 // Crepe suppresses typed slash commands inside list items. Match only the
 // command at the cursor, never a path, a URL or code in the preceding text.
@@ -138,7 +139,12 @@ export function listCommands(view, actions) {
     [t('들여쓰기'), 'arrow-right', sinkListItem(itemType), 'indent'],
     [t('내어쓰기'), 'arrow-left', liftListItem(itemType), 'outdent'],
     ...actions,
-  ]
+  ].map(([label, icon, action, alias]) => [
+    commandLabel(label, alias),
+    icon,
+    action,
+    alias,
+  ])
   function hide() {
     if (!current) return
     current = null
@@ -200,7 +206,7 @@ export function listCommands(view, actions) {
         view.state.selection.$from.node(-3).type !== itemType
       )
         return 3
-      const words = [label.toLowerCase(), ...alias.split(' ')]
+      const words = [...label.toLowerCase().split(' · '), ...alias.split(' ')]
       if (words.includes(query)) return 0
       if (words.some((word) => word.startsWith(query))) return 1
       return words.some((word) => word.includes(query)) ? 2 : 3
@@ -212,7 +218,9 @@ export function listCommands(view, actions) {
       .map(({ item }) => item)
     if (!matches.length) return hide()
     current = range
-    heading.textContent = range.child ? t('하위 항목 추가') : t('목록에서 삽입')
+    heading.textContent = range.child
+      ? slashLabel('Add a subitem', t('하위 항목 추가'))
+      : slashLabel('Insert in list', t('목록에서 삽입'))
     list.replaceChildren()
     for (const [i, [label, icon, , alias]] of matches.entries()) {
       const row = el('li')

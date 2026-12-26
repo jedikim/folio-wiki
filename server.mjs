@@ -213,6 +213,12 @@ const vaultRoute = vault({
   getDoc,
   place,
   describe,
+  pathSchema,
+  reviews,
+  revokeTickets(id) {
+    for (const [key, ticket] of tickets)
+      if (ticket.id === id) tickets.delete(key)
+  },
 })
 const fields =
   "id, owner, title, kind, entry, revision, modified, coalesce((SELECT displayName FROM profiles WHERE name=docs.owner),'') AS ownerDisplayName"
@@ -711,9 +717,11 @@ const server = createServer(async (req, res) => {
     if (path.startsWith('/api/')) {
       const upload =
         (path.startsWith('/api/docs') ||
-          /^\/api\/vault(?:\/[a-f0-9-]+)?$/.test(path)) &&
+          /^\/api\/vault(?:\/[a-f0-9-]+(?:\/decrypt)?)?$/.test(path)) &&
         ['POST', 'PUT'].includes(req.method)
       const discussion = path.startsWith('/api/review/')
+      // Up to 3,000 ciphertext UUIDs can be requested for one version.
+      const vaultRead = /^\/api\/vault\/[a-f0-9-]+\/read$/.test(path)
       const sync = path.startsWith('/api/collab/') && req.method === 'POST'
       if (upload || sync)
         check(
@@ -734,9 +742,11 @@ const server = createServer(async (req, res) => {
                 ? 180 * 1024 * 1024
                 : sync
                   ? 33 * 1024 * 1024
-                  : discussion
-                    ? 65536
-                    : 8192,
+                  : vaultRead
+                    ? 128 * 1024
+                    : discussion
+                      ? 65536
+                      : 8192,
             )
       const value = await api(
         path.slice(5),

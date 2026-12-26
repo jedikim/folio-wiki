@@ -2,6 +2,7 @@ import {
   setupVault,
   readVault,
   convertVault,
+  removeVault,
   snapshot,
   decrypted,
 } from './vault'
@@ -322,7 +323,12 @@ async function autosave() {
     mode === 'view'
   )
     return
-  if (composing || editor?.view?.composing) return schedule()
+  if (
+    composing ||
+    editor?.view?.composing ||
+    $('.secret-dialog[data-selection][open]')
+  )
+    return schedule()
   try {
     await storeChanges()
   } catch (e) {
@@ -353,6 +359,7 @@ function markClean() {
 }
 let removeReview
 function reset() {
+  $('.secret-dialog')?.close()
   removeReview?.()
   removeReview = null
   $('#document').classList.remove('whiteboard')
@@ -1006,7 +1013,7 @@ async function render(next) {
   const tools = $('#tools')
   if (!publicView) organizer().relations(read ? doc : null)
   if (read && !publicView && !doc.vault && me.name === doc.owner)
-    $('#relations').append(
+    $('#relations').prepend(
       btn(
         t('문서 암호화'),
         'lock-keyhole',
@@ -1022,6 +1029,23 @@ async function render(next) {
         'plain',
       ),
     )
+  if (read && doc.vault && doc.kind === 'md' && me.name === doc.owner) {
+    $('#relations').prepend(
+      btn(
+        t('문서 암호화 해제'),
+        'lock-keyhole-open',
+        async () => {
+          const current = doc
+          const saved = await removeVault(api, current)
+          if (!saved || doc !== current) return
+          await reloadList()
+          await open(saved.id, false)
+          toast(t('문서 암호화를 해제했습니다.'))
+        },
+        'plain',
+      ),
+    )
+  }
   if (read && doc.vault) {
     $('#relations').append(
       btn(
@@ -1454,7 +1478,7 @@ enableDrop({
     [seq, mode, selected, $('#modal').open, $('#modal').dataset.drop].join('/'),
   active: () =>
     !!me &&
-    !$('.vault-pad') &&
+    !$('.vault-pad,.secret-dialog') &&
     doc?.kind !== 'board' &&
     !busy &&
     !publicView &&
@@ -1580,7 +1604,8 @@ async function manage() {
   refresh()
 }
 window.addEventListener('pageshow', (e) => {
-  if (e.persisted && (doc?.vault || $('.vault-pad'))) location.reload()
+  if (e.persisted && (doc?.vault || $('.vault-pad,.secret-dialog')))
+    location.reload()
 })
 window.addEventListener('beforeunload', (e) => {
   if (changed) {

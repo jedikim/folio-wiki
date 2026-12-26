@@ -15,6 +15,8 @@ import '@milkdown/crepe/theme/common/cursor.css'
 import '@milkdown/crepe/theme/common/link-tooltip.css'
 import {
   editorViewCtx,
+  parserCtx,
+  serializerCtx,
   editorViewOptionsCtx,
   commandsCtx,
 } from '@milkdown/kit/core'
@@ -36,6 +38,8 @@ import { draw } from './draw'
 import { fence, media, embeds } from './embeds'
 import { floatingTools } from './floating'
 import { editorToolbar } from './toolbar'
+import { commandLabel, slashLabel, slashGroups } from './slash-label'
+import { encryptSelection, lockedBlock, blockLanguage } from './locked-block'
 import { listCommands } from './list-commands'
 import { syntax, chooseLanguage } from './code'
 import { currentCell, headerOnly, tableControls, tabCell } from './table'
@@ -217,6 +221,12 @@ export async function markdown(ctx, content, editable) {
   const upload = (accept) =>
     pick({ accept, multiple: true }, (files) => files.forEach(attachMedia))
   const chip = (attrs) => insert(view.state.schema.nodes.image.create(attrs))
+  const encrypt = () =>
+    encryptSelection(
+      view,
+      crepe.editor.action((c) => c.get(serializerCtx)),
+      insert,
+    )
   const objects = [
     [
       t('화이트보드'),
@@ -236,6 +246,7 @@ export async function markdown(ctx, content, editable) {
       () => insertFence(key, plugin),
       key,
     ]),
+    [t('암호화'), 'lock-keyhole', encrypt, 'encrypt'],
     ['draw.io', null, () => draw(ctx), 'drawio'],
   ].filter((item) => !ctx.private || item[3] !== 'whiteboard')
   const run = (command) => command(view.state, view.dispatch)
@@ -281,22 +292,15 @@ export async function markdown(ctx, content, editable) {
       .addFeature(toolbar)
       .addFeature(blockEdit, {
         blockHandle: { getOffset: () => 8 },
-        listGroup: {
-          bulletList: {
-            label: t('글머리 목록') + (lang === 'ko' ? ' · Bullet list' : ''),
-          },
-          orderedList: {
-            label: t('번호 목록') + (lang === 'ko' ? ' · Ordered list' : ''),
-          },
-        },
+        ...slashGroups(),
         buildMenu(builder) {
-          const group = builder.addGroup('wikicrew', t('삽입'))
+          const group = builder.addGroup(
+            'wikicrew',
+            slashLabel('Insert', t('삽입')),
+          )
           for (const [label, icon, action, id] of objects) {
             group.addItem(id, {
-              label:
-                lang === 'ko' && id !== 'mermaid' && id !== 'drawio'
-                  ? label + ' · ' + id
-                  : label,
+              label: commandLabel(label, id),
               icon: menuIcon(icon || 'pencil'),
               onRun: (c) => {
                 c.get(commandsCtx).call(clearTextInCurrentBlockCommand.key)
@@ -315,7 +319,10 @@ export async function markdown(ctx, content, editable) {
     .use(
       $view(
         codeBlockSchema.node,
-        () => (node, v, pos) => fence(node, v, pos, ctx.private),
+        (c) => (node, v, pos) =>
+          node.attrs.language === blockLanguage
+            ? lockedBlock(node, v, pos, () => c.get(parserCtx))
+            : fence(node, v, pos, ctx.private),
       ),
     )
     .use(
@@ -346,7 +353,36 @@ export async function markdown(ctx, content, editable) {
       .config((c) =>
         c.update(editorViewOptionsCtx, (options) => ({
           ...options,
-          handleKeyDown: (v, e) => commands?.key(e) || tabCell(v, e),
+          handleKeyDown(v, e) {
+            if (commands?.key(e)) return true
+            // An IME commit or fast Enter can beat the debounced slash menu.
+            // Only consume an exact standalone command, never code or prose.
+            if (
+              e.key === 'Enter' &&
+              !e.isComposing &&
+              !v.composing &&
+              e.keyCode !== 229 &&
+              !e.shiftKey &&
+              !e.altKey &&
+              !e.metaKey &&
+              !e.ctrlKey
+            ) {
+              const { empty, $from } = v.state.selection
+              if (
+                empty &&
+                $from.parent.type.name === 'paragraph' &&
+                $from.parentOffset === $from.parent.content.size &&
+                $from.parent.childCount === 1 &&
+                !$from.parent.firstChild.marks.length &&
+                /^\/(encrypt|암호화)$/i.test($from.parent.textContent)
+              ) {
+                v.dispatch(v.state.tr.delete($from.start(), $from.end()))
+                encrypt()
+                return true
+              }
+            }
+            return tabCell(v, e)
+          },
           handleDOMEvents: {
             ...options.handleDOMEvents,
             beforeinput(v, e) {

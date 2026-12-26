@@ -95,6 +95,17 @@ test('desktop owner to mobile reader with one shared document password and owner
     })
     expect(tagReply.status()).toBe(403)
     const endpoint = '/api/vault/' + doc
+    await expect(
+      reader.locator('#relations [title="문서 암호화 해제"]'),
+    ).toHaveCount(0)
+    expect(
+      (
+        await request.post(endpoint + '/decrypt', {
+          headers,
+          data: { revision: metadata.revision },
+        })
+      ).status(),
+    ).toBe(403)
     const envelope = await (await request.get(endpoint, { headers })).json()
     const contentReply = await request.put(endpoint, {
       headers,

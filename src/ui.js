@@ -2,6 +2,7 @@ import {
   createIcons,
   createElement,
   LockKeyhole,
+  LockKeyholeOpen,
   Tag,
   Delete,
   ChevronsDownUp,
@@ -75,6 +76,7 @@ import {
 } from 'lucide'
 const icons = {
   LockKeyhole,
+  LockKeyholeOpen,
   Tag,
   Delete,
   ChevronsDownUp,

@@ -98,7 +98,13 @@ async function unlock(password, doc, env) {
     throw Error()
   return vault
 }
-function keypad(title, setup, handler, conversion = false) {
+function keypad(title, setup, handler, conversion = null) {
+  const removing = conversion === 'decrypt'
+  const action = removing
+    ? t('문서 암호화 해제')
+    : setup
+      ? t('다음')
+      : t('잠금 해제')
   if ($('.vault-pad')) return
   if (!window.isSecureContext || !crypto.subtle || !window.WebAssembly)
     throw Error(t('HTTPS와 WebAssembly를 지원하는 브라우저가 필요합니다.'))
@@ -126,11 +132,15 @@ function keypad(title, setup, handler, conversion = false) {
     status.append(el('strong', t('뒤 4자리 숫자 선택')), dots)
     const note = el(
       'p',
-      setup
-        ? t('제목은 검색에 표시됩니다. 비밀번호를 잊으면 복구할 수 없습니다.')
-        : t('이 브라우저에서만 문서를 복호화합니다.'),
+      removing
+        ? t(
+            '본문, 첨부파일, 이전 버전과 댓글을 서버에 평문으로 저장합니다. 모든 팀원과 MCP가 읽을 수 있습니다. 공개 링크는 복원되지 않습니다.',
+          )
+        : setup
+          ? t('제목은 검색에 표시됩니다. 비밀번호를 잊으면 복구할 수 없습니다.')
+          : t('이 브라우저에서만 문서를 복호화합니다.'),
     )
-    if (conversion)
+    if (conversion === 'encrypt')
       note.append(
         ' ' +
           t(
@@ -144,8 +154,8 @@ function keypad(title, setup, handler, conversion = false) {
       running = false,
       result
     const ok = btn(
-      setup ? t('다음') : t('잠금 해제'),
-      'lock-keyhole',
+      action,
+      removing ? 'lock-keyhole-open' : 'lock-keyhole',
       submit,
       'primary',
     )
@@ -202,9 +212,7 @@ function keypad(title, setup, handler, conversion = false) {
             ? t('비밀번호가 다르거나 데이터가 손상되었습니다.')
             : e.message
         heading.textContent = title
-        ok.querySelector('span').textContent = setup
-          ? t('다음')
-          : t('잠금 해제')
+        ok.querySelector('span').textContent = action
         reset()
       }
     }
@@ -412,6 +420,86 @@ export function convertVault(api, doc) {
       })
       return saved
     },
-    true,
+    'encrypt',
+  )
+}
+
+// Portable Markdown blocks have independent salts. Their authenticated
+// namespace is distinct from the document key, manifest and file envelopes.
+export async function blockKey(password, salt = encode(random(16))) {
+  if (!window.isSecureContext || !crypto.subtle || !window.WebAssembly)
+    throw Error(t('HTTPS와 WebAssembly를 지원하는 브라우저가 필요합니다.'))
+  if (salt.length !== 24 || bytes(salt).length !== 16) throw Error()
+  const key = await derive(password.normalize('NFC'), salt)
+  return { id: 'block/' + salt, key, salt }
+}
+export async function sealBlock(context, markdown) {
+  const cipher = await seal(context, 'markdown', utf8.encode(markdown))
+  return 'WC1:' + context.salt + ':' + cipher
+}
+export async function openBlock(password, packet) {
+  try {
+    const [format, salt, cipher, ...extra] = packet.trim().split(':')
+    if (format !== 'WC1' || extra.length || !cipher) throw Error()
+    const context = await blockKey(password, salt)
+    const raw = await unseal(context, 'markdown', cipher)
+    return { context, markdown: new TextDecoder().decode(raw) }
+  } catch {
+    throw Error(t('비밀번호가 다르거나 데이터가 손상되었습니다.'))
+  }
+}
+
+// Explicitly removing protection re-authenticates the owner and verifies all
+// versions locally. The key and password never go in this one plaintext upload.
+export function removeVault(api, doc) {
+  return keypad(
+    t('문서 암호화 해제'),
+    false,
+    async (password) => {
+      const endpoint = 'vault/' + doc.id
+      const env = await api(endpoint)
+      const vault = await unlock(password, doc, env)
+      if (vault.history.kind !== 'md')
+        throw Error(t('Markdown을 열 수 없습니다.'))
+      const { comments } = vault.history
+      const keys = new Set()
+      const versions = vault.history.versions.map(
+        ({ title, entry, revision, modified, files }) => ({
+          title,
+          entry,
+          revision,
+          modified,
+          files: files.map(([path, key]) => {
+            keys.add(key)
+            return [path, key]
+          }),
+        }),
+      )
+      const blobs = []
+      let size = 0
+      // Read each unique ciphertext once, in batches no larger than a version.
+      for (const version of versions) {
+        const ids = []
+        for (const [, key] of version.files) if (keys.delete(key)) ids.push(key)
+        if (!ids.length) continue
+        const packets = await api(endpoint + '/read', 'POST', { ids })
+        for (const [i, key] of ids.entries()) {
+          const file = await unseal(vault, key, packets[i])
+          size += file.length
+          if (size > 128 * 1024 * 1024)
+            throw Error(
+              t('버전과 첨부파일을 포함한 암호화 용량을 초과했습니다.'),
+            )
+          blobs.push([key, encode(file)])
+        }
+      }
+      return api(endpoint + '/decrypt', 'POST', {
+        revision: doc.revision,
+        versions,
+        comments,
+        blobs,
+      })
+    },
+    'decrypt',
   )
 }

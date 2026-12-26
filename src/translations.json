@@ -1,4 +1,30 @@
 {
+  "텍스트": ["Text"],
+  "고급": ["More"],
+  "암호화 블록": ["Encrypted block"],
+  "블록 암호화": ["Encrypt block"],
+  "블록 암호화 해제": ["Remove block encryption"],
+  "비밀번호 표시": ["Show password"],
+  "암호화할 Markdown을 입력하세요.": ["Enter Markdown to encrypt."],
+  "이 블록을 일반 Markdown으로 바꿀까요? 문서와 함께 저장되며 공유받은 사람도 읽을 수 있습니다.": [
+    "Convert this block to regular Markdown? It will be saved with the document and visible to anyone who can read it."
+  ],
+  "이전 버전이나 댓글에 이미 저장된 원문은 남습니다.": [
+    "Previously saved versions and comments may still contain the original text."
+  ],
+  "이 블록의 텍스트만 암호화합니다. 첨부파일은 포함되지 않습니다. 비밀번호를 잊으면 복구할 수 없습니다.": [
+    "Only the text in this block is encrypted. Attachments are excluded. A lost password cannot be recovered."
+  ],
+  "암호화하여 저장": ["Save encrypted"],
+  "표의 내용은 새 암호화 블록에 직접 입력하세요.": [
+    "Enter table contents in a new encrypted block."
+  ],
+  "Markdown을 열 수 없습니다.": ["Could not open this Markdown."],
+  "문서 암호화 해제": ["Remove document encryption"],
+  "문서 암호화를 해제했습니다.": ["Document encryption removed."],
+  "본문, 첨부파일, 이전 버전과 댓글을 서버에 평문으로 저장합니다. 모든 팀원과 MCP가 읽을 수 있습니다. 공개 링크는 복원되지 않습니다.": [
+    "The server will store the content, attachments, history and comments as plaintext. All team members and MCP can read them. Public links stay disabled."
+  ],
   "문서 유형": ["Page type", "ページの種類"],
   "만들기": ["Create", "作成"],
   "본문과 첨부파일을 암호화합니다. 제목과 공개 태그는 검색에 표시됩니다.": [

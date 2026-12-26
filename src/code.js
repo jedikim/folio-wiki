@@ -66,6 +66,7 @@ export const syntax = $prose(
                 'mermaid',
                 'math',
                 'whiteboard',
+                'wikicrew-encrypted',
                 'text',
                 'plaintext',
                 'txt',

@@ -525,5 +525,5 @@ export function review({
     }
     check(false, 405)
   }
-  return { baseline, snapshot, route, refreshSource, inbox, members }
+  return { baseline, snapshot, route, refreshSource, inbox, members, anchor }
 }

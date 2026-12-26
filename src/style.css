@@ -1752,3 +1752,51 @@ body.drag-files iframe {
   min-width: 92px;
   min-height: 40px;
 }
+#app .milkdown .milkdown-slash-menu {
+  width: min(25rem, calc(100vw - 16px));
+}
+#app .milkdown .milkdown-slash-menu .menu-group li {
+  min-width: 0;
+  white-space: normal;
+}
+#app .milkdown .milkdown-slash-menu .menu-group li > span {
+  white-space: normal;
+  line-height: 1.35;
+}
+#app .milkdown .milkdown-slash-menu .menu-group li > svg {
+  flex-shrink: 0;
+}
+#app
+  .milkdown
+  .milkdown-slash-menu:not(.list-commands):has(.menu-group:only-child)
+  :is(.tab-group, h6) {
+  display: none;
+}
+#app
+  .milkdown
+  .milkdown-slash-menu:not(.list-commands)
+  .menu-groups:has(.menu-group:only-child) {
+  padding: 8px;
+}
+
+#app .milkdown .milkdown-slash-menu .tab-group {
+  padding-inline: 8px;
+}
+#app .milkdown .milkdown-slash-menu .tab-group ul {
+  gap: 2px;
+  flex-wrap: wrap;
+  justify-content: space-around;
+}
+#app .milkdown .milkdown-slash-menu .tab-group li {
+  font-size: 13px;
+  padding: 6px;
+  white-space: nowrap;
+  text-align: center;
+  flex: 1;
+}
+@media (max-width: 400px) {
+  #app .milkdown .milkdown-slash-menu .tab-group li {
+    font-size: 12px;
+    padding-inline: 3px;
+  }
+}

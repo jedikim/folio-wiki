@@ -248,3 +248,139 @@ test('encrypted HTML import stays offline and renders only local static content'
   await expect(h).toHaveText(secret + ' 2')
   expect(leaked).toEqual([])
 })
+
+test('remove Markdown encryption restores the same page, comments, versions, tags and attachments atomically', async ({
+  page: p,
+  request: r,
+  browserName,
+}) => {
+  test.setTimeout(65000)
+  const headers = await login(p)
+  const post = async (path, data) => {
+    const reply = await r.post('/api/' + path, { headers, data })
+    expect(reply.status(), path).toBe(200)
+    return reply.json()
+  }
+  const prior = await post('docs', {
+    kind: 'md',
+    title: 'Archive ' + browserName,
+    entry: 'folder/doc.md',
+    files: [
+      sample('folder/doc.md', 'Text in first version'),
+      sample('folder/blank.txt', ''),
+      sample('folder/old.txt', 'old attachment'),
+    ],
+  })
+  const endpoint = 'docs/' + prior.id
+  const share = await post(endpoint + '/share', { revision: 1, enabled: true })
+  const latest = await (
+    await r.put('/api/' + endpoint, {
+      headers,
+      data: {
+        revision: share.revision,
+        remove: ['folder/old.txt'],
+        files: [
+          sample('folder/doc.md', 'Text in second version'),
+          sample('folder/now.bin', 'abc\0xyz'),
+        ],
+      },
+    })
+  ).json()
+  const review = 'review/' + prior.id + '/'
+  const [note] = await post(review + 'comments', {
+    action: 'add',
+    message: 'remember this',
+    revision: latest.revision,
+    anchor: {
+      quote: 'second',
+      before: 'Text in ',
+      after: ' version',
+      offset: 8,
+    },
+  })
+  await post(review + 'comments', {
+    action: 'reply',
+    message: 'got it',
+    id: note.id,
+  })
+  await p.goto('/d/' + prior.id)
+  await p.click('#relations [title="문서 암호화"]')
+  await pin(p)
+  await pin(p)
+  await p.waitForSelector('#library')
+  const vault = 'vault/' + prior.id
+  const read = async (path) => (await r.get('/api/' + path, { headers })).json()
+  const sealed = await read(endpoint)
+  const changed = await post('tags', {
+    id: prior.id,
+    tags: ['Restored'],
+    revision: sealed.revision,
+  })
+  await p.goto('/d/' + prior.id)
+  await pin(p)
+  await expect(p.locator('.wikicrew-md')).toContainText('second version')
+  const remove = '#relations [title="문서 암호화 해제"]'
+  await p.click(remove)
+  await expect(p.locator('.vault-pad')).toContainText('평문')
+  await p.fill('.vault-pad input', 'BadPass999')
+  for (const n of '0096') await p.click('.vault-pad [data-digit="' + n + '"]')
+  await p.click('.vault-pad .primary')
+  await expect(p.locator('.vault-pad .vault-error')).not.toBeEmpty()
+  expect((await read(endpoint)).kind).toBe('sealed')
+  const mcp = { Authorization: 'Bearer ' + (await post('token', {})).token }
+  const url = '/api/' + vault + '/decrypt'
+  const rejected = []
+  await p.route('**' + url, async (route) => {
+    const body = route.request().postDataJSON()
+    for (const [auth, data] of [
+      [mcp, body],
+      [headers, { ...body, revision: sealed.revision }],
+      [headers, { ...body, blobs: body.blobs.slice(1) }],
+      [
+        headers,
+        {
+          ...body,
+          comments: body.comments.map((c) => ({ ...c, author: 'bogus' })),
+        },
+      ],
+    ]) {
+      const res = await r.post(url, { headers: auth, data })
+      rejected.push(res.status())
+    }
+    await route.continue()
+  })
+  await pin(p)
+  await expect(p.locator('.vault-pad')).toHaveCount(0, { timeout: 12000 })
+  await expect(p.locator('#relations [title="문서 암호화"]')).toBeVisible()
+  expect(rejected).toEqual([403, 409, 409, 409])
+  const doc = await read(endpoint)
+  expect(doc).toMatchObject({
+    kind: 'md',
+    id: prior.id,
+    revision: changed.revision + 1,
+    tags: ['Restored'],
+    share: null,
+  })
+  expect((await r.get('/api/' + vault, { headers })).status()).toBe(404)
+  expect((await r.get('/api/public/' + share.share)).status()).toBe(404)
+  expect((await r.get(share.base + prior.entry)).status()).toBe(404)
+  expect(await (await r.get(doc.base + 'folder/now.bin?raw')).body()).toEqual(
+    Buffer.from('abc\0xyz'),
+  )
+  const rows = await read(review + 'comments')
+  expect(rows).toHaveLength(2)
+  expect(rows[1].parent).toBe(note.id)
+  expect((await read(review + 'source')).source).toContain('remember this')
+  expect((await read(review + 'versions/1')).text).toBe('Text in first version')
+  expect((await read(review + 'versions')).length).toBeGreaterThanOrEqual(4)
+  await p.reload()
+  await expect(p.locator('.wikicrew-md')).toContainText('second version')
+  await post(review + 'versions/1', {
+    action: 'restore',
+    revision: doc.revision,
+  })
+  const restored = await read(endpoint)
+  expect(await (await r.get(restored.base + 'folder/old.txt?raw')).text()).toBe(
+    'old attachment',
+  )
+})

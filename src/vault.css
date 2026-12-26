@@ -204,3 +204,82 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+#app .locked-block {
+  margin: 10px 0;
+}
+#app .locked-block .secret-open {
+  width: 100%;
+  justify-content: flex-start;
+  border: 1px solid var(--line);
+  background: #f5f9f7;
+  padding: 12px 14px;
+  color: var(--green);
+}
+#app .secret-open small {
+  margin-left: auto;
+}
+#app .secret-dialog {
+  width: min(520px, 94vw);
+}
+#app .secret-body {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+#app .secret-body p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+#app .secret-body textarea {
+  width: 100%;
+  min-height: 112px;
+  max-height: 40dvh;
+  padding: 12px;
+  resize: vertical;
+  font:
+    15px/1.6 ui-monospace,
+    monospace;
+}
+#app .secret-password {
+  position: relative;
+}
+#app .secret-password input {
+  padding-right: 48px;
+}
+#app .secret-password button {
+  position: absolute;
+  right: 2px;
+}
+#app .secret-dialog .secret-preview {
+  max-height: 52dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+#app .secret-dialog .secret-preview p {
+  color: var(--ink);
+  font-size: 16px;
+  white-space: pre-wrap;
+}
+#app .secret-preview > * + * {
+  margin-top: 10px;
+}
+#app .secret-preview :is(ol, ul) {
+  padding-inline-start: 24px;
+}
+#app .secret-preview pre {
+  white-space: pre-wrap;
+  padding: 10px;
+  background: #f5f9f7;
+}
+#app .secret-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#app .secret-actions .danger {
+  margin-right: auto;
+}
+#app .secret-dialog .vault-error:not(:empty) {
+  margin-top: 8px;
+}
